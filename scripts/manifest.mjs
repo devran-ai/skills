@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Prints a sorted manifest of a directory tree: "type mode sha256|- path".
+// Exit codes: 0 equal / printed, 1 trees differ (--compare only), 2 usage or input error.
 // Usage:
 //   node scripts/manifest.mjs <dir> [--exclude <relpath-prefix>]... [--no-mode]
 //   node scripts/manifest.mjs --compare <dirA> <dirB> [same options]
-import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, statSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
@@ -17,7 +18,7 @@ function parseArgs(argv) {
     else if (a === '--no-mode') o.noMode = true;
     else if (a === '--exclude') {
       if (i + 1 >= argv.length) usage('--exclude needs a value');
-      o.excludes.push(argv[++i].replace(/\/+$/, ''));
+      o.excludes.push(argv[++i].replace(/^(\.\/)+/, '').replace(/\/+$/, ''));
     } else if (a.startsWith('--')) usage(`unknown option ${a}`);
     else o.dirs.push(a);
   }
@@ -34,13 +35,27 @@ function isExcluded(rel, excludes) {
   return excludes.some((x) => rel === x || rel.startsWith(x + '/'));
 }
 
+function fail(msg) {
+  console.error(`error: ${msg}`);
+  process.exit(2);
+}
+
+function requireDir(d) {
+  let ok = false;
+  try { ok = statSync(d).isDirectory(); } catch { /* handled below */ }
+  if (!ok) fail(`${d}: not a directory or missing`);
+}
+
 function manifest(root, opts) {
   const lines = [];
+  const matched = new Set();
   const walk = (abs, rel) => {
     for (const name of readdirSync(abs)) {
       const a = join(abs, name);
       const r = rel ? `${rel}/${name}` : name;
+      if (r.includes('\n')) fail(`${root}: path contains a newline: ${JSON.stringify(r)}`);
       if (isExcluded(r, opts.excludes)) {
+        for (const x of opts.excludes) if (r === x || r.startsWith(x + '/')) matched.add(x);
         console.error(`excluded: ${r}`);
         continue;
       }
@@ -53,10 +68,16 @@ function manifest(root, opts) {
       } else if (st.isFile()) {
         const mode = opts.noMode ? '-' : (st.mode & 0o111 ? '755' : '644');
         lines.push(`f ${mode} ${sha(readFileSync(a))} ${r}`);
+      } else {
+        lines.push(`o - - ${r}`);
       }
     }
   };
-  walk(root, '');
+  requireDir(root);
+  try { walk(root, ''); } catch (e) { fail(`${root}: ${e.message}`); }
+  for (const x of opts.excludes) {
+    if (!matched.has(x)) console.error(`warning: exclude matched nothing: ${x}`);
+  }
   const key = (l) => l.split(' ').slice(3).join(' ');
   return lines.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
 }
