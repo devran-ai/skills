@@ -14,6 +14,9 @@ export const WINDOWS_PATH_PREFIX_TEMPLATE = 'C:\\Users\\' + 'u'.repeat(20) + '\\
 export const WINDOWS_PATH_SAFETY_MARGIN = 40;
 export const WINDOWS_PATH_LIMIT = 260;
 
+/** Bad input to the checker itself (the CLI exits 2), as opposed to a failed check. */
+export class UsageError extends Error {}
+
 const result = (id, title, status, details = []) => ({ id, title, status, details });
 
 /** ZIP files in dist, sorted. Returns [] when the dir is missing. */
@@ -117,19 +120,31 @@ function ruleFileInZips(id, fileName, { distDir }) {
 export const ruleLicenseInZips = (ctx) => ruleFileInZips('license-in-zips', 'LICENSE.txt', ctx);
 export const ruleNoticeInZips = (ctx) => ruleFileInZips('notice-in-zips', 'NOTICE.txt', ctx);
 
+export const BINARY_SNIFF_BYTES = 8192;
+
+/** A file is binary when a NUL byte occurs in its first 8 KiB. */
+export const isBinary = (buf) => buf.subarray(0, BINARY_SNIFF_BYTES).includes(0);
+
+/** Text files keep the strict no-CR rule; binary files are skipped and listed in the rule note. */
 export function ruleNoCarriageReturns({ treeRoot, distDir }) {
-  const title = 'no CR bytes in any file under plugins/ (tree and ZIP contents)';
+  const title = 'no CR bytes in any text file under plugins/ (tree and ZIP contents; binary files skipped and listed)';
   const details = [];
+  const skipped = [];
+  const check = (label, buf) => {
+    if (isBinary(buf)) skipped.push(label);
+    else if (buf.includes(0x0d)) details.push(label);
+  };
   const { files } = walkFiles(join(treeRoot, 'plugins'));
-  for (const rel of files) {
-    if (readFileSync(join(treeRoot, 'plugins', rel)).includes(0x0d)) details.push(`plugins/${rel}`);
-  }
+  for (const rel of files) check(`plugins/${rel}`, readFileSync(join(treeRoot, 'plugins', rel)));
   for (const zip of listZips(distDir)) {
     for (const e of loadZip(distDir, zip)) {
-      if (!e.isDir && e.data().includes(0x0d)) details.push(`${zip}!${e.name}`);
+      if (!e.isDir) check(`${zip}!${e.name}`, e.data());
     }
   }
-  return result('no-cr', title, details.length ? 'FAIL' : 'PASS', details);
+  const r = result('no-cr', title, details.length ? 'FAIL' : 'PASS', details);
+  r.skippedBinary = skipped;
+  r.note = `skipped ${skipped.length} binary file(s)${skipped.length ? `: ${skipped.join(', ')}` : ''}`;
+  return r;
 }
 
 /** Estimated Windows install path length for one file. */
@@ -154,36 +169,78 @@ export function rulePathBudget({ treeRoot }) {
   return r;
 }
 
-/** Parses a term file: one literal term per line, '#' comments and blank lines ignored. */
+export const REGEX_PREFIX = 're:';
+const isRegexTerm = (t) => t.startsWith(REGEX_PREFIX);
+
+/**
+ * Parses a term file: one term per line, '#' comments and blank lines ignored.
+ * A line starting with "re:" is a case-sensitive JavaScript regular expression; any other line is a
+ * literal, case-insensitive term.
+ */
 export function parseTerms(text) {
   return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 }
 
 /**
- * Reports label:line:term for each line containing a term (case-insensitive, UTF-8 text, NFC and NFD
- * forms compared); never the line itself.
+ * Validates the regex lines of a term file. Returns "line N: ..." messages without the pattern text
+ * (the term list is private); an empty list means every regex compiles.
+ */
+export function invalidRegexLines(text) {
+  const bad = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const l = raw.trim();
+    if (!l || l.startsWith('#') || !isRegexTerm(l)) return;
+    const src = l.slice(REGEX_PREFIX.length);
+    try { if (!src) throw new Error('empty'); new RegExp(src); } catch { bad.push(`line ${i + 1}: invalid regular expression`); }
+  });
+  return bad;
+}
+
+// Literal terms fold with the default and the Turkish lower-casing on both sides, so dotted/dotless I
+// (I-with-dot-above, dotless-i) match their ASCII counterparts either way.
+const folds = (x) => [x.toLowerCase(), x.toLocaleLowerCase('tr')];
+const literalHit = (line, term) => {
+  const ls = folds(line);
+  return folds(term).some((t) => ls.some((l) => l.includes(t)));
+};
+
+/**
+ * Reports label:line:term for each line matching a term; never the line itself. Literals are
+ * case-insensitive (UTF-8 text, NFC and NFD forms compared, Turkish I variants included); "re:" terms
+ * are case-sensitive regular expressions tested on the same lines. Invalid regex throws.
  */
 export function scanText(label, text, terms, details) {
   const seen = new Set();
   for (const form of ['NFC', 'NFD']) {
-    const lines = text.normalize(form).toLowerCase().split('\n');
+    const lines = text.normalize(form).split('\n');
     for (const term of terms) {
-      const t = term.normalize(form).toLowerCase();
+      const re = isRegexTerm(term) ? new RegExp(term.slice(REGEX_PREFIX.length)) : null;
+      const t = re ? null : term.normalize(form);
       lines.forEach((line, i) => {
         const d = `${label}:${i + 1}:${term}`;
-        if (line.includes(t) && !seen.has(d)) { seen.add(d); details.push(d); }
+        if (seen.has(d)) return;
+        if (re ? re.test(line) : literalHit(line, t)) { seen.add(d); details.push(d); }
       });
     }
   }
 }
 
-/** UTF-8 text scan plus a raw-byte scan for the term's UTF-8 bytes (as given, NFC and NFD). */
+/**
+ * UTF-8 text scan plus a raw-byte scan. Literals: the term's UTF-8 bytes (as given, NFC and NFD).
+ * Regexes: also tested against the Latin-1 decoding of the bytes, so non-UTF-8 content cannot hide a match.
+ */
 export function scanBuffer(label, buf, terms, details) {
   const found = [];
   scanText(label, buf.toString('utf8'), terms, found);
   details.push(...found);
   for (const term of terms) {
-    const raw = [...new Set([term, term.normalize('NFC'), term.normalize('NFD')])].some((f) => buf.includes(Buffer.from(f, 'utf8')));
+    let raw;
+    if (isRegexTerm(term)) {
+      const re = new RegExp(term.slice(REGEX_PREFIX.length));
+      raw = buf.toString('latin1').split('\n').some((l) => re.test(l));
+    } else {
+      raw = [...new Set([term, term.normalize('NFC'), term.normalize('NFD')])].some((f) => buf.includes(Buffer.from(f, 'utf8')));
+    }
     if (raw && !found.some((d) => d.endsWith(`:${term}`))) details.push(`${label}:?:${term}`);
   }
 }
@@ -193,9 +250,13 @@ export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
   const file = env.PRIVACY_TERMS_FILE;
   if (!file) return result('privacy-terms', title, 'UNCHECKED', ['UNCHECKED privacy terms: no term file']);
   let terms;
-  try { terms = parseTerms(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch (e) {
+  let text;
+  try { text = readFileSync(file, 'utf8').replace(/^\uFEFF/, ''); } catch (e) {
     return result('privacy-terms', title, 'FAIL', [`cannot read PRIVACY_TERMS_FILE: ${e.code ?? e.message}`]);
   }
+  const bad = invalidRegexLines(text);
+  if (bad.length) throw new UsageError(`PRIVACY_TERMS_FILE: ${bad.join('; ')}`);
+  terms = parseTerms(text);
   if (!terms.length) return result('privacy-terms', title, 'FAIL', ['PRIVACY_TERMS_FILE holds no terms']);
   const details = [];
   for (const rel of walkFiles(join(treeRoot, 'plugins')).files) {

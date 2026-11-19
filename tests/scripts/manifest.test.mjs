@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { writeAllSync } from '../../scripts/lib/io.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'manifest.mjs');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -150,4 +151,74 @@ test('exclude with leading or doubled slashes is normalised; nested exclude unde
   assert.equal(r.code, 0);
   assert.deepEqual(paths(r.out), ['keep']);
   assert.doesNotMatch(r.err, /matched nothing/);
+});
+
+test('large output (> pipe buffer) through a pipe is complete', () => {
+  const d = tmp();
+  for (let i = 0; i < 3000; i++) writeFileSync(join(d, `${'n'.repeat(60)}${String(i).padStart(5, '0')}`), 'x');
+  const r = run(d);
+  assert.equal(r.code, 0);
+  assert.ok(r.out.length > 400_000);
+  assert.equal(lines(r.out).length, 3000);
+  assert.ok(r.out.endsWith('\n'));
+});
+
+test('writeAllSync loops on partial writes', () => {
+  const chunks = [];
+  const write = (fd, buf, off, len) => { const n = Math.min(3, len); chunks.push(buf.subarray(off, off + n).toString()); return n; };
+  writeAllSync(1, 'hello world\n', { write });
+  assert.equal(chunks.join(''), 'hello world\n');
+  assert.ok(chunks.length > 1);
+});
+
+test('writeAllSync retries on EAGAIN, then continues; gives up after maxRetries', () => {
+  const got = [];
+  let calls = 0, waits = 0;
+  const write = (fd, buf, off, len) => {
+    calls++;
+    if (calls % 2 === 1) { const e = new Error('again'); e.code = 'EAGAIN'; throw e; }
+    const n = Math.min(4, len); got.push(buf.subarray(off, off + n).toString()); return n;
+  };
+  writeAllSync(1, 'abcdefghij', { write, wait: () => { waits++; } });
+  assert.equal(got.join(''), 'abcdefghij');
+  assert.ok(waits >= 3);
+  const always = () => { const e = new Error('again'); e.code = 'EAGAIN'; throw e; };
+  assert.throws(() => writeAllSync(1, 'x', { write: always, wait: () => {}, maxRetries: 5 }), { code: 'EAGAIN' });
+  const other = () => { const e = new Error('boom'); e.code = 'EIO'; throw e; };
+  assert.throws(() => writeAllSync(1, 'x', { write: other, wait: () => {} }), { code: 'EIO' });
+});
+
+test('an excluded path containing a newline does not abort; a non-excluded one still does', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a\nb'), 'x'); writeFileSync(join(d, 'keep'), 'k');
+  const r = run(d, '--exclude', 'a\nb');
+  assert.equal(r.code, 0);
+  assert.deepEqual(paths(r.out), ['keep']);
+  assert.match(r.err, /excluded: "a\\nb"/);
+  assert.equal(run(d).code, 2);
+});
+
+test('an exclude that normalises to the empty path is a usage error', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'f'), 'x');
+  for (const x of ['', '/', './', './/', '//']) {
+    const r = run(d, '--exclude', x);
+    assert.equal(r.code, 2, JSON.stringify(x));
+    assert.match(r.err, /empty path/);
+    assert.equal(r.out, '');
+  }
+});
+
+test('compare mode labels excluded and unmatched-exclude messages with their root; single-dir output is unchanged', () => {
+  const a = tmp(), b = tmp();
+  mkdirSync(join(b, '.in_use')); writeFileSync(join(a, 'f'), 'x'); writeFileSync(join(b, 'f'), 'x');
+  const r = run('--compare', a, b, '--exclude', '.in_use', '--exclude', 'nothing');
+  assert.equal(r.code, 0);
+  assert.ok(r.err.includes(`excluded: .in_use [${b}]\n`));
+  assert.ok(r.err.includes(`warning: exclude matched nothing: nothing [${a}]\n`));
+  assert.ok(r.err.includes(`warning: exclude matched nothing: nothing [${b}]\n`));
+  assert.ok(!r.err.includes(`excluded: .in_use [${a}]`));
+  assert.ok(r.err.includes(`warning: exclude matched nothing: .in_use [${a}]`));
+  const single = run(b, '--exclude', '.in_use', '--exclude', 'nothing');
+  assert.equal(single.err, 'excluded: .in_use\nwarning: exclude matched nothing: nothing\n');
 });

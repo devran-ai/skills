@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { chmodSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, classifyLoad, compareProblem, compareTrees, decidePlugin, exitCodeFor,
-  installedRecord, namesMissingDependency, parsePluginList, realConfigHashes,
+  installedRecord, namesMissingDependency, parsePluginList, realConfigHashes, skillZipFor,
 } from '../../scripts/lib/parity.mjs';
 import { cleanup, put, tempDir } from './fixtures.mjs';
 
@@ -150,7 +153,7 @@ test('classifyLoad: an enabled plugin is loaded', () => {
 });
 
 test('classifyLoad: only a declared external dependency reported missing is UNCHECKED', () => {
-  const e = entry('\u2718 failed to load', 'Dependency "infinity-authoring@Pega" is not installed \u2014 run it');
+  const e = entry('\u2718 failed to load', 'Dependency "infinity-authoring@Pega" is not installed \u2014 run `claude plugin install infinity-authoring@Pega`');
   assert.equal(classifyLoad(e, EXTERNAL).outcome, 'unchecked-dependency');
 });
 
@@ -231,19 +234,118 @@ test('decidePlugin: a compare error or difference is FAIL, and wins over a clean
   assert.equal(exitCodeFor([ok]), 0);
 });
 
-test('exitCodeFor: one FAIL among passes is non-zero; an empty list is zero', () => {
+test('exitCodeFor: one FAIL among passes is non-zero; an empty list (nothing checked) is also non-zero', () => {
   assert.equal(exitCodeFor([{ status: 'PASS' }, { status: 'FAIL' }]), 1);
   assert.equal(exitCodeFor([{ status: 'PASS', loadUnchecked: true }]), 0);
-  assert.equal(exitCodeFor([]), 0);
+  assert.equal(exitCodeFor([]), 1);
 });
 
-test('realConfigHashes reports absent files and is stable for the same content', () => {
+test('realConfigHashes covers plugin state files and settings.json; missing is recorded and compared consistently', () => {
   const dir = tempDir();
   try {
-    assert.deepEqual(realConfigHashes(dir), { 'installed_plugins.json': 'absent', 'known_marketplaces.json': 'absent' });
+    const keys = ['plugins/installed_plugins.json', 'plugins/known_marketplaces.json', 'settings.json'];
+    const missing = Object.fromEntries(keys.map((k) => [k, 'missing']));
+    assert.deepEqual(realConfigHashes({}, dir), missing);
     put(dir, '.claude/plugins/installed_plugins.json', '{}\n');
-    const a = realConfigHashes(dir);
-    assert.match(a['installed_plugins.json'], /^[0-9a-f]{64}$/);
-    assert.deepEqual(realConfigHashes(dir), a);
+    const a = realConfigHashes({}, dir);
+    assert.match(a['plugins/installed_plugins.json'], /^[0-9a-f]{64}$/);
+    assert.equal(a['settings.json'], 'missing');
+    assert.deepEqual(realConfigHashes({}, dir), a);
+    put(dir, '.claude/settings.json', '{"a":1}\n');
+    assert.notDeepEqual(realConfigHashes({}, dir), a);
+  } finally { cleanup(dir); }
+});
+
+test('realConfigHashes hashes $CLAUDE_CONFIG_DIR of the caller when set, else ~/.claude', () => {
+  const home = tempDir(), cfg = tempDir();
+  try {
+    put(home, '.claude/settings.json', 'home\n');
+    put(cfg, 'settings.json', 'cfg\n');
+    const viaHome = realConfigHashes({}, home);
+    const viaCfg = realConfigHashes({ CLAUDE_CONFIG_DIR: cfg }, home);
+    assert.notEqual(viaHome['settings.json'], 'missing');
+    assert.notEqual(viaCfg['settings.json'], viaHome['settings.json']);
+    put(cfg, 'plugins/known_marketplaces.json', '{}\n');
+    assert.notEqual(realConfigHashes({ CLAUDE_CONFIG_DIR: cfg }, home)['plugins/known_marketplaces.json'], 'missing');
+    assert.equal(realConfigHashes({}, home)['plugins/known_marketplaces.json'], 'missing');
+  } finally { cleanup(home); cleanup(cfg); }
+});
+
+const DEP = '\u2718 failed to load';
+const DEP_ERR = 'Dependency "infinity-authoring@Pega" is not installed';
+
+test('classifyLoad: UNCHECKED only when every error is the declared external dependency message', () => {
+  // Real hint text after the message is part of it.
+  assert.equal(classifyLoad(entry(DEP, `${DEP_ERR} \u2014 run \`claude plugin install infinity-authoring@Pega\``), EXTERNAL).outcome, 'unchecked-dependency');
+  // The exact text observed with Claude Code 2.1.326, including the marketplace hint.
+  assert.equal(classifyLoad(entry(DEP, `${DEP_ERR} \u2014 run \`claude plugin install infinity-authoring@Pega\`, or check that its marketplace is added`), EXTERNAL).outcome, 'unchecked-dependency');
+  // The same message twice is still fully accounted for.
+  assert.equal(classifyLoad(entry(DEP, `${DEP_ERR}\n${DEP_ERR}`), EXTERNAL).outcome, 'unchecked-dependency');
+  // Any additional error makes it a failure, in either order, on a new line or the same line.
+  for (const error of [`${DEP_ERR}\nhooks/hooks.json is invalid`, `manifest is invalid\n${DEP_ERR}`, `${DEP_ERR}; skill frontmatter broken`]) {
+    const r = classifyLoad(entry(DEP, error), EXTERNAL);
+    assert.equal(r.outcome, 'fail', error);
+  }
+  // No error text at all is not accounted for.
+  assert.equal(classifyLoad(entry(DEP, null), EXTERNAL).outcome, 'fail');
+  const d = decidePlugin({ manifest: EXTERNAL, install: OK_INSTALL, listEntry: entry(DEP, `${DEP_ERR}\nanother problem`) });
+  assert.equal(d.status, 'FAIL');
+});
+
+test('parsePluginList keeps the full multi-line error text', () => {
+  const text = [
+    '  \u276f multi@devran', '    Version: 1.0.0', '    Status: \u2718 failed to load', '    Error: first problem',
+    '      second problem line', '      third line', '', '  \u276f next@devran', '    Version: 1.0.0', '    Status: \u2714 enabled',
+  ].join('\n');
+  const list = parsePluginList(text);
+  assert.equal(list[0].error, 'first problem\nsecond problem line\nthird line');
+  assert.equal(list[1].id, 'next@devran');
+  assert.equal(list[1].error, null);
+  assert.equal(list[1].status, '\u2714 enabled');
+});
+
+test('skillZipFor builds the exact name from the installed skill version', () => {
+  assert.equal(skillZipFor('tosca', '2.1.2'), 'tosca-v2.1.2-lts.zip');
+  assert.notEqual(skillZipFor('tosca', '2.1.2'), 'tosca-v2.1.20-lts.zip');
+});
+
+// CLI-level tests with a stub claude binary; they stop before anything is installed.
+const PARITY = join(fileURLToPath(new URL('../../scripts', import.meta.url)), 'check-install-parity.mjs');
+function cli(stubBody, extra = []) {
+  const dir = tempDir();
+  try {
+    const stub = join(dir, 'claude-stub.sh');
+    writeFileSync(stub, `#!/bin/sh\n${stubBody}\n`);
+    chmodSync(stub, 0o755);
+    const r = spawnSync(process.execPath, [PARITY, '--tmp', dir, '--dist', dir, '--repo', dir, '--sha', 'a'.repeat(40), ...extra], {
+      encoding: 'utf8', timeout: 60_000, env: { ...process.env, CLAUDE_BIN: stub },
+    });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  } finally { cleanup(dir); }
+}
+
+test('check-install-parity: a non-zero `claude --version` is FAIL with exit 2', { skip: process.platform === 'win32' }, () => {
+  const r = cli('echo "boom" >&2\nexit 3');
+  assert.equal(r.code, 2);
+  assert.match(r.out, /FAIL .*--version exited 3/);
+});
+
+test('check-install-parity: no plugins discovered is FAIL with non-zero exit, never PASS', { skip: process.platform === 'win32' }, () => {
+  const dir = tempDir();
+  try {
+    const repo = join(dir, 'repo');
+    put(repo, 'plugins/.gitkeep', '');
+    const git = (...a) => spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { encoding: 'utf8', timeout: 20_000 });
+    git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'x');
+    const sha = git('rev-parse', 'HEAD').stdout.trim();
+    const stub = join(dir, 'claude-stub.sh');
+    writeFileSync(stub, '#!/bin/sh\necho 9.9.9\nexit 0\n');
+    chmodSync(stub, 0o755);
+    const r = spawnSync(process.execPath, [PARITY, '--tmp', dir, '--dist', dir, '--repo', repo, '--sha', sha], {
+      encoding: 'utf8', timeout: 60_000, env: { ...process.env, CLAUDE_BIN: stub },
+    });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /FAIL parity run aborted: no plugins discovered/);
+    assert.doesNotMatch(r.stdout, /^PASS (?!real user config)/m);
   } finally { cleanup(dir); }
 });

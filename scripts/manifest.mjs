@@ -5,13 +5,14 @@
 // Usage:
 //   node scripts/manifest.mjs <dir> [--exclude <relpath-prefix>]... [--no-mode]
 //   node scripts/manifest.mjs --compare <dirA> <dirB> [same options]
-import { lstatSync, statSync, readdirSync, readFileSync, readlinkSync, writeSync } from 'node:fs';
+import { lstatSync, statSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { writeAllSync } from './lib/io.mjs';
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
-const out = (text) => writeSync(1, text + '\n');
-const err = (text) => writeSync(2, text + '\n');
+const out = (text) => writeAllSync(1, text + '\n');
+const err = (text) => writeAllSync(2, text + '\n');
 const normExclude = (x) => x.replace(/\/{2,}/g, '/').replace(/^(\.\/|\/)+/, '').replace(/\/+$/, '');
 
 function parseArgs(argv) {
@@ -22,7 +23,10 @@ function parseArgs(argv) {
     else if (a === '--no-mode') o.noMode = true;
     else if (a === '--exclude') {
       if (i + 1 >= argv.length) usage('--exclude needs a value');
-      o.excludes.push(normExclude(argv[++i]));
+      const raw = argv[++i];
+      const x = normExclude(raw);
+      if (x === '') usage(`--exclude ${JSON.stringify(raw)} normalises to the empty path (it would exclude everything)`);
+      o.excludes.push(x);
     } else if (a.startsWith('--')) usage(`unknown option ${a}`);
     else o.dirs.push(a);
   }
@@ -53,19 +57,21 @@ function requireDir(d) {
 function manifest(root, opts) {
   const lines = [];
   const matched = new Set();
+  // In --compare mode every message names the root it refers to; single-dir output is unchanged.
+  const tag = opts.compare ? ` [${root}]` : '';
   const walk = (abs, rel) => {
     for (const name of readdirSync(abs)) {
       const a = join(abs, name);
       const r = rel ? `${rel}/${name}` : name;
-      if (r.includes('\n')) fail(`${root}: path contains a newline: ${JSON.stringify(r)}`);
       if (isExcluded(r, opts.excludes)) {
         // An exclude nested under an excluded directory counts as matched too.
         for (const x of opts.excludes) {
           if (r === x || r.startsWith(x + '/') || x.startsWith(r + '/')) matched.add(x);
         }
-        err(`excluded: ${r}`);
+        err(`excluded: ${r.includes('\n') ? JSON.stringify(r) : r}${tag}`);
         continue;
       }
+      if (r.includes('\n')) fail(`${root}: path contains a newline: ${JSON.stringify(r)}`);
       const st = lstatSync(a);
       if (st.isSymbolicLink()) {
         lines.push(`l - ${sha(readlinkSync(a))} ${r}`);
@@ -83,7 +89,7 @@ function manifest(root, opts) {
   requireDir(root);
   try { walk(root, ''); } catch (e) { fail(`${root}: ${e.message}`); }
   for (const x of opts.excludes) {
-    if (!matched.has(x)) err(`warning: exclude matched nothing: ${x}`);
+    if (!matched.has(x)) err(`warning: exclude matched nothing: ${x}${tag}`);
   }
   return lines.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
 }

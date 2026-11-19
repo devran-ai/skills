@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
 import { writeZip } from '../../scripts/lib/zip.mjs';
 import {
-  WINDOWS_PATH_PREFIX_TEMPLATE, expectedRoot, parseTerms, ruleZipRoot, scanBuffer, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
+  UsageError, WINDOWS_PATH_PREFIX_TEMPLATE, expectedRoot, invalidRegexLines, isBinary, parseTerms, scanText, ruleZipRoot, scanBuffer, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
   rulePathBudget, rulePrivacyTerms, ruleSkillFrontmatter, runAllRules, windowsPathLength,
 } from '../../scripts/lib/checks.mjs';
 import { FIXED_DATE, cleanup, makeTree, put, skillMd, tempDir } from './fixtures.mjs';
@@ -268,4 +269,93 @@ test('scanBuffer: raw UTF-8 bytes are matched even when the file does not decode
   const none = [];
   scanBuffer('bin.dat', Buffer.from([0xff, 0xfe]), ['\u015Eirket'], none);
   assert.deepEqual(none, []);
+});
+
+const hits = (terms, text, label = 'f') => { const d = []; scanText(label, text, terms, d); return d; };
+
+test('privacy-terms: "re:" lines are case-sensitive regular expressions; other lines stay literal and case-insensitive', () => {
+  assert.deepEqual(hits(['re:local_[0-9a-f]{8}'], 'x\nid local_0a1b2c3d here\n'), ['f:2:re:local_[0-9a-f]{8}']);
+  assert.deepEqual(hits(['re:local_[0-9a-f]{8}'], 'LOCAL_0A1B2C3D\nlocal_xyz\n'), []); // case-sensitive, no match
+  assert.deepEqual(hits(['re:^Secret'], 'a Secret\nSecret b\n'), ['f:2:re:^Secret']);
+  assert.deepEqual(hits(['LiTeRaL'], 'a literal b'), ['f:1:LiTeRaL']);
+  // A literal is not interpreted as a regex.
+  assert.deepEqual(hits(['a.c'], 'abc'), []);
+});
+
+test('privacy-terms: regex findings in files and ZIPs are reported as file:line:re:pattern, never the line', () => {
+  scenario(({ dir, tree, dist, ctx }) => {
+    const termFile = join(dir, 'terms.txt');
+    writeFileSync(termFile, 're:local_[0-9a-f]{8}\nzz-synthetic-term-zz\n');
+    const env = { PRIVACY_TERMS_FILE: termFile };
+    assert.equal(rulePrivacyTerms({ ...ctx, env }).status, 'PASS');
+    put(tree, 'plugins/alpha-companion/README.md', '# t\nsession local_0a1b2c3d was here\n');
+    buildFromTree(tree, dist, { mtime: FIXED_DATE });
+    const r = rulePrivacyTerms({ ...ctx, env });
+    assert.equal(r.status, 'FAIL');
+    assert.ok(r.details.includes('plugins/alpha-companion/README.md:2:re:local_[0-9a-f]{8}'));
+    assert.ok(r.details.includes('alpha-companion-1.2.3.zip!alpha-companion/README.md:2:re:local_[0-9a-f]{8}'));
+    assert.ok(r.details.every((d) => !d.includes('was here')));
+  });
+});
+
+test('privacy-terms: an invalid regex is a usage error naming the line but not the pattern', () => {
+  scenario(({ dir, ctx }) => {
+    const termFile = join(dir, 'terms.txt');
+    writeFileSync(termFile, 'ok\nre:([unclosed\n');
+    assert.throws(() => rulePrivacyTerms({ ...ctx, env: { PRIVACY_TERMS_FILE: termFile } }),
+      (e) => e instanceof UsageError && /line 2: invalid regular expression/.test(e.message) && !e.message.includes('unclosed'));
+    writeFileSync(termFile, 're:\n');
+    assert.throws(() => rulePrivacyTerms({ ...ctx, env: { PRIVACY_TERMS_FILE: termFile } }), UsageError);
+    assert.deepEqual(invalidRegexLines('# c\nre:a+\nre:(\n\nre:[\n'), ['line 3: invalid regular expression', 'line 5: invalid regular expression']);
+  });
+});
+
+test('check-packages CLI: invalid regex in the term file exits 2', () => {
+  scenario(({ dir, tree, dist }) => {
+    const termFile = join(dir, 'terms.txt');
+    writeFileSync(termFile, 're:(\n');
+    const script = new URL('../../scripts/check-packages.mjs', import.meta.url).pathname;
+    const r = spawnSync(process.execPath, [script, '--tree', tree, '--dist', dist], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, PRIVACY_TERMS_FILE: termFile } });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /invalid regular expression/);
+  });
+});
+
+test('privacy-terms: literal matching folds Turkish dotted/dotless I in both directions', () => {
+  const dotted = '\u0130stanbul';
+  assert.equal(hits([dotted], 'ISTANBUL').length, 1);
+  assert.equal(hits([dotted], 'istanbul').length, 1);
+  assert.equal(hits(['ISTANBUL'], `visit ${dotted}`).length, 1);
+  assert.equal(hits(['istanbul'], `visit ${dotted}`).length, 1);
+  assert.equal(hits(['\u0131sparta'], 'ISPARTA').length, 1); // dotless i
+  assert.equal(hits(['ISPARTA'], '\u0131sparta').length, 1);
+  assert.equal(hits([dotted], 'ankara').length, 0);
+});
+
+test('no-cr: binary files (NUL in the first 8 KiB) are skipped and listed; text files keep the strict rule', () => {
+  scenario(({ tree, dist, ctx }) => {
+    put(tree, 'plugins/alpha-companion/img.bin', Buffer.from([0x89, 0x50, 0x00, 0x0d, 0x0a, 0x1a]));
+    put(tree, 'plugins/alpha-companion/late.bin', Buffer.concat([Buffer.alloc(9000, 0x61), Buffer.from([0x00, 0x0d])]));
+    buildFromTree(tree, dist, { mtime: FIXED_DATE });
+    const r = ruleNoCarriageReturns(ctx);
+    // late.bin has its first NUL after 8 KiB, so it counts as text and its CR fails.
+    assert.equal(r.status, 'FAIL');
+    assert.deepEqual(r.details.filter((d) => d.startsWith('plugins/')), ['plugins/alpha-companion/late.bin']);
+    assert.ok(r.skippedBinary.includes('plugins/alpha-companion/img.bin'));
+    assert.ok(r.skippedBinary.includes('alpha-companion-1.2.3.zip!alpha-companion/img.bin'));
+    assert.match(r.note, /skipped \d+ binary file\(s\): .*img\.bin/);
+    put(tree, 'plugins/alpha-companion/late.bin', 'ok\n');
+    buildFromTree(tree, dist, { mtime: FIXED_DATE });
+    const ok = ruleNoCarriageReturns(ctx);
+    assert.equal(ok.status, 'PASS');
+    assert.ok(ok.skippedBinary.length >= 2);
+    put(tree, 'plugins/alpha-companion/README.md', 'a\r\n');
+    assert.equal(ruleNoCarriageReturns({ treeRoot: tree, distDir: null }).status, 'FAIL');
+  });
+});
+
+test('isBinary looks only at the first 8 KiB', () => {
+  assert.equal(isBinary(Buffer.from([1, 0, 2])), true);
+  assert.equal(isBinary(Buffer.concat([Buffer.alloc(8192, 0x41), Buffer.from([0])])), false);
+  assert.equal(isBinary(Buffer.from('plain text\r\n')), false);
 });

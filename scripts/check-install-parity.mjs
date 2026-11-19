@@ -8,14 +8,14 @@
 // declared dependency from another marketplace (see decidePlugin in lib/parity.mjs).
 import './lib/require-node.mjs';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, git, parseArgs, run } from './lib/common.mjs';
+import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, git, parseArgs, parseFrontmatter, run } from './lib/common.mjs';
 import { extractZip } from './lib/zip.mjs';
 import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, compareProblem, compareTrees, decidePlugin, exitCodeFor, installedRecord,
-  parsePluginList, realConfigHashes,
+  parsePluginList, realConfigHashes, skillZipFor,
 } from './lib/parity.mjs';
 
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
@@ -44,9 +44,15 @@ function main() {
   const decisions = [];
   const say = (s) => console.log(s);
 
-  const before = realConfigHashes(homedir());
+  const before = realConfigHashes();
   say(`real user config hashes before: ${JSON.stringify(before)}`);
-  say(`claude: ${CLAUDE_BIN} (${claude(['--version'], env, base, 30_000).out.trim()})`);
+  const ver = claude(['--version'], env, base, 30_000);
+  if (ver.status !== 0) {
+    rmSync(base, { recursive: true, force: true });
+    console.log(`FAIL ${CLAUDE_BIN} --version exited ${ver.status}${ver.timedOut ? ' (timed out)' : ''}: ${tail(ver.out)}`);
+    throw new Error(`${CLAUDE_BIN} --version failed (exit ${ver.status})`);
+  }
+  say(`claude: ${CLAUDE_BIN} (${ver.out.trim()})`);
   say(`allowed differences (excluded from comparison): ${ALLOWED_DIFFERENCES.join(', ')}`);
 
   try {
@@ -68,6 +74,7 @@ function main() {
       if (!p) throw new Error(`plugin ${n} not found in ${args.sha}`);
       return p;
     });
+    if (!plugins.length) throw new Error('no plugins discovered or selected: nothing to check');
     for (const p of plugins) {
       git(clone, ['-c', 'user.name=parity', '-c', 'user.email=parity@example.invalid', 'tag', '-a', '-m', `${p.name} ${p.version}`, `${p.name}--v${p.version}`, args.sha]);
     }
@@ -90,7 +97,6 @@ function main() {
     if (add.status !== 0) { say(tail(add.out)); throw new Error('marketplace add failed'); }
 
     // 3. Install each plugin and collect parity problems (no verdict yet).
-    const skillZips = readdirSync(dist).filter((n) => /-v[^/]*-lts\.zip$/.test(n));
     const unzipped = join(base, 'unzipped');
     const staged = [];
     for (const p of plugins) {
@@ -116,8 +122,10 @@ function main() {
           for (const s of UPLOAD_CAPABLE_SKILLS) {
             const inTree = join(installed, 'skills', s);
             if (!existsSync(inTree)) continue;
-            const zip = skillZips.find((n) => n.startsWith(`${s}-v`));
-            if (!zip) { problems.push(`no skill ZIP for ${s} in dist`); continue; }
+            const fm = existsSync(join(inTree, 'SKILL.md')) ? parseFrontmatter(readFileSync(join(inTree, 'SKILL.md'), 'utf8')) : { version: null };
+            if (!fm.version) { problems.push(`installed skills/${s}/SKILL.md has no metadata.version`); continue; }
+            const zip = skillZipFor(s, fm.version);
+            if (!existsSync(join(dist, zip))) { problems.push(`missing skill ZIP ${zip} in dist`); continue; }
             const sdest = join(unzipped, `skill-${s}`);
             extractZip(readFileSync(join(dist, zip)), sdest);
             const scmp = compareTrees(join(sdest, s), inTree);
@@ -152,7 +160,7 @@ function main() {
     say(`FAIL parity run aborted: ${e.message}`);
     runFailures.push('(run)');
   } finally {
-    const after = realConfigHashes(homedir());
+    const after = realConfigHashes();
     say(`real user config hashes after:  ${JSON.stringify(after)}`);
     if (JSON.stringify(before) !== JSON.stringify(after)) {
       say('FAIL real user config changed during the run');

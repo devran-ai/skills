@@ -9,6 +9,8 @@ Release assets are built from one commit with Node (>= 22.2, standard library on
 | `scripts/check-install-parity.mjs` | Install from a local catalog into an empty config dir and compare with the ZIPs |
 | `scripts/manifest.mjs` | Tree manifest and compare (used by the parity check) |
 
+`scripts/manifest.mjs` exits 0 (equal or printed), 1 (trees differ, `--compare`) or 2 (usage or input error, including an `--exclude` that normalises to the empty path). Its output is written completely, also through a non-blocking pipe. In `--compare` mode its `excluded:` and `warning: exclude matched nothing:` messages end with ` [<root>]` naming the root they refer to.
+
 Shared helpers are in `scripts/lib/`; unit tests are in `tests/scripts/`.
 
 ## Build
@@ -43,11 +45,16 @@ Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit co
 | `zip-root` | Every entry of every ZIP sits under one root folder named after the package (`<plugin>/` or `<skill>/`, derived from the ZIP file name), not only the first entry |
 | `license-in-zips` | `LICENSE.txt` at the expected root folder of every ZIP |
 | `notice-in-zips` | `NOTICE.txt` at the expected root folder of every ZIP |
-| `no-cr` | No CR byte in any file under `plugins/` (tree and ZIP contents) |
+| `no-cr` | No CR byte in any text file under `plugins/` (tree and ZIP contents). A file is binary when a NUL byte occurs in its first 8 KiB; binary files are skipped and every skipped path is listed in the rule note |
 | `path-budget` | Estimated Windows install path + 40 < 260 for every file |
-| `privacy-terms` | No term from `PRIVACY_TERMS_FILE` in tree, paths or ZIPs (files decoded as UTF-8, NFC and NFD forms compared, plus a raw-byte scan for the term's UTF-8 bytes, so non-ASCII terms match); prints `file:line:term`, never the line. Unset: `UNCHECKED privacy terms: no term file`, not a failure |
+| `privacy-terms` | No term from `PRIVACY_TERMS_FILE` in tree, paths or ZIPs (files decoded as UTF-8, NFC and NFD forms compared, plus a raw-byte scan for the term's UTF-8 bytes, so non-ASCII terms match; literals also match the Turkish dotted and dotless I, e.g. `İstanbul` finds `ISTANBUL`); prints `file:line:term` or `file:line:re:pattern`, never the line. Unset: `UNCHECKED privacy terms: no term file`, not a failure |
 
-The privacy term list (one literal term per line, `#` comments, case-insensitive) is never committed; `.privacy-terms.local` is gitignored for local use.
+The privacy term list is never committed; `.privacy-terms.local` is gitignored for local use. Syntax, one entry per line:
+
+- `# ...` comment and blank lines are ignored.
+- A line starting with `re:` is a case-sensitive JavaScript regular expression (no flags), tested on each line of every file and path, e.g. `re:local_[0-9a-f]{8}`.
+- Any other line is a literal, case-insensitive term. A literal that must start with `re:` is not expressible; use a regex.
+- An invalid regular expression is a usage error: the check exits 2 and names the line number, not the pattern.
 
 Known state at T-05: plugin roots have no `NOTICE.txt` yet, so `notice-in-zips` FAILs for all six plugin ZIPs. That is expected until T-07 adds them; the four skill ZIPs already carry one.
 
@@ -71,9 +78,11 @@ CLAUDE_BIN=<path to claude> node scripts/check-install-parity.mjs \
 5. Requires `installed_plugins.json` `gitCommitSha` to equal `--sha`.
 6. Requires each skill ZIP's `<skill>/` to equal `skills/<skill>/` inside the installed plugin.
 7. Runs `claude plugin list` and records load status.
-8. Hashes the real `~/.claude/plugins/installed_plugins.json` and `known_marketplaces.json` before and after, and fails if either changed.
+8. Hashes the caller's real config before and after (`$CLAUDE_CONFIG_DIR` of the caller when set, else `~/.claude`): `plugins/installed_plugins.json`, `plugins/known_marketplaces.json` and `settings.json` (a missing file is recorded as `missing`), and fails if any changed.
 
-Only `plugin validate`, `plugin marketplace add`, `plugin install` and `plugin list` are used, so no model is called. Every install starts from an empty config dir because the installer reuses cached version dirs. A local `file://` catalog URL is rejected by `marketplace add` (`Invalid marketplace source format. Try: owner/repo, https://..., or ./path`, exit 1); the catalog is registered as a directory, and only the plugin `source` uses a file URL.
+Other rules: a non-zero exit of `claude --version` is FAIL (exit 2); an empty plugin list (nothing discovered or selected) is FAIL with a non-zero exit, never a pass; the skill ZIP is picked by exact name `<skill>-v<installed SKILL.md metadata.version>-lts.zip`, and a missing file is FAIL.
+
+Only `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list` and `--version` are used, so no model is called. Every install starts from an empty config dir because the installer reuses cached version dirs. A local `file://` catalog URL is rejected by `marketplace add` (`Invalid marketplace source format. Try: owner/repo, https://..., or ./path`, exit 1); the catalog is registered as a directory, and only the plugin `source` uses a file URL.
 
 ### Catalog schema findings (Claude Code 2.1.326)
 
@@ -85,7 +94,7 @@ Only `plugin validate`, `plugin marketplace add`, `plugin install` and `plugin l
 
 - Any failure at install stage (`plugin install` exit non-zero, catalog validation, marketplace add) is FAIL and the exit code is non-zero. It is never UNCHECKED, whatever the output says.
 - A parity difference or a compare error (`manifest.mjs` exit 1 or 2, a missing directory) is FAIL.
-- After a successful install, `claude plugin list` gives the load status. Only one case is UNCHECKED: the load error says `Dependency "<name>@<marketplace>" is not installed` for a dependency that the plugin's `plugin.json` declares and whose marketplace is not `devran`. Anything else that fails to load is FAIL, including a generic error that merely mentions dependencies and a missing `devran`-internal dependency (a dependency without a marketplace counts as internal).
+- After a successful install, `claude plugin list` gives the load status. Only one case is UNCHECKED: the load error says `Dependency "<name>@<marketplace>" is not installed` for a dependency that the plugin's `plugin.json` declares and whose marketplace is not `devran`. Every error in the load output must be accounted for by such a message (the installer's trailing "run claude plugin install ..." hint belongs to it, and the full multi-line error text is parsed); any additional error makes it FAIL. Anything else that fails to load is FAIL, including a generic error that merely mentions dependencies and a missing `devran`-internal dependency (a dependency without a marketplace counts as internal).
 - The decision is the pure function `decidePlugin` in `scripts/lib/parity.mjs`, covered by unit tests.
 
 ### pega-companion and its dependency

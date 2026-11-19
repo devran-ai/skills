@@ -2,13 +2,14 @@
 // Checks the plugin tree at a commit and the built ZIPs. Exits non-zero on any FAIL.
 // Usage: node scripts/check-packages.mjs [--dist <dir>] [--commit <rev>] [--repo <dir>] [--tree <dir>]
 //   --tree <dir> checks a directory that contains plugins/ instead of exporting a commit.
-// Env: PRIVACY_TERMS_FILE = file with one literal term per line (# comments); unset = UNCHECKED.
+// Env: PRIVACY_TERMS_FILE = one term per line (# comments); "re:<regex>" lines are case-sensitive regular
+//   expressions, other lines literal case-insensitive terms; unset = UNCHECKED; an invalid regex exits 2.
 import './lib/require-node.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { git, parseArgs, run } from './lib/common.mjs';
-import { runAllRules } from './lib/checks.mjs';
+import { UsageError, runAllRules } from './lib/checks.mjs';
 
 function exportCommit(repo, rev, tmp) {
   const sha = git(repo, ['rev-parse', '--verify', `${rev}^{commit}`]).stdout.trim();

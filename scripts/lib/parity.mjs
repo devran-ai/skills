@@ -2,6 +2,7 @@
 // helpers are pure enough to unit-test without installing anything.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MARKETPLACE_NAME, run } from './common.mjs';
@@ -26,7 +27,10 @@ export function compareTrees(expectedDir, actualDir, { allowed = ALLOWED_DIFFERE
   for (const a of allowed) args.push('--exclude', a);
   if (noMode) args.push('--no-mode');
   const r = run(process.execPath, args, { timeout });
-  const excluded = [...new Set(r.stderr.split('\n').filter((l) => l.startsWith('excluded: ')).map((l) => l.slice('excluded: '.length)))].sort();
+  // In --compare mode manifest.mjs labels each message with the root it refers to ("excluded: <path> [<root>]").
+  const labels = [` [${expectedDir}]`, ` [${actualDir}]`];
+  const unlabel = (x) => { const l = labels.find((t) => x.endsWith(t)); return l ? x.slice(0, -l.length) : x; };
+  const excluded = [...new Set(r.stderr.split('\n').filter((l) => l.startsWith('excluded: ')).map((l) => unlabel(l.slice('excluded: '.length))))].sort();
   if (r.status === 0) return { status: 'same', excluded, diff: '' };
   // manifest.mjs: exit 1 = trees differ, exit 2 = usage or input error. Anything else (signal, timeout) is an error too.
   if (r.status === 1) return { status: 'different', excluded, diff: r.stdout.trim() };
@@ -34,16 +38,21 @@ export function compareTrees(expectedDir, actualDir, { allowed = ALLOWED_DIFFERE
 }
 
 export function sha256File(path) {
-  return existsSync(path) ? createHash('sha256').update(readFileSync(path)).digest('hex') : 'absent';
+  return existsSync(path) ? createHash('sha256').update(readFileSync(path)).digest('hex') : 'missing';
 }
 
-/** Hashes of the real user's plugin state files; must be unchanged by the whole run. */
-export function realConfigHashes(home) {
-  const dir = join(home, '.claude', 'plugins');
-  return {
-    'installed_plugins.json': sha256File(join(dir, 'installed_plugins.json')),
-    'known_marketplaces.json': sha256File(join(dir, 'known_marketplaces.json')),
-  };
+/** Files of a Claude config dir that must be unchanged by the whole run. */
+export const CONFIG_FILES = ['plugins/installed_plugins.json', 'plugins/known_marketplaces.json', 'settings.json'];
+
+/** The caller's config dir: $CLAUDE_CONFIG_DIR when set, else ~/.claude. */
+export function realConfigDir(env = process.env, home = homedir()) {
+  return env.CLAUDE_CONFIG_DIR ? env.CLAUDE_CONFIG_DIR : join(home, '.claude');
+}
+
+/** Hashes of the caller's real plugin/settings state files ('missing' when a file does not exist). */
+export function realConfigHashes(env = process.env, home = homedir()) {
+  const dir = realConfigDir(env, home);
+  return Object.fromEntries(CONFIG_FILES.map((f) => [f, existsSync(join(dir, f)) ? sha256File(join(dir, f)) : 'missing']));
 }
 
 /** Marketplace catalog: git-subdir sources pinned by sha (and tag ref), no version field. */
@@ -83,12 +92,15 @@ export function checkRecordSha(record, sha) {
 export function parsePluginList(text) {
   const out = [];
   let cur = null;
+  let last = null;
   for (const line of text.split('\n')) {
     const head = /^\s*❯\s+(\S+)\s*$/.exec(line);
-    if (head) { cur = { id: head[1], version: null, status: null, error: null }; out.push(cur); continue; }
+    if (head) { cur = { id: head[1], version: null, status: null, error: null }; last = null; out.push(cur); continue; }
     if (!cur) continue;
     const m = /^\s+(Version|Status|Error):\s*(.*)$/.exec(line);
-    if (m) cur[m[1].toLowerCase()] = m[2].trim();
+    if (m) { cur[m[1].toLowerCase()] = m[2].trim(); last = m[1].toLowerCase(); continue; }
+    // Indented continuation lines belong to the Error field (multi-line errors keep their full text).
+    if (last === 'error' && /^\s+\S/.test(line)) cur.error = `${cur.error}\n${line.trim()}`.trim();
   }
   return out;
 }
@@ -111,6 +123,17 @@ export function namesMissingDependency(text, name, marketplace) {
   return new RegExp(`dependency\\s+${quote}${escapeRe(id)}${unquote}\\s+(is\\s+)?not\\s+installed`, 'i').test(text);
 }
 
+/** Error text left after removing every "dependency <dep> not installed" message of the given dependencies. */
+function leftoverError(error, deps) {
+  let rest = error;
+  for (const d of deps) {
+    const id = `${d.name}@${d.marketplace}`;
+    rest = rest.replace(new RegExp(`dependency\\s+["'‘“]?${escapeRe(id)}["'’”]?\\s+(is\\s+)?not\\s+installed(\\s*[\u2014\u2013-]+\\s*run\\s+\\x60[^\\x60\\n]*\\x60(,?\\s*or\\s+check\\s+that\\s+its\\s+marketplace\\s+is\\s+added)?)?`, 'gi'), '');
+  }
+  // The installer's own hint ("- run `claude plugin install ...`, or check that its marketplace is added") belongs to the message. Only punctuation and whitespace may remain; any word means another error.
+  return /[\p{L}\p{N}]/u.test(rest) ? rest.trim() : '';
+}
+
 /**
  * Classifies a plugin's load status from `claude plugin list`:
  * 'loaded' | 'unchecked-dependency' | 'fail'. Only a declared dependency from another
@@ -129,9 +152,10 @@ export function classifyLoad(entry, manifest) {
   if (deps.some((d) => d.internal && namesMissingDependency(error, d.name, d.marketplace ?? MARKETPLACE_NAME))) {
     return { outcome: 'fail', reason: `missing ${MARKETPLACE_NAME}-internal dependency: ${detail}` };
   }
-  const external = deps.find((d) => !d.internal && namesMissingDependency(error, d.name, d.marketplace));
-  if (external) {
-    return { outcome: 'unchecked-dependency', reason: `external dependency ${external.name}@${external.marketplace} not installed: ${detail}` };
+  // UNCHECKED only when EVERY error is accounted for by "dependency <declared external dep> not installed".
+  const externals = deps.filter((d) => !d.internal && namesMissingDependency(error, d.name, d.marketplace));
+  if (externals.length && !leftoverError(error, externals)) {
+    return { outcome: 'unchecked-dependency', reason: `external dependency ${externals.map((d) => `${d.name}@${d.marketplace}`).join(', ')} not installed: ${detail}` };
   }
   return { outcome: 'fail', reason: `failed to load: ${detail}` };
 }
@@ -163,7 +187,13 @@ export function decidePlugin({ manifest, install, problems = [], listEntry }) {
   return { status: 'PASS', loadUnchecked: false, messages: [] };
 }
 
-/** Process exit code: non-zero when any decision is FAIL. */
+/** Process exit code: non-zero when any decision is FAIL or when there is no decision at all. */
 export function exitCodeFor(decisions) {
+  if (decisions.length === 0) return 1; // nothing checked is never a pass
   return decisions.some((d) => d.status === 'FAIL') ? 1 : 0;
+}
+
+/** Skill ZIP expected in dist for an installed skill: exact name, version from the installed SKILL.md. */
+export function skillZipFor(skill, version) {
+  return `${skill}-v${version}-lts.zip`;
 }
