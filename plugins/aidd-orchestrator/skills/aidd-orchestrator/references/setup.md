@@ -1,0 +1,97 @@
+# Bootstrap a directory
+
+Run these in order. Show the user what is missing first; create only after approval. Never overwrite existing files — propose a diff instead.
+
+## 1. Git
+
+If `git rev-parse --is-inside-work-tree` fails, propose `git init` plus a first commit. Reason to give: parallel writer sessions need separate worktrees, and worktrees need git. Without git, writers run one at a time.
+
+Add `.claude/worktrees/` and `.aidd/` to `.gitignore` and commit that change (with the user's yes): subagent worktrees are created in `.claude/worktrees/`, and `.aidd/` holds worker reports, reviews and check logs, which must never be merged. The entry must be committed so every new worktree has it. Also add both entries to `.git/info/exclude` (shared by all worktrees of the repository, needs no commit), so the ignore holds even before the commit reaches a worker's base branch.
+
+Fresh worktrees contain only tracked files. Propose a `.worktreeinclude` file listing needed gitignored files (e.g. `.env`, local config), and make sure CLAUDE.md names the install command, because every verification run in a worktree starts with it.
+
+## 2. CLAUDE.md (≤ 200 lines)
+
+Scan the project, then write only what Claude cannot infer by reading code:
+
+```markdown
+# <Project name>
+<One-paragraph purpose.>
+
+## Commands
+- Install: …
+- Build: …
+- Test (all / single file): …
+- Lint / format / typecheck: …
+
+## Layout
+- <dir>/ — <what lives there> (only non-obvious entries)
+
+## Conventions
+- <style rules, patterns to reuse, error-handling approach>
+
+## Gotchas
+- <misleading code, undocumented decisions, things corrected more than once>
+
+## Workflow
+- Tasks are tracked in docs/tasks/LEDGER.md and managed by /aidd-orchestrator.
+```
+
+Rules that must always hold (e.g. "never edit generated files") belong in hooks or permission deny rules, not only in CLAUDE.md — CLAUDE.md is advisory.
+
+## 3. Task ledger — `docs/tasks/LEDGER.md`
+
+```markdown
+# Task Ledger
+
+| ID | Title | Size | Route line (D, risk, route, workers, spawns) | Status | Owner (session/subagent) | Branch | Worktree | Spec |
+|----|-------|------|----------------------------------------------|--------|--------------------------|--------|----------|------|
+```
+
+Status flow: `planned → in_progress → in_review → verified → merged → archived` (or `blocked`, with the reason in the spec).
+
+Below the table keep a `## Decisions` list: one line per decision that future tasks must respect (date, decision, reason). This is what a fresh orchestrator session reads to resume.
+
+## 4. Task spec — `docs/tasks/T-XXX.md` (routes R1–R3)
+
+```markdown
+# T-XXX <title>
+Size: S | M | L    Status: planned
+Route: D=… risk=… parts=… reads=… route=R… workers=… spawns=0/…
+## Goal
+## Context and decisions already made
+## Scope
+## Out of scope
+## Acceptance criteria
+1. …
+## Verification commands
+## Parts (L only) — part, owner, file set, depends on
+## Review log — round, commit, check exit code, reviewer verdict, accepted findings
+## Approach changes — what failed, why, what replaced it
+```
+
+## 5. Agent roster — `.claude/agents/`
+
+Copy every file from `${CLAUDE_SKILL_DIR}/assets/agents/` into the project's `.claude/agents/` without overwriting existing files (bash: `mkdir -p .claude/agents && cp -n "${CLAUDE_SKILL_DIR}"/assets/agents/*.md .claude/agents/`; PowerShell: `Copy-Item` each file only where `Test-Path` is false). If the project has no git, remove the `isolation: worktree` line from the writer agents (implementer, test-engineer, debugger, docs-writer). Then adapt language-specific notes to the project if needed. If a file with the same name exists, show the difference and ask.
+
+**Restart rule:** if `.claude/agents/` did not exist when this session started, the new agents are not registered until the session restarts. In that case stop after setup and tell the user to restart and run `/aidd-orchestrator` again. If the directory already existed, new files are picked up without a restart.
+
+## 6. Test suite
+
+If there is no automated test suite, say so. Offer either a `test-engineer` task to create a minimal one, or accept that M tasks will be verified by substitute evidence and reported as `partial — no automated tests`.
+
+## 7. Bookkeeping commits
+
+Ask once whether you may commit changes to `docs/tasks/` (ledger and specs) on the default branch without asking each time. Workers see these commits only when worktrees branch from local HEAD (section 8) or after a push. Record the answer in the ledger's Decisions list.
+
+## 8. Worktree base
+
+With git and a remote, propose adding `{"worktree": {"baseRef": "head"}}` to the project's `.claude/settings.json` (merge into an existing file; never overwrite it). Reason: Claude Code's default (`"fresh"`) branches worktrees from the remote default branch, so local merges would be invisible to the next worker. Without a remote, worktrees already start from local HEAD. Record the answer in the ledger's Decisions list.
+
+## 9. Claude Code version
+
+Run `claude --version`. Per-call subagent model and effort need 2.1.292 or later; on older versions the defaults in the agent files apply, the reviewer cannot be raised to `high` per call, and the user should update Claude Code. If `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, it overrides what the orchestrator passes; say so.
+
+## 10. Confirm
+
+Summarize what was created and wait for the first task (or for the restart).

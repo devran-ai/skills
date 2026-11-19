@@ -1,0 +1,456 @@
+{
+  "schema": 1,
+  "verified": "2026-11-18",
+  "note": "Built-in facts. The platform's own composer is final. Status: official, secondary, observed, unverified, skill default (a value the skill chose itself). Findings from the platform check never change this file; the maintainer updates it in a patch release.",
+  "channels": {
+    "linkedin": {
+      "text_max_chars": {
+        "value": 3000,
+        "status": "official",
+        "source": "https://www.linkedin.com/help/linkedin/answer/a528176",
+        "verified": "2026-11-18",
+        "note": "Posts can contain up to 3,000 characters; live-checked 2026-11-18."
+      },
+      "visible_chars_before_more": {
+        "value": 140,
+        "status": "unverified",
+        "source": null,
+        "verified": "2026-11-18",
+        "note": "Reported: about 140 on mobile, about 210 on desktop; no official page states the number; varies with line breaks. Check the composer; write as if only the first 140 are seen."
+      },
+      "hashtags_max": {
+        "value": 3,
+        "status": "secondary",
+        "source": "https://buffer.com/resources/what-really-works-on-linkedin-answers-from-the-linkedin-team/",
+        "verified": "2026-11-18",
+        "note": "LinkedIn team recommended 1-3 per post (2023, via Buffer); hashtags do not increase reach."
+      },
+      "headline_max_chars": {
+        "value": 220,
+        "status": "unverified",
+        "source": "https://www.linkedin.com/help/linkedin",
+        "verified": "2026-11-18",
+        "note": "Reported, check the composer: about 60-70 visible in search, comments and invites. No official page found."
+      },
+      "about_max_chars": {
+        "value": 2600,
+        "status": "unverified",
+        "source": "https://www.linkedin.com/help/linkedin",
+        "verified": "2026-11-18",
+        "note": "Reported, check the composer: about 300 visible before see more. No official page found."
+      },
+      "video_max_seconds": {
+        "value": 900,
+        "status": "unverified",
+        "source": "https://www.linkedin.com/help/linkedin/answer/a564109",
+        "verified": "2026-11-18",
+        "note": "Not confirmed on an official page: up to 15 min on desktop and 10 min on mobile are reported; 3 s minimum; 5 GB. Check the composer."
+      },
+      "check_sources": [
+        "linkedin.com/help",
+        "https://www.linkedin.com/help/linkedin/answer/a1627083",
+        "https://www.linkedin.com/legal/professional-community-policies",
+        "linkedin.com/blog/engineering",
+        "news.linkedin.com (blocks automated reading; a search snippet may only point to a possible change; report it as unconfirmed (search snippet only) and do not let it shape the draft as a fact)"
+      ]
+    },
+    "blog": {
+      "title_max_chars": {
+        "value": 60,
+        "status": "observed",
+        "source": "https://developers.google.com/search/docs/appearance/title-link",
+        "verified": "2026-11-18",
+        "note": "Google sets no length limit; truncation is by device width. About 60 is an SEO-tool heuristic; warning only."
+      },
+      "description_max_chars": {
+        "value": 155,
+        "status": "observed",
+        "source": "https://developers.google.com/search/docs/appearance/snippet",
+        "verified": "2026-11-18",
+        "note": "Google sets no length limit. About 155 is an SEO-tool heuristic; warning only."
+      },
+      "check_sources": [
+        "developers.google.com/search/docs",
+        "developers.google.com/search/blog",
+        "status.search.google.com",
+        "help.medium.com",
+        "dev.to/help",
+        "hashnode.com/blog"
+      ]
+    },
+    "x": {
+      "text_max_chars": {
+        "value": 280,
+        "status": "official",
+        "source": "https://help.x.com/articles/119138",
+        "verified": "2026-11-18",
+        "note": "Free accounts, weighted characters. Subscribers can post longer texts, up to 25,000 characters (per-tier split unverified). help.x.com blocks automated reading; treat changes seen only in search results as unconfirmed."
+      },
+      "link_counts_as_chars": {
+        "value": 23,
+        "status": "secondary",
+        "source": "https://docs.x.com",
+        "verified": "2026-11-18",
+        "note": "Long-standing X counting, reported by vendors; confirm on the docs.x.com character-counting page."
+      },
+      "hashtags_max": {
+        "value": 2,
+        "status": "skill default",
+        "source": "https://help.x.com/en/using-x/how-to-use-hashtags",
+        "verified": "2026-11-18",
+        "note": "Skill default from the X Help Center recommendation of at most 2 hashtags; X sets no hard cap. Lint warns only."
+      },
+      "bio_max_chars": {
+        "value": 160,
+        "status": "official",
+        "source": "https://help.x.com/en/managing-your-account/how-to-customize-your-profile",
+        "verified": "2026-11-18"
+      },
+      "alt_text_max_chars": {
+        "value": 1000,
+        "status": "official",
+        "source": "https://help.x.com/en/using-x/add-image-descriptions",
+        "verified": "2026-11-18",
+        "note": "Per image; alt text cannot be added to video."
+      },
+      "video_max_seconds": {
+        "value": 140,
+        "status": "official",
+        "source": "https://help.x.com/en/using-x/premium-longer-videos",
+        "verified": "2026-11-18",
+        "note": "Standard accounts, 512 MB. Subscribers up to 4 h at 1080p on web and iOS, 10 min on Android."
+      },
+      "check_sources": [
+        "help.x.com (blocks automated reading; a search snippet may only point to a possible change; report it as unconfirmed (search snippet only) and do not let it shape the draft as a fact)",
+        "docs.x.com",
+        "https://github.com/xai-org/x-algorithm (README Notable Updates only; the weights file is out of scope)",
+        "https://help.twitter.com/rules-and-policies/paid-partnerships (blocks automated reading; a search snippet may only point to a possible change; report it as unconfirmed (search snippet only) and do not let it shape the draft as a fact)"
+      ]
+    },
+    "bluesky": {
+      "text_max_chars": {
+        "value": 300,
+        "status": "official",
+        "source": "https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/feed/post.json",
+        "verified": "2026-11-18",
+        "note": "300 graphemes (maxGraphemes) and 3,000 UTF-8 bytes (maxLength); both apply; links count at the full typed length. Lexicon last changed 2026-10-15."
+      },
+      "alt_text_max_chars": {
+        "value": 1000,
+        "status": "unverified",
+        "source": "https://accessible-social.com/images-and-visuals/alt-text/bluesky",
+        "verified": "2026-11-18",
+        "note": "Sources conflict: 1,000 or 2,000 characters; the lower value is kept. Alt text cannot be added after posting."
+      },
+      "video_max_seconds": {
+        "value": 600,
+        "status": "secondary",
+        "source": "https://engadget.com/2244638/bluesky-now-supports-10-minute-videos-larger-file-sizes/",
+        "verified": "2026-11-18",
+        "note": "Up to 10 min and 300 MB since 2026-08 (official post plus press)."
+      },
+      "check_sources": [
+        "https://raw.githubusercontent.com/bluesky-social/atproto/main/packages/api/lexicons/app/bsky/feed/post.json",
+        "docs.bsky.app",
+        "bsky.social/about/blog",
+        "https://bsky.social/about/support/community-guidelines",
+        "docs.joinmastodon.org",
+        "https://github.com/mastodon/mastodon/releases"
+      ]
+    },
+    "instagram": {
+      "text_max_chars": {
+        "value": 2200,
+        "status": "unverified",
+        "source": "https://help.instagram.com",
+        "verified": "2026-11-18",
+        "note": "Caption limit; no official source found (secondary consensus); the URL is where to confirm it. Reported, check the composer."
+      },
+      "visible_chars_before_more": {
+        "value": 125,
+        "status": "observed",
+        "source": null,
+        "verified": "2026-11-18",
+        "note": "About 125 characters, device-dependent; practitioner observation, no official page states the number; used as the disclosure placement window. The FTC Endorsement Guides support the not-behind-more rule, not the number."
+      },
+      "hashtags_max": {
+        "value": 5,
+        "status": "secondary",
+        "source": "https://www.businesstoday.in/technology/news/story/no-more-hashtag-stuffing-instagram-limits-hashtag-usage-to-just-5-per-reel-and-post-507444-2025-12-19",
+        "verified": "2026-11-18",
+        "note": "Platform cap announced 2025-12 via @creators; skill recommends 3 to 5 specific tags. Re-checked 2026-11-18 via Social Media Today."
+      },
+      "bio_max_chars": {
+        "value": 150,
+        "status": "unverified",
+        "source": "https://help.instagram.com",
+        "verified": "2026-11-18",
+        "note": "Secondary consensus without a source URL; confirm in the app."
+      },
+      "links_max": {
+        "value": 5,
+        "status": "unverified",
+        "source": "https://help.instagram.com",
+        "verified": "2026-11-18",
+        "note": "Bio links; caption links are not clickable. Secondary consensus without a source URL."
+      },
+      "carousel_max_items": {
+        "value": 20,
+        "status": "secondary",
+        "source": "https://metricool.com/instagram-increases-carousel-content-limit/",
+        "verified": "2026-11-18",
+        "note": "Announced 2024-08; Meta's publishing API and schedulers cap carousels at 10."
+      },
+      "video_max_seconds": {
+        "value": 1200,
+        "status": "secondary",
+        "source": "https://buffer.com/library/instagram-reels-length",
+        "verified": "2026-11-18",
+        "note": "Reels upload up to 20 minutes reported (checked 2026-11-18, several 2026 sources, inconsistent). Reels over 180 s reportedly not recommended to non-followers (unverified); treat 180 s as the practical reach ceiling."
+      },
+      "check_sources": [
+        "https://help.instagram.com",
+        "https://about.instagram.com/blog",
+        "https://creators.instagram.com",
+        "https://transparency.meta.com",
+        "https://about.fb.com/news"
+      ]
+    },
+    "youtube": {
+      "title_max_chars": {
+        "value": 100,
+        "status": "official",
+        "source": "https://support.google.com/youtube/answer/57404",
+        "verified": "2026-11-18",
+        "note": "About 60 to 70 characters visible on many surfaces (observed)."
+      },
+      "description_max_chars": {
+        "value": 5000,
+        "status": "official",
+        "source": "https://support.google.com/youtube/answer/12948449",
+        "verified": "2026-11-18",
+        "note": "First few lines visible before more; no fixed character number."
+      },
+      "hashtags_max": {
+        "value": 3,
+        "status": "skill default",
+        "source": "https://support.google.com/youtube/answer/6390658",
+        "verified": "2026-11-18",
+        "note": "Skill default, not a platform cap: YouTube shows the first 3 hashtags above the title; with more than 60 hashtags, all are ignored. Lint warns above 3."
+      },
+      "shorts_max_seconds": {
+        "value": 180,
+        "status": "official",
+        "source": "https://support.google.com/youtube/answer/15424877",
+        "verified": "2026-11-18",
+        "note": "Square or vertical uploads up to 3 minutes are Shorts; re-checked 2026-11-18."
+      },
+      "check_sources": [
+        "https://support.google.com/youtube",
+        "https://blog.youtube",
+        "https://www.youtube.com/howyoutubeworks"
+      ]
+    },
+    "tiktok": {
+      "text_max_chars": {
+        "value": 2200,
+        "status": "official",
+        "source": "https://developers.tiktok.com/doc/content-posting-api-reference-direct-post",
+        "verified": "2026-11-18",
+        "note": "Video caption limit in the Content Posting API (UTF-16); native app reportedly 4,000 (secondary)."
+      },
+      "title_max_chars": {
+        "value": 90,
+        "status": "official",
+        "source": "https://developers.tiktok.com/doc/content-posting-api-reference-photo-post",
+        "verified": "2026-11-18",
+        "note": "Photo post title (API)."
+      },
+      "description_max_chars": {
+        "value": 4000,
+        "status": "official",
+        "source": "https://developers.tiktok.com/doc/content-posting-api-reference-photo-post",
+        "verified": "2026-11-18",
+        "note": "Photo post description (API)."
+      },
+      "carousel_max_items": {
+        "value": 35,
+        "status": "official",
+        "source": "https://developers.tiktok.com/doc/content-posting-api-reference-photo-post",
+        "verified": "2026-11-18",
+        "note": "Images per photo post (API)."
+      },
+      "hashtags_max": {
+        "value": 5,
+        "status": "secondary",
+        "source": "https://www.socialmediatoday.com/news/tiktok-implements-five-hashtag-limit-per-post/757857/",
+        "verified": "2026-11-18",
+        "note": "Reported in-app prompt; no TikTok statement; counts toward the caption. Re-checked 2026-11-18."
+      },
+      "video_max_seconds": {
+        "value": 3600,
+        "status": "secondary",
+        "source": "https://metricool.com/tiktok-video-length/",
+        "verified": "2026-11-18",
+        "note": "Upload up to 60 minutes reported; in-app recording and API up to 10 minutes."
+      },
+      "bio_max_chars": {
+        "value": 80,
+        "status": "unverified",
+        "source": "https://support.tiktok.com",
+        "verified": "2026-11-18",
+        "note": "Secondary consensus without a source URL; confirm in the app."
+      },
+      "check_sources": [
+        "https://newsroom.tiktok.com",
+        "https://support.tiktok.com",
+        "https://www.tiktok.com/legal/page/global/bc-policy/en",
+        "https://www.tiktok.com/community-guidelines",
+        "https://developers.tiktok.com"
+      ]
+    },
+    "threads": {
+      "text_max_chars": {
+        "value": 500,
+        "status": "official",
+        "source": "https://developers.facebook.com/documentation/threads/posts",
+        "verified": "2026-11-18",
+        "note": "Emoji count by UTF-8 byte length. A text attachment of up to 10,000 characters can be added outside the 500 (https://developers.facebook.com/documentation/threads/create-posts/text-attachments)."
+      },
+      "links_max": {
+        "value": 5,
+        "status": "official",
+        "source": "https://developers.facebook.com/documentation/threads/posts",
+        "verified": "2026-11-18",
+        "note": "Unique links per post, enforced since 2025-12-22."
+      },
+      "topic_tags_max": {
+        "value": 1,
+        "status": "official",
+        "source": "https://developers.facebook.com/documentation/threads/posts",
+        "verified": "2026-11-18",
+        "note": "1 to 50 characters, no '.' or '&'."
+      },
+      "carousel_max_items": {
+        "value": 20,
+        "status": "official",
+        "source": "https://developers.facebook.com/documentation/threads/posts",
+        "verified": "2026-11-18",
+        "note": "Carousel holds 2 to 20 images or videos."
+      },
+      "video_max_seconds": {
+        "value": 300,
+        "status": "official",
+        "source": "https://developers.facebook.com/documentation/threads/posts",
+        "verified": "2026-11-18",
+        "note": "MOV or MP4, at most 1 GB, 9:16 recommended."
+      },
+      "bio_max_chars": {
+        "value": 150,
+        "status": "unverified",
+        "source": "https://help.instagram.com",
+        "verified": "2026-11-18",
+        "note": "Secondary consensus without a source URL; up to 5 bio links reported; confirm in the app."
+      },
+      "check_sources": [
+        "https://developers.facebook.com/documentation/threads/llms.txt",
+        "https://developers.facebook.com/documentation/threads/posts",
+        "https://about.fb.com/news",
+        "https://transparency.meta.com/features/explaining-ranking/ig-threads-feed/",
+        "https://help.instagram.com"
+      ]
+    },
+    "facebook": {
+      "text_max_chars": {
+        "value": 63206,
+        "status": "unverified",
+        "source": null,
+        "verified": "2026-11-18",
+        "note": "No official page found; check the composer. Value reported by secondary sources."
+      },
+      "visible_chars_before_more": {
+        "value": 125,
+        "status": "unverified",
+        "source": null,
+        "verified": "2026-11-18",
+        "note": "No official page found; check the composer. Reported: about 3-4 lines on mobile, about 125-240 characters mobile, about 477 desktop. Lower bound used."
+      },
+      "hashtags_max": {
+        "value": 5,
+        "status": "official",
+        "source": "https://creators.facebook.com/blog/combating-unoriginal-content",
+        "verified": "2026-11-18",
+        "note": "Meta guidance: at most 5 hashtags; 1-2 on Reels per https://creators.facebook.com/reels-best-practices-tips-tricks."
+      },
+      "check_sources": [
+        "https://transparency.meta.com/features/explaining-ranking/fb-feed/",
+        "https://about.fb.com/news/",
+        "https://www.facebook.com/business/help/213764212711862",
+        "https://creators.facebook.com/",
+        "https://www.meta.com/help/artificial-intelligence/1783222608822690/"
+      ],
+      "notes": [
+        "Video: all video is Reels with no length limit since 2025-06 (https://techcrunch.com/2025/06/17/facebook-announces-that-all-videos-on-its-platform-will-soon-be-shared-as-reels); no video_max_seconds value exists.",
+        "Two organic link posts a month for some unverified Pages and professional-mode profiles: test reported 2025-12 (https://pressgazette.co.uk/news/facebook-tests-charging-creators-and-businesses-to-post-more-than-two-links-per-month/); status unverifiable as of 2026-11-18.",
+        "facebook.com/business/help and meta.com/help may not load for automated reading; treat changes seen only in search results as unconfirmed."
+      ]
+    },
+    "reddit": {
+      "title_max_chars": {
+        "value": 300,
+        "status": "unverified",
+        "source": null,
+        "verified": "2026-11-18",
+        "note": "No official page found; check the composer. Feed shows about 80 characters before clipping. Title cannot be edited after posting (observed)."
+      },
+      "text_max_chars": {
+        "value": 40000,
+        "status": "unverified",
+        "source": null,
+        "verified": "2026-11-18",
+        "note": "No official page found; check the composer. Text post body. Comments: 10,000 characters, unverified (widely reported)."
+      },
+      "check_sources": [
+        "https://redditinc.com/policies",
+        "https://support.reddithelp.com/",
+        "https://redditinc.com/blog",
+        "https://www.reddit.com/r/reddit/",
+        "https://www.reddit.com/r/modnews/"
+      ],
+      "notes": [
+        "redditinc.com, support.reddithelp.com and reddit.com block automated reading; treat changes seen only in search results as unconfirmed.",
+        "Each target subreddit's rules and wiki must be read by the author on the day of posting.",
+        "Reddit documents no hashtag system; the skill adds no hashtags on Reddit."
+      ]
+    },
+    "newsletter": {
+      "subject_max_chars": {
+        "value": 100,
+        "status": "observed",
+        "source": "https://help.litmus.com/article/397-edit-your-emails-subject-line-and-preview-text",
+        "verified": "2026-11-18",
+        "note": "Litmus Builder limit, an email-testing tool, not a sending-platform limit; lint warns only. Best practice 50; mobile shows roughly 35-45."
+      },
+      "preview_max_chars": {
+        "value": 200,
+        "status": "observed",
+        "source": "https://help.litmus.com/article/397-edit-your-emails-subject-line-and-preview-text",
+        "verified": "2026-11-18",
+        "note": "Litmus Builder limit, an email-testing tool, not a sending-platform limit; lint warns only. Best practice 90. Must not repeat the subject."
+      },
+      "check_sources": [
+        "https://support.substack.com/",
+        "https://on.substack.com/",
+        "https://www.linkedin.com/help/lms/answer/a522525",
+        "https://www.beehiiv.com/support",
+        "https://docs.buttondown.email/",
+        "https://support.google.com/a/answer/14229414"
+      ],
+      "notes": [
+        "Gmail clips messages over about 102 KB of HTML (https://www.litmus.com/blog/how-to-keep-gmail-from-clipping-your-emails, marked 2+ years old).",
+        "LinkedIn newsletter name about 30 characters and description about 120 characters: secondary.",
+        "No hashtags in email newsletters."
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "tosca-to-playwright",
+  "displayName": "Tosca to Playwright",
+  "version": "1.0.1",
+  "description": "Migrates Tosca Commander tests to a Playwright Test TypeScript framework: detects the environment, inventories and analyses the Tosca workspace (with the Pega plugin when present), proposes the architecture, generates a layered framework on a proven Pega layer, and proves every test (check recount, mutation of each check, stability, Tosca verdict parity). No hooks or guards.",
+  "author": {
+    "name": "Quality Playbook"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "tosca",
+    "playwright",
+    "migration",
+    "pega",
+    "testing"
+  ]
+}

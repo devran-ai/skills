@@ -1,0 +1,22 @@
+{
+  "name": "pega-e2e",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node scripts/check-ci.mjs && tsc --noEmit && eslint . && playwright test --project=framework",
+    "test": "playwright test",
+    "contract": "playwright test --project=contract",
+    "scan-secrets": "node scripts/scan-secrets.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "24.19.2",
+    "eslint": "10.13.0",
+    "eslint-plugin-playwright": "2.12.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2"
+  }
+}

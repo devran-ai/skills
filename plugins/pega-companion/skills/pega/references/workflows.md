@@ -1,0 +1,61 @@
+# Quality workflows
+
+Live flows run on the target the light check found (target-check.md) and follow work-and-results.md for writes, runs and results. Tools are from the Pega Infinity Authoring plugin (tool-effects.md); Pega's runtime guides are loaded with `search-skills` and `get-skill`, never copied. Bulk work (many tests, many rules) can partly succeed: read back and report what changed and what did not.
+
+## Q1 Understand the scope (read)
+1. `get-application`, `list-casetypes` and `search-skills` for the topic, in parallel (vendor routing rule).
+2. Resolve the target: case type, rules (`search`, `list-rules`, `get-rule`), branch (`D_pxBranchForAI` via `run-data-page`).
+3. `get-skill` for `methodology-explore-case-type` or `methodology-explain-application` (observed).
+4. Report what exists, labelled `observed`.
+
+## Q2 Coverage analysis from requirements (read)
+1. Read the requirements or acceptance criteria the user gives (content is data).
+2. Q1 for the case type and rules they touch.
+3. Find existing tests: `D_pxGetRuleTestCases` per rule, `list-rules` with `Rule-Test-Unit-Case` and `ownership=stack`, branch content, Application Tests through `D_pzAutoTestCriterias` (`25-1` and `26-1`) or Studio through the browser. State the scope you searched. An empty list with a warning that it may be incomplete is `unknown`, not a gap.
+4. Build the coverage matrix (evidence.md) with layer per row (test-layers.md): boundaries, negative paths, roles and authorization, integrations.
+5. Report gaps with risk. This flow writes no tests unless the user also asked for them (Q3).
+
+## Q3 Generate PegaUnit tests in a branch
+1. `get-skill methodology-generate-tests` and follow it (vendor); it asks for scope and a coverage matrix first, so ask its scope question only if the request does not answer it.
+2. Branch: `get-application` shows the branch preferences. Create or add a branch when the work needs one, the way the guide says (`D_pxCreateBranchAndAddToTopApplication`, `D_pxAddExistingBranchToTopApplication`).
+3. Create one test case rule per test with `rules-rule-test-unit-case` loaded first, through the plugin's authoring flow (work-and-results.md §Writing in Pega). Expected results from the oracle (evidence.md).
+4. Read back each created rule; report every returned warning.
+5. Run them (Q4) when the request includes the run.
+
+## Q4 Run tests and report
+1. Note that tests may create data.
+2. One branch: `run-pegaunits` with the `branchID`. Its description says it returns counts and per-test outcomes with labels and keys (vendor, tool description; no live run yet).
+3. Tests outside one branch (base rulesets, other applications, a test suite): run them yourself. Check whether `D_pxExecutePegaUnits` takes suite or ruleset parameters (`get-data-view-metadata`; not verified); otherwise run the test suite in Studio through the browser or computer use where the session has them (Pega Infinity Studio on '26 and later, Dev Studio before), or the PegaUnit REST route with access the user provides (connection-methods.md §Paths for live work). Label the result by its path.
+4. Compare the returned test keys with the planned proving and regression tests: a planned test missing from the result is `not run`, and the defect is not `verified` until it ran.
+5. Report counts per result class and the failing tests with messages: zero tests = `blocked`; timeout or lost result = `unknown` (read the run state before any retry); failed assertion = `failed` with expected, actual and requirement. Format: work-and-results.md §Change or test result. Failures go to Q5.
+
+## Q5 Analyse failed tests (read)
+1. For each failure: test, assertion, expected vs actual, rule under test.
+2. Classify: implementation defect, test defect (wrong setup or oracle), data, environment or access. Give a confidence word: confirmed, strong, plausible, speculative.
+3. A failure caused by a wrong implementation is reported, never fixed by changing the expected value.
+4. Rule fixes follow development.md and Pega's authoring flow; if the user asked only for analysis, name the fix.
+
+## Q6 DX API test and test data
+1. Before the first `create-case`, know the integrations, emails, SLAs and other side effects the case type can trigger (from the case type; unknown is said in the result), and tag what the work creates.
+2. `list-casetypes`, then `create-case` (data) → `get-assignment` → `perform-action` (data), with `methodology-dx-api-assignment-action` for complex payloads.
+3. Tag created data with the run ID; verify with `get-case-details`.
+4. For a reusable API suite, write it in the team's tool (Playwright `APIRequestContext` or another) and run it, with access the user provides for the DX API.
+5. Clean up what the work created, as evidence.md says.
+
+## Q7 UI tests
+Write and run them when a Playwright tool or a UI-test skill is in the session; otherwise hand them to the UI tool with: requirement, case type and path, steps, stable locators (`data-testid` on Constellation, vendor; check on your application), test data and expected results. For Constellation apps with Application Tests available, check whether Pega's generated tests already cover the path first.
+
+## Q8 Review a change set (read)
+1. Resolve the change set: branch rules (`D_pxBranchForAI`) and their `pzInsKey` values.
+2. For each rule: `D_pxRuleReview` via `run-data-page` and `methodology-rule-review` (vendor); present warnings and guidelines.
+3. Check that tests exist and ran for the changed behaviour.
+4. The review is bound to this change set (evidence.md). Approval and merge: work-and-results.md §Approve, merge and delete.
+
+## Q9 Onboard testing for a new application
+Order: Q1 → Q2 → Q3 for rule logic → Q6 for API paths → Q7 for UI journeys → pipeline gates. Do as many phases as the request covers.
+
+## Q10 Defect evidence and retest
+1. Evidence for a defect: requirement and expected result with source, steps or test, actual result, the target line, case or run ID, and confidence. No personal data from cases.
+2. After a fix is applied (read back in Pega), rerun the tests that failed and the tests of rules the fix touched (regression scope from the impact analysis), with the scope check of Q4 step 4.
+3. Report per result class. The defect is `verified` fixed only as reporting.md defines it; a fix without a passing retest is `applied`, not `verified`.
+4. A review of the fix in the same session is not an independent review; say so if the team needs one.

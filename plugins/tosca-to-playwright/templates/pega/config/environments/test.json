@@ -1,0 +1,11 @@
+{
+  "name": "test",
+  "origin": "https://pega-test.example.com",
+  "paths": { "login": "/prweb/", "portal": "/prweb/app/[APPLICATION-ALIAS]", "ping": "/prweb/PRRestService/monitor/pingservice/ping" },
+  "gate": { "intervalSeconds": 30, "boundSeconds": 360 },
+  "browser": { "locale": "en-US", "timezoneId": "Europe/Amsterdam" },
+  "session": "login-per-test",
+  "personas": {
+    "CaseWorker": [{ "userVariable": "PEGA_USER_CASEWORKER_1", "passwordVariable": "PEGA_PASSWORD_CASEWORKER_1", "label": "[OPERATOR NAME SHOWN IN THE PORTAL]" }]
+  }
+}

@@ -1,0 +1,20 @@
+tosca skill
+Copyright 2026 Emre Dursun
+Maintained by Quality Playbook.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+This skill includes material adapted from Tricentis mcp-skills
+(https://github.com/Tricentis/mcp-skills, commit dec0d1a), licensed under the
+Apache License, Version 2.0. The adapted files carry a change notice; details
+in references/third-party-notice.md. Upstream NOTICE, reproduced unchanged:
+
+----
+Tricentis MCP Skills
+
+This repository is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+Copyright 2026 Tricentis
+
+"Tricentis MCP Skills" © Tricentis. Licensed under Apache License 2.0.
+----

@@ -1,0 +1,9 @@
+{
+  "name": "tosca-companion",
+  "displayName": "Tosca Companion",
+  "version": "1.0.3",
+  "description": "The tosca skill 2.1.2 for Claude Code: Claude does Tricentis Tosca Commander work itself (failure analysis, TestCases, TCPs, ExecutionLists) through the Tosca MCP server, TCShell or TCAPI.",
+  "author": { "name": "Quality Playbook" },
+  "license": "Apache-2.0",
+  "keywords": ["tosca", "tricentis", "testing", "qa"]
+}

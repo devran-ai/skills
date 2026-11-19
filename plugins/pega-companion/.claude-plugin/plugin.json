@@ -1,0 +1,10 @@
+{
+  "name": "pega-companion",
+  "displayName": "Pega Companion",
+  "version": "1.0.4",
+  "description": "The pega skill 4.1.2 for Claude Code: Claude designs, builds and tests Pega Infinity applications itself through Pega's Infinity Authoring plugin (infinity-authoring), which it needs.",
+  "author": { "name": "Quality Playbook" },
+  "license": "Apache-2.0",
+  "keywords": ["pega", "testing", "qa"],
+  "dependencies": [{ "name": "infinity-authoring", "marketplace": "Pega" }]
+}

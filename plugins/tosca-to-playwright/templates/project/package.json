@@ -1,0 +1,14 @@
+{
+  "name": "tosca-migrated-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "list": "playwright test --list",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "__PLAYWRIGHT_VERSION__",
+    "typescript": "6.0.3"
+  }
+}

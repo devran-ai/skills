@@ -1,0 +1,9 @@
+{
+  "name": "confluence-content",
+  "displayName": "Confluence Content",
+  "version": "1.0.0",
+  "description": "Writes, updates and reviews Confluence and wiki pages (runbooks, how-tos, knowledge articles) and prepares them for publication. Ships the confluence-content skill 1.2.1.",
+  "author": { "name": "Devran" },
+  "license": "Apache-2.0",
+  "keywords": ["confluence", "wiki", "documentation", "writing"]
+}

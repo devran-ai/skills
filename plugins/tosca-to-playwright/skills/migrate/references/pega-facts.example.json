@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "source": "Infinity Authoring plugin, read-only (get-application, list-casetypes, list-rules)",
+  "readAt": "YYYY-MM-DD",
+  "application": { "name": "[APP]", "version": "[01.01.01]", "constellation": true, "stack": ["[APP 01.01.01]", "Constellation 01.01", "PegaRULES 8"] },
+  "caseTypes": [{ "name": "[Case type label]", "class": "[ORG-APP-Work-CaseType]", "canCreate": true }],
+  "dxApiV2": { "reachable": true, "evidence": "list-casetypes answered through the DX API v2 casetypes endpoint" },
+  "personas": [{ "name": "[Persona]", "role": "[APP:PersonaRole]", "operators": "not checked" }],
+  "fourEyes": "[rule from the application description, or null]",
+  "decisionRules": [{ "type": "Decision Table", "name": "[RuleName]", "label": "[Rule label]" }],
+  "calculatedProperties": ["[PropertyName]"],
+  "pegaUnitTests": { "count": 0, "note": "[what list-rules Rule-AutoTest-Case returned]" },
+  "labelNote": "Property labels can differ from UI labels; the UI test id follows the view label"
+}
