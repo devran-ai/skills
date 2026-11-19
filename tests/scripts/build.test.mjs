@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
+import { buildFromTree } from '../../scripts/lib/build.mjs';
+import { readZip } from '../../scripts/lib/zip.mjs';
+import { FIXED_DATE, cleanup, makeTree, put, tempDir } from './fixtures.mjs';
+
+function withBuild(fn, treeOpts) {
+  const dir = tempDir();
+  try {
+    const tree = makeTree(join(dir, 'tree'), treeOpts);
+    return fn({ dir, tree, out: join(dir, 'out') });
+  } finally { cleanup(dir); }
+}
+
+test('builds plugin ZIPs and skill ZIPs for upload-capable skills only', () => {
+  withBuild(({ tree, out }) => {
+    buildFromTree(tree, out, { mtime: FIXED_DATE });
+    assert.deepEqual(readdirSync(out).sort(), [
+      'SHA256SUMS.txt',
+      'aidd-orchestrator-1.0.0.zip',
+      'alpha-companion-1.2.3.zip',
+      'author-voice-v2.0.1-lts.zip',
+      'beta-content-0.1.0.zip',
+      'confluence-content-v1.2.1-lts.zip',
+      'pega-v3.0.0-lts.zip',
+      'tosca-v2.0.0-lts.zip',
+    ]);
+    assert.ok(!readdirSync(out).some((n) => n.startsWith('aidd-orchestrator-v')), 'no aidd-orchestrator skill ZIP');
+  });
+});
+
+test('plugin ZIP layout: root folder, explicit directories, LICENSE and NOTICE at root, exec bit kept', () => {
+  withBuild(({ tree, out }) => {
+    buildFromTree(tree, out, { mtime: FIXED_DATE });
+    const entries = readZip(readFileSync(join(out, 'alpha-companion-1.2.3.zip')));
+    const names = entries.map((e) => e.name);
+    assert.equal(names[0], 'alpha-companion/');
+    for (const n of ['alpha-companion/LICENSE.txt', 'alpha-companion/NOTICE.txt', 'alpha-companion/.claude-plugin/', 'alpha-companion/.claude-plugin/plugin.json', 'alpha-companion/skills/tosca/references/']) {
+      assert.ok(names.includes(n), `missing ${n}`);
+    }
+    assert.ok(names.every((n) => n.startsWith('alpha-companion/')), 'everything under the root folder');
+    assert.equal(entries.find((e) => e.name === 'alpha-companion/scripts/run.sh').mode, 0o755);
+    assert.equal(entries.find((e) => e.name === 'alpha-companion/README.md').mode, 0o644);
+  });
+});
+
+test('skill ZIP root is the skill folder with the skill contents', () => {
+  withBuild(({ tree, out }) => {
+    buildFromTree(tree, out, { mtime: FIXED_DATE });
+    const names = readZip(readFileSync(join(out, 'tosca-v2.0.0-lts.zip'))).map((e) => e.name);
+    assert.deepEqual(names, ['tosca/', 'tosca/LICENSE.txt', 'tosca/NOTICE.txt', 'tosca/SKILL.md', 'tosca/references/', 'tosca/references/a.md']);
+  });
+});
+
+test('SHA256SUMS.txt is sorted, "sha256  filename", and matches the ZIP bytes', () => {
+  withBuild(({ tree, out }) => {
+    buildFromTree(tree, out, { mtime: FIXED_DATE });
+    const lines = readFileSync(join(out, 'SHA256SUMS.txt'), 'utf8').trimEnd().split('\n');
+    const files = lines.map((l) => l.split('  ')[1]);
+    assert.deepEqual(files, [...files].sort());
+    assert.equal(lines.length, 7);
+    for (const l of lines) {
+      const [sum, file] = l.split('  ');
+      assert.match(sum, /^[0-9a-f]{64}$/);
+      assert.equal(createHash('sha256').update(readFileSync(join(out, file))).digest('hex'), sum);
+    }
+  });
+});
+
+test('two builds of the same tree and timestamp are byte-identical', () => {
+  withBuild(({ dir, tree }) => {
+    buildFromTree(tree, join(dir, 'o1'), { mtime: FIXED_DATE });
+    buildFromTree(tree, join(dir, 'o2'), { mtime: FIXED_DATE });
+    assert.equal(readFileSync(join(dir, 'o1', 'SHA256SUMS.txt'), 'utf8'), readFileSync(join(dir, 'o2', 'SHA256SUMS.txt'), 'utf8'));
+    for (const f of readdirSync(join(dir, 'o1'))) {
+      assert.ok(readFileSync(join(dir, 'o1', f)).equals(readFileSync(join(dir, 'o2', f))), `${f} differs`);
+    }
+  });
+});
+
+test('a content change or a different timestamp changes the ZIP', () => {
+  withBuild(({ dir, tree }) => {
+    buildFromTree(tree, join(dir, 'o1'), { mtime: FIXED_DATE });
+    put(tree, 'plugins/alpha-companion/README.md', '# changed\n');
+    buildFromTree(tree, join(dir, 'o2'), { mtime: FIXED_DATE });
+    buildFromTree(tree, join(dir, 'o3'), { mtime: new Date('2027-01-01T00:00:00Z') });
+    const sum = (o) => readFileSync(join(dir, o, 'SHA256SUMS.txt'), 'utf8').split('\n').find((l) => l.includes('alpha-companion-1.2.3.zip'));
+    assert.notEqual(sum('o1'), sum('o2'));
+    assert.notEqual(sum('o2'), sum('o3'));
+  });
+});
+
+test('refuses an --out dir holding foreign files, and replaces stale build output', () => {
+  withBuild(({ dir, tree, out }) => {
+    put(out, 'notes.txt', 'mine\n');
+    assert.throws(() => buildFromTree(tree, out, { mtime: FIXED_DATE }), /not build output/);
+    cleanup(out);
+    put(out, 'stale-1.0.0.zip', 'old');
+    buildFromTree(tree, out, { mtime: FIXED_DATE });
+    assert.ok(!readdirSync(out).includes('stale-1.0.0.zip'));
+  });
+});
+
+test('refuses symlinks and a missing upload-capable skill', () => {
+  withBuild(({ dir, tree, out }) => {
+    symlinkSync('README.md', join(tree, 'plugins', 'alpha-companion', 'link.md'));
+    assert.throws(() => buildFromTree(tree, out, { mtime: FIXED_DATE }), /symlinks are not supported/);
+  });
+  withBuild(({ tree, out }) => {
+    cleanup(join(tree, 'plugins', 'beta-content', 'skills', 'author-voice'));
+    assert.throws(() => buildFromTree(tree, out, { mtime: FIXED_DATE }), /author-voice.*found 0 times/);
+  });
+});
