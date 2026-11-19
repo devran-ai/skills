@@ -34,6 +34,7 @@ export function compareNames(a, b) {
  */
 export function writeZip(entries, { mtime }) {
   if (!(mtime instanceof Date) || Number.isNaN(mtime.getTime())) throw new Error('mtime must be a valid Date');
+  if (entries.length > 0xffff) throw new Error(`too many entries for a non-Zip64 archive: ${entries.length} (max 65535)`);
   const stamp = dosDateTime(mtime);
   const sorted = entries
     .map((e) => ({ ...e, name: e.dir && !e.name.endsWith('/') ? `${e.name}/` : e.name }))
@@ -46,6 +47,7 @@ export function writeZip(entries, { mtime }) {
   let offset = 0;
   for (const e of sorted) {
     const name = Buffer.from(e.name, 'utf8');
+    if (name.length > 0xffff) throw new Error(`entry name too long: ${name.length} bytes (max 65535): ${e.name.slice(0, 60)}...`);
     const isDir = Boolean(e.dir);
     const raw = isDir ? Buffer.alloc(0) : e.data;
     if (!isDir && !Buffer.isBuffer(raw)) throw new Error(`entry ${e.name} needs a Buffer`);

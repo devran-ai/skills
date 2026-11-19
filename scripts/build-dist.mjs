@@ -3,6 +3,7 @@
 // Usage: node scripts/build-dist.mjs [--commit <rev>] [--out <dir>] [--repo <dir>]
 // The commit is exported with `git archive`; the working tree is never packaged.
 // ZIPs are release assets only: dist/ is gitignored and never committed.
+import './lib/require-node.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';

@@ -1,6 +1,6 @@
 # Packaging
 
-Release assets are built from one commit with Node (>= 22, standard library only). ZIPs are release assets: `dist/` is gitignored and nothing generated is ever committed.
+Release assets are built from one commit with Node (>= 22.2, standard library only; `zlib.crc32` first appears in 22.2.0). Each script checks the version at start and exits 2 with a clear message when Node is older. ZIPs are release assets: `dist/` is gitignored and nothing generated is ever committed.
 
 | Script | Purpose |
 |---|---|
@@ -40,11 +40,12 @@ Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit co
 |---|---|
 | `skill-frontmatter` | SKILL.md frontmatter keys of the upload-capable skills (tree and skill ZIPs) are within `name, description, license, compatibility, metadata, allowed-tools` |
 | `no-aidd-skill-zip` | No skill-style `aidd-orchestrator` ZIP exists (the plugin ZIP is allowed) |
-| `license-in-zips` | `LICENSE.txt` at the root folder of every ZIP |
-| `notice-in-zips` | `NOTICE.txt` at the root folder of every ZIP |
+| `zip-root` | Every entry of every ZIP sits under one root folder named after the package (`<plugin>/` or `<skill>/`, derived from the ZIP file name), not only the first entry |
+| `license-in-zips` | `LICENSE.txt` at the expected root folder of every ZIP |
+| `notice-in-zips` | `NOTICE.txt` at the expected root folder of every ZIP |
 | `no-cr` | No CR byte in any file under `plugins/` (tree and ZIP contents) |
 | `path-budget` | Estimated Windows install path + 40 < 260 for every file |
-| `privacy-terms` | No term from `PRIVACY_TERMS_FILE` in tree, paths or ZIPs; prints `file:line:term`, never the line. Unset: `UNCHECKED privacy terms: no term file`, not a failure |
+| `privacy-terms` | No term from `PRIVACY_TERMS_FILE` in tree, paths or ZIPs (files decoded as UTF-8, NFC and NFD forms compared, plus a raw-byte scan for the term's UTF-8 bytes, so non-ASCII terms match); prints `file:line:term`, never the line. Unset: `UNCHECKED privacy terms: no term file`, not a failure |
 
 The privacy term list (one literal term per line, `#` comments, case-insensitive) is never committed; `.privacy-terms.local` is gitignored for local use.
 
@@ -80,9 +81,16 @@ Only `plugin validate`, `plugin marketplace add`, `plugin install` and `plugin l
 - The installer records `gitCommitSha` = the pinned `sha` in `installed_plugins.json`.
 - The installed tree is a copy of the subdirectory only (no `.git`).
 
+### Failure classification
+
+- Any failure at install stage (`plugin install` exit non-zero, catalog validation, marketplace add) is FAIL and the exit code is non-zero. It is never UNCHECKED, whatever the output says.
+- A parity difference or a compare error (`manifest.mjs` exit 1 or 2, a missing directory) is FAIL.
+- After a successful install, `claude plugin list` gives the load status. Only one case is UNCHECKED: the load error says `Dependency "<name>@<marketplace>" is not installed` for a dependency that the plugin's `plugin.json` declares and whose marketplace is not `devran`. Anything else that fails to load is FAIL, including a generic error that merely mentions dependencies and a missing `devran`-internal dependency (a dependency without a marketplace counts as internal).
+- The decision is the pure function `decidePlugin` in `scripts/lib/parity.mjs`, covered by unit tests.
+
 ### pega-companion and its dependency
 
-`pega-companion` depends on `infinity-authoring` from Pega's marketplace (`allowCrossMarketplaceDependenciesOn: ["Pega"]` in the catalog). No external marketplace is added and nothing is fetched from the network. Observed result: `plugin install pega-companion@devran` exits 0 and its installed files match the plugin ZIP and the pega skill ZIP (parity PASS for files and `gitCommitSha`), but `plugin list` shows the plugin as failed to load, with the error `Dependency "infinity-authoring@Pega" is not installed`. The script reports this as `UNCHECKED load (dependency)`: the runtime behaviour of pega-companion is not verified by this check. No `.in_use` dir was observed for it, unlike the plugins that load.
+`pega-companion` depends on `infinity-authoring` from Pega's marketplace (`allowCrossMarketplaceDependenciesOn: ["Pega"]` in the catalog). No external marketplace is added and nothing is fetched from the network. Observed result: `plugin install pega-companion@devran` exits 0 and its installed files match the plugin ZIP and the pega skill ZIP (parity PASS for files and `gitCommitSha`), but `plugin list` shows the plugin as failed to load, with the error `Dependency "infinity-authoring@Pega" is not installed`. Under the classification above this is `UNCHECKED load (external dependency)` with exit 0: the runtime behaviour of pega-companion is not verified by this check. No `.in_use` dir was observed for it, unlike the plugins that load.
 
 ## Tag experiment: `claude plugin tag --dry-run` without `version`
 

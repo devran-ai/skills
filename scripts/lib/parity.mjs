@@ -28,9 +28,9 @@ export function compareTrees(expectedDir, actualDir, { allowed = ALLOWED_DIFFERE
   const r = run(process.execPath, args, { timeout });
   const excluded = [...new Set(r.stderr.split('\n').filter((l) => l.startsWith('excluded: ')).map((l) => l.slice('excluded: '.length)))].sort();
   if (r.status === 0) return { status: 'same', excluded, diff: '' };
-  // manifest.mjs exits 1 both for "different" and for an uncaught exception; only a diff header means different.
-  if (r.status === 1 && r.stdout.startsWith('--- ')) return { status: 'different', excluded, diff: r.stdout.trim() };
-  return { status: 'error', excluded, diff: `${r.stdout}${r.stderr}`.trim() };
+  // manifest.mjs: exit 1 = trees differ, exit 2 = usage or input error. Anything else (signal, timeout) is an error too.
+  if (r.status === 1) return { status: 'different', excluded, diff: r.stdout.trim() };
+  return { status: 'error', excluded, diff: `exit ${r.status}${r.timedOut ? ' (timed out)' : ''}: ${r.stdout}${r.stderr}`.trim() };
 }
 
 export function sha256File(path) {
@@ -48,7 +48,7 @@ export function realConfigHashes(home) {
 
 /** Marketplace catalog: git-subdir sources pinned by sha (and tag ref), no version field. */
 export function buildCatalog({ repoUrl, sha, plugins }) {
-  const allowCross = [...new Set(plugins.flatMap((p) => (p.dependencies ?? []).map((d) => d.marketplace).filter(Boolean)))].sort();
+  const allowCross = [...new Set(plugins.flatMap((p) => (p.dependencies ?? []).map((d) => d.marketplace).filter((m) => m && m !== MARKETPLACE_NAME)))].sort();
   const catalog = {
     name: MARKETPLACE_NAME,
     owner: { name: 'Devran' },
@@ -76,12 +76,6 @@ export function checkRecordSha(record, sha) {
   return null;
 }
 
-/** True when an install failure is about the cross-marketplace dependency (UNCHECKED, not FAIL). */
-export function isDependencyFailure(output, dependencyNames) {
-  const text = output.toLowerCase();
-  return dependencyNames.some((n) => text.includes(n.toLowerCase())) || /dependenc/.test(text);
-}
-
 /**
  * Parses `claude plugin list` output (ANSI already stripped) into
  * [{ id, version, status, error }] where status is the text after "Status:".
@@ -99,12 +93,77 @@ export function parsePluginList(text) {
   return out;
 }
 
-/** 'loaded' | 'dependency' | 'failed' | 'unknown' for one parsed list entry. */
-export function loadOutcome(entry, dependencyNames = []) {
-  if (!entry) return 'unknown';
-  if (/enabled/i.test(entry.status ?? '') && !/✘|fail/i.test(entry.status ?? '')) return 'loaded';
-  if (/✘|fail/i.test(entry.status ?? '')) {
-    return isDependencyFailure(entry.error ?? '', dependencyNames) ? 'dependency' : 'failed';
+const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isInternalMarketplace = (m) => !m || m === MARKETPLACE_NAME;
+
+/** Declared dependencies of a plugin.json as [{ name, marketplace, internal }]. */
+export function declaredDependencies(manifest) {
+  return (manifest?.dependencies ?? []).map((d) => (typeof d === 'string'
+    ? { name: d, marketplace: null, internal: true }
+    : { name: d.name, marketplace: d.marketplace ?? null, internal: isInternalMarketplace(d.marketplace) }));
+}
+
+/** True when text says that dependency "name@marketplace" (or bare "name") is not installed. */
+export function namesMissingDependency(text, name, marketplace) {
+  const id = marketplace ? `${name}@${marketplace}` : name;
+  const quote = '["\'‘“]?';
+  const unquote = '["\'’”]?';
+  return new RegExp(`dependency\\s+${quote}${escapeRe(id)}${unquote}\\s+(is\\s+)?not\\s+installed`, 'i').test(text);
+}
+
+/**
+ * Classifies a plugin's load status from `claude plugin list`:
+ * 'loaded' | 'unchecked-dependency' | 'fail'. Only a declared dependency from another
+ * marketplace (not devran) reported as not installed is 'unchecked-dependency'; a missing
+ * devran-internal dependency, an undeclared dependency or any other load error is 'fail'.
+ */
+export function classifyLoad(entry, manifest) {
+  if (!entry) return { outcome: 'fail', reason: 'not listed by claude plugin list' };
+  const status = entry.status ?? '';
+  const failed = /✘|fail/i.test(status);
+  if (!failed && /enabled/i.test(status)) return { outcome: 'loaded', reason: status };
+  const detail = `${status} ${entry.error ?? ''}`.trim();
+  if (!failed) return { outcome: 'fail', reason: `unexpected status: ${detail}` };
+  const error = entry.error ?? '';
+  const deps = declaredDependencies(manifest);
+  if (deps.some((d) => d.internal && namesMissingDependency(error, d.name, d.marketplace ?? MARKETPLACE_NAME))) {
+    return { outcome: 'fail', reason: `missing ${MARKETPLACE_NAME}-internal dependency: ${detail}` };
   }
-  return 'unknown';
+  const external = deps.find((d) => !d.internal && namesMissingDependency(error, d.name, d.marketplace));
+  if (external) {
+    return { outcome: 'unchecked-dependency', reason: `external dependency ${external.name}@${external.marketplace} not installed: ${detail}` };
+  }
+  return { outcome: 'fail', reason: `failed to load: ${detail}` };
+}
+
+/** Problem text for one comparison result, or null when the trees are the same. */
+export function compareProblem(what, cmp) {
+  if (cmp.status === 'same') return null;
+  if (cmp.status === 'different') return `${what} differs:\n${cmp.diff}`;
+  return `${what} could not be compared: ${cmp.diff}`;
+}
+
+/**
+ * Final decision for one plugin (pure, no I/O).
+ *   install:   { status, out } of `claude plugin install`
+ *   problems:  parity problems found after a successful install
+ *   listEntry: parsed `claude plugin list` entry, or undefined
+ * An install-stage failure is always FAIL, never UNCHECKED. Only the post-install load
+ * check can be UNCHECKED, and only for an external dependency the plugin declares.
+ * Returns { status: 'PASS' | 'FAIL', loadUnchecked, messages }.
+ */
+export function decidePlugin({ manifest, install, problems = [], listEntry }) {
+  if (install.status !== 0) {
+    return { status: 'FAIL', loadUnchecked: false, messages: [`install failed (exit ${install.status}): ${install.out}`] };
+  }
+  if (problems.length) return { status: 'FAIL', loadUnchecked: false, messages: problems };
+  const load = classifyLoad(listEntry, manifest);
+  if (load.outcome === 'fail') return { status: 'FAIL', loadUnchecked: false, messages: [`load check: ${load.reason}`] };
+  if (load.outcome === 'unchecked-dependency') return { status: 'PASS', loadUnchecked: true, messages: [load.reason] };
+  return { status: 'PASS', loadUnchecked: false, messages: [] };
+}
+
+/** Process exit code: non-zero when any decision is FAIL. */
+export function exitCodeFor(decisions) {
+  return decisions.some((d) => d.status === 'FAIL') ? 1 : 0;
 }

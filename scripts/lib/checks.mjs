@@ -26,9 +26,20 @@ function loadZip(distDir, name) {
   return readZip(readFileSync(join(distDir, name)));
 }
 
-/** Root folder name of a ZIP (first path segment of its first entry), or null. */
-function zipRoot(entries) {
-  return entries.length ? entries[0].name.split('/')[0] : null;
+/**
+ * Expected root folder of a ZIP, from its file name: "<skill>-v<ver>-lts.zip" -> skill,
+ * "<plugin>-<semver>.zip" -> plugin. Returns null for any other name.
+ */
+export function expectedRoot(zipName) {
+  const skill = /^(.+)-v\d[^/]*-lts\.zip$/.exec(zipName);
+  if (skill) return skill[1];
+  const plugin = /^(.+)-\d+\.\d+\.\d+[^/]*\.zip$/.exec(zipName);
+  return plugin ? plugin[1] : null;
+}
+
+/** Root folder of a ZIP: the one expected from its name, else the first path segment of its first entry. */
+function zipRoot(entries, zipName) {
+  return (zipName && expectedRoot(zipName)) || (entries.length ? entries[0].name.split('/')[0] : null);
 }
 
 function skillMdChecks(label, text, details) {
@@ -51,7 +62,7 @@ export function ruleSkillFrontmatter({ treeRoot, distDir }) {
   }
   for (const zip of listZips(distDir).filter((n) => /-v[^/]*-lts\.zip$/.test(n))) {
     const entries = loadZip(distDir, zip);
-    const root = zipRoot(entries);
+    const root = zipRoot(entries, zip);
     const e = entries.find((x) => x.name === `${root}/SKILL.md`);
     if (!e) { details.push(`${zip}: no ${root}/SKILL.md`); continue; }
     skillMdChecks(`${zip}!${e.name}`, e.data().toString('utf8'), details);
@@ -72,6 +83,24 @@ export function ruleNoAiddSkillZip({ distDir }) {
   return result('no-aidd-skill-zip', title, details.length ? 'FAIL' : 'PASS', details);
 }
 
+/** Every entry of every ZIP must sit under the single root folder named after the package. */
+export function ruleZipRoot({ distDir }) {
+  const title = 'every ZIP entry sits under one root folder named after the package';
+  const zips = listZips(distDir);
+  if (!zips.length) return result('zip-root', title, 'FAIL', [`no ZIP files found in ${distDir ?? '(no dist dir)'}`]);
+  const details = [];
+  for (const zip of zips) {
+    const entries = loadZip(distDir, zip);
+    const root = expectedRoot(zip);
+    if (!root) { details.push(`${zip}: file name matches neither <plugin>-<version>.zip nor <skill>-v<version>-lts.zip`); continue; }
+    if (!entries.some((e) => e.name === `${root}/`)) details.push(`${zip}: no ${root}/ directory entry`);
+    for (const e of entries) {
+      if (e.name !== `${root}/` && !e.name.startsWith(`${root}/`)) details.push(`${zip}: ${e.name} is outside ${root}/`);
+    }
+  }
+  return result('zip-root', title, details.length ? 'FAIL' : 'PASS', details);
+}
+
 function ruleFileInZips(id, fileName, { distDir }) {
   const title = `${fileName} inside every ZIP at the root folder`;
   const zips = listZips(distDir);
@@ -79,7 +108,7 @@ function ruleFileInZips(id, fileName, { distDir }) {
   const details = [];
   for (const zip of zips) {
     const entries = loadZip(distDir, zip);
-    const root = zipRoot(entries);
+    const root = zipRoot(entries, zip);
     if (!entries.some((e) => !e.isDir && e.name === `${root}/${fileName}`)) details.push(`${zip}: missing ${root}/${fileName}`);
   }
   return result(id, title, details.length ? 'FAIL' : 'PASS', details);
@@ -130,12 +159,33 @@ export function parseTerms(text) {
   return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 }
 
-/** Reports label:line:term for each line containing a term (case-insensitive); never the line itself. */
+/**
+ * Reports label:line:term for each line containing a term (case-insensitive, UTF-8 text, NFC and NFD
+ * forms compared); never the line itself.
+ */
 export function scanText(label, text, terms, details) {
-  const lower = terms.map((t) => t.toLowerCase());
-  text.toLowerCase().split('\n').forEach((line, i) => {
-    lower.forEach((t, k) => { if (line.includes(t)) details.push(`${label}:${i + 1}:${terms[k]}`); });
-  });
+  const seen = new Set();
+  for (const form of ['NFC', 'NFD']) {
+    const lines = text.normalize(form).toLowerCase().split('\n');
+    for (const term of terms) {
+      const t = term.normalize(form).toLowerCase();
+      lines.forEach((line, i) => {
+        const d = `${label}:${i + 1}:${term}`;
+        if (line.includes(t) && !seen.has(d)) { seen.add(d); details.push(d); }
+      });
+    }
+  }
+}
+
+/** UTF-8 text scan plus a raw-byte scan for the term's UTF-8 bytes (as given, NFC and NFD). */
+export function scanBuffer(label, buf, terms, details) {
+  const found = [];
+  scanText(label, buf.toString('utf8'), terms, found);
+  details.push(...found);
+  for (const term of terms) {
+    const raw = [...new Set([term, term.normalize('NFC'), term.normalize('NFD')])].some((f) => buf.includes(Buffer.from(f, 'utf8')));
+    if (raw && !found.some((d) => d.endsWith(`:${term}`))) details.push(`${label}:?:${term}`);
+  }
 }
 
 export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
@@ -143,7 +193,7 @@ export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
   const file = env.PRIVACY_TERMS_FILE;
   if (!file) return result('privacy-terms', title, 'UNCHECKED', ['UNCHECKED privacy terms: no term file']);
   let terms;
-  try { terms = parseTerms(readFileSync(file, 'utf8')); } catch (e) {
+  try { terms = parseTerms(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch (e) {
     return result('privacy-terms', title, 'FAIL', [`cannot read PRIVACY_TERMS_FILE: ${e.code ?? e.message}`]);
   }
   if (!terms.length) return result('privacy-terms', title, 'FAIL', ['PRIVACY_TERMS_FILE holds no terms']);
@@ -151,13 +201,13 @@ export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
   for (const rel of walkFiles(join(treeRoot, 'plugins')).files) {
     const path = `plugins/${rel}`;
     scanText(`${path} (path)`, path, terms, details);
-    scanText(path, readFileSync(join(treeRoot, path)).toString('latin1'), terms, details);
+    scanBuffer(path, readFileSync(join(treeRoot, path)), terms, details);
   }
   for (const zip of listZips(distDir)) {
     scanText(`${zip} (zip name)`, zip, terms, details);
     for (const e of loadZip(distDir, zip)) {
       scanText(`${zip}!${e.name} (path)`, e.name, terms, details);
-      if (!e.isDir) scanText(`${zip}!${e.name}`, e.data().toString('latin1'), terms, details);
+      if (!e.isDir) scanBuffer(`${zip}!${e.name}`, e.data(), terms, details);
     }
   }
   const r = result('privacy-terms', title, details.length ? 'FAIL' : 'PASS', details);
@@ -172,6 +222,7 @@ export function runAllRules(ctx) {
     return [
       ruleSkillFrontmatter(ctx),
       missing('no-aidd-skill-zip', 'no aidd-orchestrator skill ZIP exists'),
+      missing('zip-root', 'every ZIP entry sits under one root folder named after the package'),
       missing('license-in-zips', 'LICENSE.txt inside every ZIP at the root folder'),
       missing('notice-in-zips', 'NOTICE.txt inside every ZIP at the root folder'),
       ruleNoCarriageReturns(ctx),
@@ -182,6 +233,7 @@ export function runAllRules(ctx) {
   return [
     ruleSkillFrontmatter(ctx),
     ruleNoAiddSkillZip(ctx),
+    ruleZipRoot(ctx),
     ruleLicenseInZips(ctx),
     ruleNoticeInZips(ctx),
     ruleNoCarriageReturns(ctx),

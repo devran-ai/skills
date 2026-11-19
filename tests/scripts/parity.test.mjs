@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import {
-  ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, compareTrees, installedRecord, isDependencyFailure, loadOutcome,
-  parsePluginList, realConfigHashes,
+  ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, classifyLoad, compareProblem, compareTrees, decidePlugin, exitCodeFor,
+  installedRecord, namesMissingDependency, parsePluginList, realConfigHashes,
 } from '../../scripts/lib/parity.mjs';
 import { cleanup, put, tempDir } from './fixtures.mjs';
 
@@ -77,10 +77,19 @@ test('exec bit difference fails, unless the platform skips mode comparison', { s
   });
 });
 
-test('a missing directory is reported as an error, not as same', () => {
+test('a missing directory is reported as an error, not as same or different', () => {
   pair(({ dir, expected }) => {
     const r = compareTrees(expected, join(dir, 'nope'));
     assert.equal(r.status, 'error');
+    assert.match(r.diff, /not found/);
+  });
+});
+
+test('manifest exit 2 (input error, e.g. a file instead of a directory) is an error', () => {
+  pair(({ expected, actual }) => {
+    const r = compareTrees(expected, join(actual, 'run.sh'));
+    assert.equal(r.status, 'error');
+    assert.match(r.diff, /exit 2/);
   });
 });
 
@@ -97,6 +106,8 @@ test('buildCatalog: git-subdir sources pinned by sha and tag, no version field, 
   assert.deepEqual(c.allowCrossMarketplaceDependenciesOn, ['Other']);
   assert.deepEqual(c.plugins[0].source, { source: 'git-subdir', url: 'file:///tmp/clone', path: 'plugins/one', ref: 'one--v1.0.0', sha });
   for (const p of c.plugins) assert.ok(!('version' in p) && !('version' in p.source));
+  const internalOnly = buildCatalog({ repoUrl: 'file:///x', sha, plugins: [{ name: 'one', version: '1.0.0', dependencies: [{ name: 'd', marketplace: 'devran' }] }] });
+  assert.ok(!('allowCrossMarketplaceDependenciesOn' in internalOnly), 'devran-internal dependencies need no cross-marketplace allowance');
   const none = buildCatalog({ repoUrl: 'file:///x', sha, plugins: [{ name: 'one', version: '1.0.0' }] });
   assert.ok(!('allowCrossMarketplaceDependenciesOn' in none));
 });
@@ -112,22 +123,118 @@ test('installed record: sha must equal the pinned sha', () => {
   assert.match(checkRecordSha(null, sha), /no installed_plugins.json record/);
 });
 
-test('plugin list parsing and load outcome (dependency failures are distinguished)', () => {
-  const text = [
-    'Installed plugins:', '',
-    '  ❯ good@devran', '    Version: 1.0.0', '    Scope: user', '    Status: ✔ enabled', '',
-    '  ❯ needs-dep@devran', '    Version: 1.0.4', '    Scope: user', '    Status: ✘ failed to load',
-    '    Error: Dependency "infinity-authoring@Pega" is not installed — run `claude plugin install infinity-authoring@Pega`', '',
-    '  ❯ broken@devran', '    Version: 1.0.0', '    Status: ✘ failed to load', '    Error: manifest is invalid',
-  ].join('\n');
-  const list = parsePluginList(text);
+const LIST_TEXT = [
+  'Installed plugins:', '',
+  '  \u276f good@devran', '    Version: 1.0.0', '    Scope: user', '    Status: \u2714 enabled', '',
+  '  \u276f needs-dep@devran', '    Version: 1.0.4', '    Scope: user', '    Status: \u2718 failed to load',
+  '    Error: Dependency "infinity-authoring@Pega" is not installed \u2014 run `claude plugin install infinity-authoring@Pega`', '',
+  '  \u276f broken@devran', '    Version: 1.0.0', '    Status: \u2718 failed to load', '    Error: manifest is invalid',
+].join('\n');
+
+test('plugin list parsing', () => {
+  const list = parsePluginList(LIST_TEXT);
   assert.deepEqual(list.map((e) => e.id), ['good@devran', 'needs-dep@devran', 'broken@devran']);
-  assert.equal(loadOutcome(list[0]), 'loaded');
-  assert.equal(loadOutcome(list[1], ['infinity-authoring']), 'dependency');
-  assert.equal(loadOutcome(list[2], ['infinity-authoring']), 'failed');
-  assert.equal(loadOutcome(undefined), 'unknown');
-  assert.equal(isDependencyFailure('Dependency "x" missing', []), true);
-  assert.equal(isDependencyFailure('disk full', ['x']), false);
+  assert.equal(list[0].status, '\u2714 enabled');
+  assert.match(list[1].error, /infinity-authoring@Pega/);
+});
+
+// Manifests: one with an external (Pega) dependency, one with a devran-internal dependency, one without.
+const EXTERNAL = { name: 'needs-dep', dependencies: [{ name: 'infinity-authoring', marketplace: 'Pega' }] };
+const INTERNAL = { name: 'needs-x', dependencies: [{ name: 'x', marketplace: 'devran' }] };
+const PLAIN = { name: 'plain' };
+const OK_INSTALL = { status: 0, out: '' };
+const entry = (status, error = null) => ({ id: 'p@devran', version: '1.0.0', status, error });
+
+test('classifyLoad: an enabled plugin is loaded', () => {
+  assert.equal(classifyLoad(entry('\u2714 enabled'), PLAIN).outcome, 'loaded');
+});
+
+test('classifyLoad: only a declared external dependency reported missing is UNCHECKED', () => {
+  const e = entry('\u2718 failed to load', 'Dependency "infinity-authoring@Pega" is not installed \u2014 run it');
+  assert.equal(classifyLoad(e, EXTERNAL).outcome, 'unchecked-dependency');
+});
+
+test('classifyLoad: a generic error mentioning dependencies is a failure, not UNCHECKED', () => {
+  for (const error of ['Failed to resolve dependencies: network unreachable', 'dependency cycle detected', 'invalid dependencies field']) {
+    assert.equal(classifyLoad(entry('\u2718 failed to load', error), EXTERNAL).outcome, 'fail', error);
+  }
+});
+
+test('classifyLoad: the Pega dependency named by a plugin that does not declare it is a failure', () => {
+  const e = entry('\u2718 failed to load', 'Dependency "infinity-authoring@Pega" is not installed');
+  assert.equal(classifyLoad(e, PLAIN).outcome, 'fail');
+});
+
+test('classifyLoad: a missing devran-internal dependency is a failure', () => {
+  const e = entry('\u2718 failed to load', 'Dependency "x@devran" is not installed');
+  const r = classifyLoad(e, INTERNAL);
+  assert.equal(r.outcome, 'fail');
+  assert.match(r.reason, /internal dependency/);
+  // A dependency declared without a marketplace is internal too.
+  assert.equal(classifyLoad(entry('\u2718 failed to load', 'Dependency "y" is not installed'), { dependencies: [{ name: 'y' }] }).outcome, 'fail');
+  // Also internal when the plugin ALSO declares the external one.
+  const both = { dependencies: [{ name: 'x', marketplace: 'devran' }, { name: 'infinity-authoring', marketplace: 'Pega' }] };
+  assert.equal(classifyLoad(entry('\u2718 failed to load', 'Dependency "x@devran" is not installed'), both).outcome, 'fail');
+});
+
+test('classifyLoad: missing entry or unexpected status is a failure', () => {
+  assert.equal(classifyLoad(undefined, PLAIN).outcome, 'fail');
+  assert.equal(classifyLoad(entry('disabled'), PLAIN).outcome, 'fail');
+});
+
+test('namesMissingDependency matches exact name@marketplace only', () => {
+  assert.equal(namesMissingDependency('Dependency "a@B" is not installed', 'a', 'B'), true);
+  assert.equal(namesMissingDependency('Dependency "a@Bx" is not installed', 'a', 'B'), false);
+  assert.equal(namesMissingDependency('Dependency "xa@B" is not installed', 'a', 'B'), false);
+});
+
+test('decidePlugin: install failure is FAIL even when the output names the external dependency', () => {
+  const install = { status: 1, out: 'Dependency "infinity-authoring@Pega" is not installed' };
+  const d = decidePlugin({ manifest: EXTERNAL, install, listEntry: undefined });
+  assert.equal(d.status, 'FAIL');
+  assert.equal(d.loadUnchecked, false);
+  assert.equal(exitCodeFor([d]), 1);
+  const generic = decidePlugin({ manifest: EXTERNAL, install: { status: 1, out: 'could not resolve dependencies' }, listEntry: undefined });
+  assert.equal(generic.status, 'FAIL');
+  assert.equal(exitCodeFor([generic]), 1);
+});
+
+test('decidePlugin: external Pega dependency at load is PASS with load UNCHECKED and exit 0', () => {
+  const listEntry = entry('\u2718 failed to load', 'Dependency "infinity-authoring@Pega" is not installed');
+  const d = decidePlugin({ manifest: EXTERNAL, install: OK_INSTALL, listEntry });
+  assert.equal(d.status, 'PASS');
+  assert.equal(d.loadUnchecked, true);
+  assert.equal(exitCodeFor([d]), 0);
+});
+
+test('decidePlugin: generic dependencies error at load is FAIL; missing devran-internal dependency is FAIL', () => {
+  const generic = decidePlugin({ manifest: EXTERNAL, install: OK_INSTALL, listEntry: entry('\u2718 failed to load', 'bad dependencies block') });
+  assert.equal(generic.status, 'FAIL');
+  const internal = decidePlugin({ manifest: INTERNAL, install: OK_INSTALL, listEntry: entry('\u2718 failed to load', 'Dependency "x@devran" is not installed') });
+  assert.equal(internal.status, 'FAIL');
+  assert.equal(exitCodeFor([generic, internal]), 1);
+});
+
+test('decidePlugin: a compare error or difference is FAIL, and wins over a clean load', () => {
+  const err = compareProblem('plugin ZIP vs installed tree', { status: 'error', diff: 'exit 2: not a directory or missing' });
+  assert.match(err, /could not be compared/);
+  const diff = compareProblem('plugin ZIP vs installed tree', { status: 'different', diff: '--- a\n+++ b' });
+  assert.match(diff, /differs/);
+  assert.equal(compareProblem('x', { status: 'same', diff: '' }), null);
+  for (const problem of [err, diff]) {
+    const d = decidePlugin({ manifest: PLAIN, install: OK_INSTALL, problems: [problem], listEntry: entry('\u2714 enabled') });
+    assert.equal(d.status, 'FAIL');
+    assert.equal(exitCodeFor([d]), 1);
+  }
+  const ok = decidePlugin({ manifest: PLAIN, install: OK_INSTALL, listEntry: entry('\u2714 enabled') });
+  assert.equal(ok.status, 'PASS');
+  assert.equal(exitCodeFor([ok]), 0);
+});
+
+test('exitCodeFor: one FAIL among passes is non-zero; an empty list is zero', () => {
+  assert.equal(exitCodeFor([{ status: 'PASS' }, { status: 'FAIL' }]), 1);
+  assert.equal(exitCodeFor([{ status: 'PASS', loadUnchecked: true }]), 0);
+  assert.equal(exitCodeFor([]), 0);
 });
 
 test('realConfigHashes reports absent files and is stable for the same content', () => {

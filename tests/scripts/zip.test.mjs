@@ -78,3 +78,51 @@ test('corrupt data is detected by the CRC check', () => {
   buf[i] ^= 0xff; // stored payload (too small to deflate)
   assert.throws(() => readZip(buf).find((e) => e.name === 'r/f').data(), /CRC mismatch/);
 });
+
+// Raw central-directory access, independent of readZip.
+function centralEntries(buf) {
+  const eocd = buf.length - 22;
+  assert.equal(buf.readUInt32LE(eocd), 0x06054b50);
+  let p = buf.readUInt32LE(eocd + 16);
+  const out = [];
+  for (let n = buf.readUInt16LE(eocd + 10); n > 0; n--) {
+    const nlen = buf.readUInt16LE(p + 28);
+    out.push({
+      name: buf.toString('utf8', p + 46, p + 46 + nlen),
+      flags: buf.readUInt16LE(p + 8),
+      external: buf.readUInt32LE(p + 38),
+    });
+    p += 46 + nlen;
+  }
+  return out;
+}
+
+test('non-ASCII names set the UTF-8 flag (0x0800); ASCII names do not', () => {
+  const buf = writeZip([{ name: 'r/plain.txt', data: Buffer.from('a') }, { name: 'r/ünï-ş.txt', data: Buffer.from('b') }], { mtime: FIXED_DATE });
+  const byName = Object.fromEntries(centralEntries(buf).map((e) => [e.name, e]));
+  assert.equal(byName['r/plain.txt'].flags & 0x0800, 0);
+  assert.equal(byName['r/ünï-ş.txt'].flags & 0x0800, 0x0800);
+  assert.equal(buf.readUInt16LE(6) & 0x0800, 0, 'first local header (ASCII) has no flag');
+});
+
+test('external attributes carry the unix file type and mode (and the DOS directory bit)', () => {
+  const buf = writeZip([
+    { name: 'r/', dir: true }, { name: 'r/x.sh', data: Buffer.from('#!/bin/sh\n'), mode: 0o755 }, { name: 'r/y.txt', data: Buffer.from('y') },
+  ], { mtime: FIXED_DATE });
+  const byName = Object.fromEntries(centralEntries(buf).map((e) => [e.name, e]));
+  assert.equal(byName['r/x.sh'].external >>> 16, 0o100755);
+  assert.equal(byName['r/y.txt'].external >>> 16, 0o100644);
+  assert.equal(byName['r/'].external >>> 16, 0o040755);
+  assert.equal(byName['r/'].external & 0x10, 0x10);
+  assert.equal(buf.readUInt16LE(buf.readUInt32LE(buf.length - 6) + 4) >> 8, 3, 'made by Unix');
+});
+
+test('more than 65535 entries and names longer than 65535 bytes fail with a clear message', () => {
+  const many = Array.from({ length: 65536 }, (_, i) => ({ name: `r/f${i}`, data: Buffer.alloc(0) }));
+  assert.throws(() => writeZip(many, { mtime: FIXED_DATE }), /too many entries.*65536.*max 65535/);
+  const longName = `r/${'a'.repeat(65535)}`;
+  assert.throws(() => writeZip([{ name: longName, data: Buffer.from('x') }], { mtime: FIXED_DATE }), /entry name too long.*65537 bytes/);
+  // The limits themselves are accepted.
+  assert.doesNotThrow(() => writeZip(many.slice(0, 65535), { mtime: FIXED_DATE }));
+  assert.doesNotThrow(() => writeZip([{ name: 'a'.repeat(65535), data: Buffer.from('x') }], { mtime: FIXED_DATE }));
+});

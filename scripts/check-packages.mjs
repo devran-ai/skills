@@ -3,6 +3,7 @@
 // Usage: node scripts/check-packages.mjs [--dist <dir>] [--commit <rev>] [--repo <dir>] [--tree <dir>]
 //   --tree <dir> checks a directory that contains plugins/ instead of exporting a commit.
 // Env: PRIVACY_TERMS_FILE = file with one literal term per line (# comments); unset = UNCHECKED.
+import './lib/require-node.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';

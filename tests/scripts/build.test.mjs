@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, symlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
+import { nodeVersionOk } from '../../scripts/lib/require-node.mjs';
 import { readZip } from '../../scripts/lib/zip.mjs';
 import { FIXED_DATE, cleanup, makeTree, put, tempDir } from './fixtures.mjs';
 
@@ -113,4 +114,14 @@ test('refuses symlinks and a missing upload-capable skill', () => {
     cleanup(join(tree, 'plugins', 'beta-content', 'skills', 'author-voice'));
     assert.throws(() => buildFromTree(tree, out, { mtime: FIXED_DATE }), /author-voice.*found 0 times/);
   });
+});
+
+test('Node version gate: 22.2.0 (zlib.crc32) or later', () => {
+  assert.equal(nodeVersionOk('22.2.0'), true);
+  assert.equal(nodeVersionOk('v22.23.2'), true);
+  assert.equal(nodeVersionOk('24.0.0'), true);
+  assert.equal(nodeVersionOk('22.1.9'), false);
+  assert.equal(nodeVersionOk('22.0.0'), false);
+  assert.equal(nodeVersionOk('20.19.0'), false);
+  assert.equal(typeof (process.versions.node && nodeVersionOk(process.versions.node)), 'boolean');
 });

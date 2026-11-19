@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
 import { writeZip } from '../../scripts/lib/zip.mjs';
 import {
-  WINDOWS_PATH_PREFIX_TEMPLATE, parseTerms, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
+  WINDOWS_PATH_PREFIX_TEMPLATE, expectedRoot, parseTerms, ruleZipRoot, scanBuffer, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
   rulePathBudget, rulePrivacyTerms, ruleSkillFrontmatter, runAllRules, windowsPathLength,
 } from '../../scripts/lib/checks.mjs';
 import { FIXED_DATE, cleanup, makeTree, put, skillMd, tempDir } from './fixtures.mjs';
@@ -24,7 +24,7 @@ test('a clean synthetic package passes every rule except privacy (UNCHECKED with
   scenario(({ ctx }) => {
     const byId = Object.fromEntries(runAllRules(ctx).map((r) => [r.id, r.status]));
     assert.deepEqual(byId, {
-      'skill-frontmatter': 'PASS', 'no-aidd-skill-zip': 'PASS', 'license-in-zips': 'PASS', 'notice-in-zips': 'PASS',
+      'skill-frontmatter': 'PASS', 'no-aidd-skill-zip': 'PASS', 'zip-root': 'PASS', 'license-in-zips': 'PASS', 'notice-in-zips': 'PASS',
       'no-cr': 'PASS', 'path-budget': 'PASS', 'privacy-terms': 'UNCHECKED',
     });
   });
@@ -177,7 +177,7 @@ test('parseTerms ignores blanks, comments and surrounding whitespace', () => {
 test('missing dist dir makes the ZIP rules fail instead of being skipped', () => {
   scenario(({ tree }) => {
     const res = runAllRules({ treeRoot: tree, distDir: join(tree, 'no-such-dist'), env: {} });
-    for (const id of ['no-aidd-skill-zip', 'license-in-zips', 'notice-in-zips']) {
+    for (const id of ['no-aidd-skill-zip', 'zip-root', 'license-in-zips', 'notice-in-zips']) {
       assert.equal(res.find((r) => r.id === id).status, 'FAIL');
     }
   });
@@ -189,4 +189,83 @@ test('the checks never modify the ZIPs they inspect', () => {
     runAllRules(ctx);
     assert.ok(before.equals(readFileSync(join(dist, 'alpha-companion-1.2.3.zip'))));
   });
+});
+
+test('expectedRoot derives the root folder from the ZIP name', () => {
+  assert.equal(expectedRoot('tosca-v2.1.2-lts.zip'), 'tosca');
+  assert.equal(expectedRoot('author-voice-v2.0.1-lts.zip'), 'author-voice');
+  assert.equal(expectedRoot('tosca-companion-1.0.3.zip'), 'tosca-companion');
+  assert.equal(expectedRoot('aidd-orchestrator-1.0.0.zip'), 'aidd-orchestrator');
+  assert.equal(expectedRoot('renamed.zip'), null);
+});
+
+test('zip-root: passes for built ZIPs; fails when ANY entry (not just the first) is outside the root folder', () => {
+  scenario(({ dist, ctx }) => {
+    assert.equal(ruleZipRoot(ctx).status, 'PASS');
+    writeFileSync(join(dist, 'gamma-1.0.0.zip'), writeZip([
+      { name: 'gamma/', dir: true }, { name: 'gamma/LICENSE.txt', data: Buffer.from('x') }, { name: 'stray.txt', data: Buffer.from('x') },
+    ], { mtime: FIXED_DATE }));
+    const r = ruleZipRoot(ctx);
+    assert.equal(r.status, 'FAIL');
+    assert.deepEqual(r.details, ['gamma-1.0.0.zip: stray.txt is outside gamma/']);
+  });
+  scenario(({ dist, ctx }) => {
+    // Right first entry, wrong folder name for the package.
+    writeFileSync(join(dist, 'delta-1.0.0.zip'), writeZip([{ name: 'other/', dir: true }, { name: 'other/a', data: Buffer.from('x') }], { mtime: FIXED_DATE }));
+    const r = ruleZipRoot(ctx);
+    assert.equal(r.status, 'FAIL');
+    assert.ok(r.details.includes('delta-1.0.0.zip: no delta/ directory entry'));
+    assert.ok(r.details.includes('delta-1.0.0.zip: other/a is outside delta/'));
+    // An unrecognised ZIP name is a failure too.
+    writeFileSync(join(dist, 'weird.zip'), writeZip([{ name: 'weird/', dir: true }], { mtime: FIXED_DATE }));
+    assert.ok(ruleZipRoot(ctx).details.some((d) => d.startsWith('weird.zip: file name matches neither')));
+  });
+});
+
+test('license rule uses the root named after the package, so a wrong-root ZIP does not pass', () => {
+  scenario(({ dist, ctx }) => {
+    writeFileSync(join(dist, 'eps-1.0.0.zip'), writeZip([{ name: 'wrong/', dir: true }, { name: 'wrong/LICENSE.txt', data: Buffer.from('x') }], { mtime: FIXED_DATE }));
+    assert.deepEqual(ruleLicenseInZips(ctx).details, ['eps-1.0.0.zip: missing eps/LICENSE.txt']);
+  });
+});
+
+test('privacy-terms: non-ASCII terms (u-umlaut, s-cedilla) are found in tree files and inside ZIPs', () => {
+  scenario(({ dir, tree, dist, ctx }) => {
+    const termFile = join(dir, 'terms.txt');
+    writeFileSync(termFile, '\uFEFFM\u00fcller-Test\n\u015Eirket Ornek\n');
+    const env = { PRIVACY_TERMS_FILE: termFile };
+    assert.equal(rulePrivacyTerms({ ...ctx, env }).status, 'PASS');
+    put(tree, 'plugins/alpha-companion/README.md', '# t\nBy M\u00fcller-Test here\n\u015eirket ornek too\n');
+    buildFromTree(tree, dist, { mtime: FIXED_DATE });
+    const hit = rulePrivacyTerms({ ...ctx, env });
+    assert.equal(hit.status, 'FAIL');
+    for (const where of ['plugins/alpha-companion/README.md', 'alpha-companion-1.2.3.zip!alpha-companion/README.md']) {
+      assert.ok(hit.details.includes(`${where}:2:M\u00fcller-Test`), `${where} umlaut term`);
+      assert.ok(hit.details.includes(`${where}:3:\u015Eirket Ornek`), `${where} cedilla term (case-insensitive)`);
+    }
+    assert.ok(hit.details.every((d) => !d.includes('By M')), 'never prints the line');
+  });
+});
+
+test('privacy-terms: decomposed (NFD) text matches a composed term and vice versa; non-ASCII file names are scanned', () => {
+  scenario(({ dir, tree, ctx }) => {
+    const termFile = join(dir, 'terms.txt');
+    writeFileSync(termFile, 'm\u00fcller\n');
+    put(tree, 'plugins/alpha-companion/nfd.md', 'mu\u0308ller\n');
+    put(tree, 'plugins/alpha-companion/m\u00fcller-notes.md', 'fine\n');
+    const r = rulePrivacyTerms({ treeRoot: tree, distDir: null, env: { PRIVACY_TERMS_FILE: termFile } });
+    assert.equal(r.status, 'FAIL');
+    assert.ok(r.details.includes('plugins/alpha-companion/nfd.md:1:m\u00fcller'));
+    assert.ok(r.details.some((d) => d.includes('m\u00fcller-notes.md (path)')));
+  });
+});
+
+test('scanBuffer: raw UTF-8 bytes are matched even when the file does not decode cleanly', () => {
+  const details = [];
+  const buf = Buffer.concat([Buffer.from([0xff, 0xfe, 0x0a]), Buffer.from('\u015Eirket', 'utf8'), Buffer.from([0x0a, 0xc3])]);
+  scanBuffer('bin.dat', buf, ['\u015Eirket'], details);
+  assert.ok(details.length >= 1 && details.every((d) => d.endsWith(':\u015Eirket')));
+  const none = [];
+  scanBuffer('bin.dat', Buffer.from([0xff, 0xfe]), ['\u015Eirket'], none);
+  assert.deepEqual(none, []);
 });
