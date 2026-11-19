@@ -1,0 +1,14 @@
+# OS and archive artifacts
+.DS_Store
+__MACOSX/
+
+# Dependencies and build output
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# Local-only files (never published)
+.privacy-terms.local
+.aidd/
+.claude/worktrees/
