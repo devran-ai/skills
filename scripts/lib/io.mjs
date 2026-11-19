@@ -23,3 +23,14 @@ export function writeAllSync(fd, text, { write = writeSync, wait = sleep, maxRet
     }
   }
 }
+
+/**
+ * Runs a CLI main() that returns an exit code. A write error that escapes (EAGAIN after the retry limit,
+ * EPIPE, ...) is an environment/input problem: exit code 2, never 1. Best effort message on stderr.
+ */
+export function guardOutput(main, { report = (t) => { try { writeAllSync(2, t); } catch { /* stderr is gone too */ } } } = {}) {
+  try { return main(); } catch (e) {
+    report(`error: ${e && e.message ? e.message : e}\n`);
+    return 2;
+  }
+}

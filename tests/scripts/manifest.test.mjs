@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { writeAllSync } from '../../scripts/lib/io.mjs';
+import { guardOutput, writeAllSync } from '../../scripts/lib/io.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'manifest.mjs');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -221,4 +221,18 @@ test('compare mode labels excluded and unmatched-exclude messages with their roo
   assert.ok(r.err.includes(`warning: exclude matched nothing: .in_use [${a}]`));
   const single = run(b, '--exclude', '.in_use', '--exclude', 'nothing');
   assert.equal(single.err, 'excluded: .in_use\nwarning: exclude matched nothing: nothing\n');
+});
+
+test('guardOutput: an escaping write error (EAGAIN after the retry limit, EPIPE) is exit 2, never 1; normal codes pass through', () => {
+  const reports = [];
+  const report = (t) => reports.push(t);
+  const always = (code) => () => { const e = new Error(`write ${code}`); e.code = code; throw e; };
+  for (const code of ['EAGAIN', 'EPIPE']) {
+    const exit = guardOutput(() => { writeAllSync(1, 'x', { write: always(code), wait: () => {}, maxRetries: 3 }); return 0; }, { report });
+    assert.equal(exit, 2, code);
+  }
+  assert.equal(reports.length, 2);
+  assert.match(reports[0], /^error: /);
+  assert.equal(guardOutput(() => 0, { report }), 0);
+  assert.equal(guardOutput(() => 1, { report }), 1);
 });

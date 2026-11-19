@@ -359,3 +359,9 @@ test('isBinary looks only at the first 8 KiB', () => {
   assert.equal(isBinary(Buffer.concat([Buffer.alloc(8192, 0x41), Buffer.from([0])])), false);
   assert.equal(isBinary(Buffer.from('plain text\r\n')), false);
 });
+
+test('parseTerms does not trim "re:" patterns (only the line ending); literals are trimmed', () => {
+  assert.deepEqual(parseTerms('re:foo \r\n  lit  \n  re:bar \n'), ['re:foo ', 'lit', 're:bar ']);
+  assert.deepEqual(hits(['re:foo '], 'a foo b\nfoo'), ['f:1:re:foo ']);
+  assert.deepEqual(invalidRegexLines('re:ok \nre:(\n'), ['line 2: invalid regular expression']);
+});

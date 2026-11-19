@@ -11,11 +11,11 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, git, parseArgs, parseFrontmatter, run } from './lib/common.mjs';
+import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, git, parseArgs, run } from './lib/common.mjs';
 import { extractZip } from './lib/zip.mjs';
 import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, compareProblem, compareTrees, decidePlugin, exitCodeFor, installedRecord,
-  parsePluginList, realConfigHashes, skillZipFor,
+  parsePluginList, realConfigHashes, skillZipDecision,
 } from './lib/parity.mjs';
 
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
@@ -122,10 +122,10 @@ function main() {
           for (const s of UPLOAD_CAPABLE_SKILLS) {
             const inTree = join(installed, 'skills', s);
             if (!existsSync(inTree)) continue;
-            const fm = existsSync(join(inTree, 'SKILL.md')) ? parseFrontmatter(readFileSync(join(inTree, 'SKILL.md'), 'utf8')) : { version: null };
-            if (!fm.version) { problems.push(`installed skills/${s}/SKILL.md has no metadata.version`); continue; }
-            const zip = skillZipFor(s, fm.version);
-            if (!existsSync(join(dist, zip))) { problems.push(`missing skill ZIP ${zip} in dist`); continue; }
+            const md = join(inTree, 'SKILL.md');
+            const dec = skillZipDecision(s, existsSync(md) ? readFileSync(md, 'utf8') : null, readdirSync(dist));
+            if (dec.problem) { problems.push(dec.problem); continue; }
+            const zip = dec.zip;
             const sdest = join(unzipped, `skill-${s}`);
             extractZip(readFileSync(join(dist, zip)), sdest);
             const scmp = compareTrees(join(sdest, s), inTree);

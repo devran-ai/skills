@@ -52,7 +52,7 @@ Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit co
 The privacy term list is never committed; `.privacy-terms.local` is gitignored for local use. Syntax, one entry per line:
 
 - `# ...` comment and blank lines are ignored.
-- A line starting with `re:` is a case-sensitive JavaScript regular expression (no flags), tested on each line of every file and path, e.g. `re:local_[0-9a-f]{8}`.
+- A line starting with `re:` is a case-sensitive JavaScript regular expression (no flags). It is taken verbatim up to the line ending: trailing spaces are part of the pattern (only whitespace before `re:` is dropped). It is tested on each line of every file and path, e.g. `re:local_[0-9a-f]{8}`.
 - Any other line is a literal, case-insensitive term. A literal that must start with `re:` is not expressible; use a regex.
 - An invalid regular expression is a usage error: the check exits 2 and names the line number, not the pattern.
 
@@ -94,7 +94,9 @@ Only `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list
 
 - Any failure at install stage (`plugin install` exit non-zero, catalog validation, marketplace add) is FAIL and the exit code is non-zero. It is never UNCHECKED, whatever the output says.
 - A parity difference or a compare error (`manifest.mjs` exit 1 or 2, a missing directory) is FAIL.
-- After a successful install, `claude plugin list` gives the load status. Only one case is UNCHECKED: the load error says `Dependency "<name>@<marketplace>" is not installed` for a dependency that the plugin's `plugin.json` declares and whose marketplace is not `devran`. Every error in the load output must be accounted for by such a message (the installer's trailing "run claude plugin install ..." hint belongs to it, and the full multi-line error text is parsed); any additional error makes it FAIL. Anything else that fails to load is FAIL, including a generic error that merely mentions dependencies and a missing `devran`-internal dependency (a dependency without a marketplace counts as internal).
+- After a successful install, `claude plugin list` gives the load status. Only one case is UNCHECKED: the load error says `Dependency "<name>@<marketplace>" is not installed` for a dependency that the plugin's `plugin.json` declares and whose marketplace is not `devran`. Every error in the load output must be accounted for by such a message (the installer's trailing "run claude plugin install ..." hint belongs to it, and the full error text is parsed: every `Error:` line is appended, and any non-empty line after it is a continuation, indented or not); any additional error makes it FAIL. Anything else that fails to load is FAIL, including a generic error that merely mentions dependencies and a missing `devran`-internal dependency (a dependency without a marketplace counts as internal).
+- Known conservative behaviour: extra indented lines after `Error:` (for example Note, Scope or Read-from lines) end up in the error text. That can only turn UNCHECKED into FAIL, never hide an error. The accepted installer hint is pinned to the declared dependency (`run claude plugin install <name>@<marketplace>`, then optionally `or check that its marketplace is added`).
+- A write error that escapes `scripts/manifest.mjs` (EAGAIN after the retry limit, EPIPE) exits 2, never 1.
 - The decision is the pure function `decidePlugin` in `scripts/lib/parity.mjs`, covered by unit tests.
 
 ### pega-companion and its dependency

@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MARKETPLACE_NAME, run } from './common.mjs';
+import { MARKETPLACE_NAME, parseFrontmatter, run } from './common.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST_SCRIPT = join(here, '..', 'manifest.mjs');
@@ -98,9 +98,17 @@ export function parsePluginList(text) {
     if (head) { cur = { id: head[1], version: null, status: null, error: null }; last = null; out.push(cur); continue; }
     if (!cur) continue;
     const m = /^\s+(Version|Status|Error):\s*(.*)$/.exec(line);
-    if (m) { cur[m[1].toLowerCase()] = m[2].trim(); last = m[1].toLowerCase(); continue; }
-    // Indented continuation lines belong to the Error field (multi-line errors keep their full text).
-    if (last === 'error' && /^\s+\S/.test(line)) cur.error = `${cur.error}\n${line.trim()}`.trim();
+    if (m) {
+      const key = m[1].toLowerCase();
+      const val = m[2].trim();
+      // A repeated Error: line is appended, never replaced, so no load error can be hidden.
+      cur[key] = key === 'error' && cur.error !== null ? `${cur.error}\n${val}`.trim() : val;
+      last = key;
+      continue;
+    }
+    // Any non-empty line after Error: that is not a field header or a new plugin entry continues the
+    // error text, indented or not. Conservative: extra indented lines (Note, Scope, ...) end up in it too.
+    if (last === 'error' && line.trim()) cur.error = `${cur.error}\n${line.trim()}`.trim();
   }
   return out;
 }
@@ -128,9 +136,9 @@ function leftoverError(error, deps) {
   let rest = error;
   for (const d of deps) {
     const id = `${d.name}@${d.marketplace}`;
-    rest = rest.replace(new RegExp(`dependency\\s+["'‘“]?${escapeRe(id)}["'’”]?\\s+(is\\s+)?not\\s+installed(\\s*[\u2014\u2013-]+\\s*run\\s+\\x60[^\\x60\\n]*\\x60(,?\\s*or\\s+check\\s+that\\s+its\\s+marketplace\\s+is\\s+added)?)?`, 'gi'), '');
+    rest = rest.replace(new RegExp(`dependency\\s+["'‘“]?${escapeRe(id)}["'’”]?\\s+(is\\s+)?not\\s+installed(\\s*[\u2014\u2013-]+\\s*run\\s+\\x60${escapeRe(`claude plugin install ${id}`)}\\x60(,?\\s*or\\s+check\\s+that\\s+its\\s+marketplace\\s+is\\s+added)?)?`, 'gi'), '');
   }
-  // The installer's own hint ("- run `claude plugin install ...`, or check that its marketplace is added") belongs to the message. Only punctuation and whitespace may remain; any word means another error.
+  // The installer's own hint, pinned to the declared dependency ("- run `claude plugin install <dep id>`, or check that its marketplace is added") belongs to the message. Only punctuation and whitespace may remain; any word means another error.
   return /[\p{L}\p{N}]/u.test(rest) ? rest.trim() : '';
 }
 
@@ -196,4 +204,17 @@ export function exitCodeFor(decisions) {
 /** Skill ZIP expected in dist for an installed skill: exact name, version from the installed SKILL.md. */
 export function skillZipFor(skill, version) {
   return `${skill}-v${version}-lts.zip`;
+}
+
+/**
+ * Decides which skill ZIP must exist in dist for an installed skill.
+ * skillMdText is the installed SKILL.md (null when missing); distFiles are the file names in dist.
+ * Returns { zip, problem }: problem is a FAIL message or null.
+ */
+export function skillZipDecision(skill, skillMdText, distFiles) {
+  const version = skillMdText === null ? null : parseFrontmatter(skillMdText).version;
+  if (!version) return { zip: null, problem: `installed skills/${skill}/SKILL.md has no metadata.version` };
+  const zip = skillZipFor(skill, version);
+  if (!distFiles.includes(zip)) return { zip, problem: `missing skill ZIP ${zip} in dist` };
+  return { zip, problem: null };
 }

@@ -8,7 +8,7 @@
 import { lstatSync, statSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { writeAllSync } from './lib/io.mjs';
+import { guardOutput, writeAllSync } from './lib/io.mjs';
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 const out = (text) => writeAllSync(1, text + '\n');
@@ -113,14 +113,18 @@ function diff(a, b) {
   return res;
 }
 
-const opts = parseArgs(process.argv.slice(2));
-if (!opts.compare) {
-  const lines = manifest(opts.dirs[0], opts);
-  if (lines.length) out(lines.join('\n'));
-} else {
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (!opts.compare) {
+    const lines = manifest(opts.dirs[0], opts);
+    if (lines.length) out(lines.join('\n'));
+    return 0;
+  }
   const [A, B] = opts.dirs;
   const d = diff(manifest(A, opts), manifest(B, opts));
-  if (d.length === 0) process.exit(0);
+  if (d.length === 0) return 0;
   out(`--- ${A}\n+++ ${B}\n${d.join('\n')}`);
-  process.exit(1);
+  return 1;
 }
+
+process.exitCode = guardOutput(main);

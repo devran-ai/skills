@@ -172,13 +172,26 @@ export function rulePathBudget({ treeRoot }) {
 export const REGEX_PREFIX = 're:';
 const isRegexTerm = (t) => t.startsWith(REGEX_PREFIX);
 
+/** Term lines of a file as [{ line, term }]: only the line ending is stripped from "re:" patterns. */
+function termLines(text) {
+  const out = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const t = raw.trim();
+    if (!t || t.startsWith('#')) return;
+    // A regex keeps trailing (and inner) whitespace: only leading whitespace before "re:" is dropped.
+    out.push({ line: i + 1, term: raw.trimStart().startsWith(REGEX_PREFIX) ? raw.trimStart() : t });
+  });
+  return out;
+}
+
 /**
  * Parses a term file: one term per line, '#' comments and blank lines ignored.
- * A line starting with "re:" is a case-sensitive JavaScript regular expression; any other line is a
- * literal, case-insensitive term.
+ * A line starting with "re:" is a case-sensitive JavaScript regular expression, taken verbatim up to the
+ * line ending (trailing spaces are part of the pattern); any other line is a trimmed literal,
+ * case-insensitive term.
  */
 export function parseTerms(text) {
-  return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  return termLines(text).map((x) => x.term);
 }
 
 /**
@@ -187,12 +200,11 @@ export function parseTerms(text) {
  */
 export function invalidRegexLines(text) {
   const bad = [];
-  text.split(/\r?\n/).forEach((raw, i) => {
-    const l = raw.trim();
-    if (!l || l.startsWith('#') || !isRegexTerm(l)) return;
-    const src = l.slice(REGEX_PREFIX.length);
-    try { if (!src) throw new Error('empty'); new RegExp(src); } catch { bad.push(`line ${i + 1}: invalid regular expression`); }
-  });
+  for (const { line, term } of termLines(text)) {
+    if (!isRegexTerm(term)) continue;
+    const src = term.slice(REGEX_PREFIX.length);
+    try { if (!src) throw new Error('empty'); new RegExp(src); } catch { bad.push(`line ${line}: invalid regular expression`); }
+  }
   return bad;
 }
 

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, classifyLoad, compareProblem, compareTrees, decidePlugin, exitCodeFor,
-  installedRecord, namesMissingDependency, parsePluginList, realConfigHashes, skillZipFor,
+  installedRecord, namesMissingDependency, parsePluginList, realConfigHashes, skillZipFor, skillZipDecision,
 } from '../../scripts/lib/parity.mjs';
 import { cleanup, put, tempDir } from './fixtures.mjs';
 
@@ -348,4 +348,37 @@ test('check-install-parity: no plugins discovered is FAIL with non-zero exit, ne
     assert.match(r.stdout, /FAIL parity run aborted: no plugins discovered/);
     assert.doesNotMatch(r.stdout, /^PASS (?!real user config)/m);
   } finally { cleanup(dir); }
+});
+
+test('parsePluginList: a second Error: line is appended, so classifyLoad cannot be hidden by it', () => {
+  const text = ['  \u276f p@devran', '    Status: ' + DEP, '    Error: hooks/hooks.json is invalid', `    Error: ${DEP_ERR}`].join('\n');
+  const e = parsePluginList(text)[0];
+  assert.equal(e.error, `hooks/hooks.json is invalid\n${DEP_ERR}`);
+  assert.equal(classifyLoad(e, EXTERNAL).outcome, 'fail');
+});
+
+test('parsePluginList: unindented continuation lines after Error: are kept (and make UNCHECKED a failure)', () => {
+  const text = ['  \u276f p@devran', '    Status: ' + DEP, `    Error: ${DEP_ERR}`, 'unindented extra problem', '', '  \u276f q@devran', '    Status: \u2714 enabled'].join('\n');
+  const list = parsePluginList(text);
+  assert.equal(list[0].error, `${DEP_ERR}\nunindented extra problem`);
+  assert.equal(classifyLoad(list[0], EXTERNAL).outcome, 'fail');
+  assert.equal(list[1].error, null);
+  assert.equal(list[1].status, '\u2714 enabled');
+});
+
+test('classifyLoad: the accepted hint is pinned to the declared dependency id', () => {
+  const ok = `${DEP_ERR} \u2014 run \`claude plugin install infinity-authoring@Pega\``;
+  assert.equal(classifyLoad(entry(DEP, ok), EXTERNAL).outcome, 'unchecked-dependency');
+  for (const hint of ['run `rm -rf something`', 'run `claude plugin install other@Pega`', 'run `claude plugin install infinity-authoring@Pega && evil`']) {
+    assert.equal(classifyLoad(entry(DEP, `${DEP_ERR} \u2014 ${hint}`), EXTERNAL).outcome, 'fail', hint);
+  }
+});
+
+test('skillZipDecision: a missing exact skill ZIP and a SKILL.md without metadata.version are FAIL', () => {
+  const md = '---\nname: tosca\ndescription: d\nmetadata:\n  version: "2.1.2"\n---\n';
+  assert.deepEqual(skillZipDecision('tosca', md, ['tosca-v2.1.2-lts.zip']), { zip: 'tosca-v2.1.2-lts.zip', problem: null });
+  const wrongVersion = skillZipDecision('tosca', md, ['tosca-v2.1.1-lts.zip', 'tosca-v2.1.20-lts.zip']);
+  assert.match(wrongVersion.problem, /missing skill ZIP tosca-v2.1.2-lts.zip/);
+  assert.match(skillZipDecision('tosca', '---\nname: tosca\n---\n', ['tosca-v2.1.2-lts.zip']).problem, /no metadata.version/);
+  assert.match(skillZipDecision('tosca', null, []).problem, /no metadata.version/);
 });
