@@ -8,12 +8,24 @@ Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Clau
 
 | Job | Runs on | Proves |
 |---|---|---|
-| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins and for the marketplace catalog (`plugin validate . --strict`); every unit test file passes (one process per file); `build-dist` works; `check-packages` passes (all rules, no expected failure): tree, catalog entries, and a complete `dist/` whose `SHA256SUMS.txt` matches every ZIP |
+| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins and for the marketplace catalog (`plugin validate . --strict`); every unit test file passes (one process per file); the plugin suites pass (below); `build-dist` works; `check-packages` passes (all rules, no expected failure): tree, catalog entries, and a complete `dist/` whose `SHA256SUMS.txt` matches every ZIP |
 | `windows-autocrlf` | Windows | With `core.autocrlf=true` and `core.longpaths=true` set before checkout, `.gitattributes` still yields LF in the working tree (`git ls-files --eol` has no `crlf`/`mixed`, no CR byte under `plugins/`), and the unit tests pass |
 | `install-parity` | ubuntu, macOS, Windows | `check-install-parity.mjs` installs every plugin from a throwaway catalog into an empty config dir; installed trees equal the ZIPs; `gitCommitSha` equals the commit; the caller's own config is unchanged |
 | `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`); fails when an installed plugin left no `cache\devran\<plugin>` directory to measure |
 | `oldest-client` | ubuntu | Validate (plugins and catalog) and install parity on the oldest Claude Code version known to be in use (2.1.215) |
 | `secret-scan` | ubuntu | `gitleaks git` finds no secret in the full history |
+
+**Plugin tests (`checks`).** The step `node tests/run-plugin-tests.mjs` runs the suites of the plugins: `test-port` (unit checks of the generator helpers), `casework` (the three `.mjs` scripts, driven by Python tests) and `author-voice` (the linter).
+
+- **Pull requests:** light mode on all three operating systems: no browser, no npm install, no network. About 10 to 20 seconds per leg.
+- **Push to `main` and `workflow_dispatch`:** the Linux leg also runs full mode: `npm ci --ignore-scripts` in `tests/test-port` from its lockfile (`@playwright/test` 1.65.0, `typescript` 6.0.3, `playwright-bdd` 9.2.1), `playwright install --with-deps chromium`, then the end-to-end suites of `test-port` with real Playwright against local fixture apps (a mock Tosca MCP server and a fake Pega; nothing leaves the runner, apart from the npm and Playwright downloads). macOS and Windows stay light.
+- **Manual runs:** `workflow_dispatch` can start on any branch, and every manual run is full mode on Linux: about 32 to 42 billed minutes for the Linux leg alone. Start one only when the Playwright suites must be proven before a merge.
+- **Switch:** `PLUGIN_TESTS_FULL_ON_PR` at the top of `ci.yml` (`'0'` now). Set it to `'1'` to run full mode on pull requests too, and change the job limit of `checks` as its comment says (pull requests keep a 20-minute job limit otherwise).
+- **Local only, never in CI:** `node tests/run-plugin-tests.mjs --full --floor` also installs Playwright 1.44.1 and TypeScript 5.4.5 from the npm registry into a temp project (the support-floor compile proof). That install has no lockfile, so it is not part of CI; it uses `--ignore-scripts`. `--deep` adds the long every-check mutation passes of `style2` (about 40 more minutes on a laptop).
+
+Every suite is a child process with its own timeout, in the process group of the runner. The limits nest (`tests/plugin-limits.mjs` checks it): suite cap, then lane, then `--test-timeout`, then the runner cap (76 minutes), then npm ci and browser install (5 and 8 minutes) inside the step limit (100 minutes), inside the job limit (115 minutes). A hung suite is therefore named and stopped by the runner, not by a step limit. At the runner cap, or on SIGTERM/SIGINT, the runner sends SIGTERM to the whole group (suites remove their temp folders and stop their servers), and SIGKILL after 25 seconds. Every Playwright run writes into a fresh temp folder that is removed at the end. A missing Python 3 fails the step on CI (it only skips on a developer machine).
+
+Coverage is Node's built-in (`--experimental-test-coverage`, macOS and Linux) for `plugins/test-port/scripts` and the three `casework` scripts, printed in the `checks` log as a table; the full-mode Linux leg is the one to read (light mode alone counts only the unit suite). `author-voice` line coverage comes from the standard-library `trace` module and is printed as one line in the same log (only the part of the linter that the tests call in-process; its command-line mode is not traced). No coverage tool is installed. On Windows the coverage table is off and the `casework` process-owner checks (`lsof`, `ps`, `bash`) skip with a printed reason.
 
 `install-parity` and `windows-path-budget` use `github.sha`: the commit that was checked out. On a pull request that is the merge commit, which is what would land on `main`. The PR head commit is not used because a shallow merge checkout does not contain it, and building one commit while installing another would test nothing. `build-dist`, `check-packages` and the install all use that one commit.
 
@@ -31,6 +43,14 @@ Measured on the 4th pull-request run (before the catalog validation steps were a
 | Windows (2x) | `checks`, `install-parity`, `windows-autocrlf`, `windows-path-budget` = 4 | 4 x 1 x 2 = 8 |
 | macOS (10x) | `checks`, `install-parity` = 2 | 2 x 1 x 10 = 20 |
 | **Total** | | **about 32** |
+
+**Plugin tests, billed minutes.** Measured on a fast laptop (macOS, 2 lanes, coverage on): light 7 seconds; full 15 minutes (the long `e2e` suite alone in one lane takes 11 to 15). A 2-vCPU Linux runner is expected to need 2 to 2.5 times that, 30 to 40 minutes, plus 1 to 2 minutes of installs: an estimate until the first push run is measured. Light mode adds 10 to 20 seconds to each `checks` leg; a leg that crosses a whole-minute boundary adds one billed minute (x10 on macOS).
+
+| Run | Plugin tests | Billed minutes added | Whole run |
+|---|---|---|---|
+| Pull request | light on 3 OS | 0 to 13 (3 legs; 0 if no leg crosses a minute) | 32 to 45 |
+| Push to `main`, `workflow_dispatch` | light on 3 OS; full on Linux | 32 to 42 (Linux, 1x) plus 0 to 13 | about 65 to 90 |
+| Pull request with `PLUGIN_TESTS_FULL_ON_PR: '1'` | same as push | same as push | about 65 to 90 |
 
 The GitHub timing API (`/actions/runs/{id}/timing`) returned 0 billable milliseconds for this run, so it cannot confirm the figure. The organisation billing page is the authoritative source; check it after a few runs. The two macOS jobs are 20 of the 32 minutes. Levers, in order of effect:
 
@@ -126,6 +146,7 @@ From a clean clone (`git clone --depth 1` mimics the runner):
 ```
 bash .github/scripts/check-checkout.sh
 bash .github/scripts/run-unit-tests.sh
+node tests/run-plugin-tests.mjs          # light; add --full for the Playwright suites (npm ci + Chromium in tests/test-port)
 node scripts/build-dist.mjs --out dist
 node scripts/check-packages.mjs --dist dist
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/check-install-parity.mjs \

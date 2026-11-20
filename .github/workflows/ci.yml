@@ -27,13 +27,21 @@ env:
   CLAUDE_OLDEST_VERSION: 2.1.215
   GITLEAKS_VERSION: 8.30.1
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  # Pull requests run only the light plugin tests. Set to '1' to run the Playwright suites on pull requests too
+  # (the Linux leg then takes about 30 to 40 minutes longer; see docs/ci.md, "Plugin tests"), and raise the job
+  # limit of `checks` as its comment says.
+  PLUGIN_TESTS_FULL_ON_PR: '0'
 
 jobs:
   # Validate, unit tests, build and package checks on all three operating systems.
   checks:
     name: checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # The Linux leg runs the Playwright suites of test-port on push and manual runs (see the "Plugin tests" step):
+    # install and run need 89 minutes at most (tests/plugin-limits.mjs), the step limit is 100, this limit 115.
+    # Pull requests and macOS/Windows keep 20. The env context is not available here, so when PLUGIN_TESTS_FULL_ON_PR
+    # is set to '1', also change "github.event_name != 'pull_request'" below to "true".
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && 115 || 20 }}
     strategy:
       fail-fast: false
       matrix:
@@ -91,6 +99,17 @@ jobs:
 
       - name: Unit tests (one file per process)
         run: bash .github/scripts/run-unit-tests.sh
+
+      - name: Plugin tests (light on every OS; Playwright suites and coverage on Linux for push and manual runs)
+        # tests/run-plugin-tests.mjs: test-port, casework and author-voice suites. Light mode runs everywhere. Full mode
+        # (Linux; push to main and workflow_dispatch, pull requests only when PLUGIN_TESTS_FULL_ON_PR is '1') installs
+        # tests/test-port from its lockfile (npm ci) and Chromium, runs real Playwright against local fixture apps and
+        # prints Node's built-in coverage of the plugins' script modules. Nothing here needs a secret or calls a model.
+        # Limits nest: suite < lane < --test-timeout < runner cap (76 min) + installs (13 min) < this step (100 min).
+        timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && (github.event_name != 'pull_request' || env.PLUGIN_TESTS_FULL_ON_PR == '1') && 100 || 14 }}
+        env:
+          PLUGIN_TESTS_FULL: ${{ matrix.os == 'ubuntu-latest' && (github.event_name != 'pull_request' || env.PLUGIN_TESTS_FULL_ON_PR == '1') && '1' || '0' }}
+        run: node tests/run-plugin-tests.mjs
 
       - name: Build ZIPs
         run: node scripts/build-dist.mjs --out dist
