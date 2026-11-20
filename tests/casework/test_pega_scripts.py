@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline tests of the pega skill's set_base_url.mjs and port_owner.mjs, on temporary files and
 throwaway local listeners this test starts and stops itself. No Pega, no model, no real config."""
-import atexit, json, os, shutil, socket, stat, subprocess, sys, tempfile, time
+import atexit, json, os, shutil, signal, socket, stat, subprocess, sys, tempfile, time
 from pathlib import Path
 
 R = Path(__file__).resolve().parents[2] / "plugins" / "casework" / "skills" / "casework" / "scripts"
@@ -11,6 +11,32 @@ def expect(n, c, d=""):
     res.append(bool(c)); print(("PASS " if c else "FAIL ") + n + (f" [{d}]" if d and not c else ""))
 tmp = Path(tempfile.mkdtemp(prefix="pegascripts-"))
 atexit.register(shutil.rmtree, tmp, True)
+signal.signal(signal.SIGTERM, lambda *a: sys.exit(143))  # a runner timeout still runs the cleanup handlers
+
+# Every server this test starts is recorded here and stopped at exit, also when a check fails half way or lsof finds nothing.
+TRACKED_POPEN, TRACKED_PIDS = [], []
+def _stop_all():
+    for pr in TRACKED_POPEN:
+        try: pr.kill()
+        except Exception: pass
+    for pid in TRACKED_PIDS:
+        try: subprocess.run(["pkill", "-P", str(pid)], capture_output=True)  # children first (the wrapper's server)
+        except Exception: pass
+        try: os.kill(pid, signal.SIGKILL)
+        except Exception: pass
+atexit.register(_stop_all)
+def popen(cmd):
+    pr = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); TRACKED_POPEN.append(pr); return pr
+def orphan(cmd_str):
+    """Starts cmd_str detached from this process (its shell exits, so it is re-parented) and records its pid."""
+    pf = tmp / f"orphan-{len(TRACKED_PIDS)}.pid"
+    subprocess.run(["bash", "-c", f"({cmd_str} >/dev/null 2>&1 & echo $! > '{pf}')"])
+    for _ in range(50):
+        if pf.exists() and pf.read_text().strip().isdigit(): break
+        time.sleep(0.1)
+    pid = int(pf.read_text().strip()) if pf.exists() and pf.read_text().strip().isdigit() else None
+    if pid: TRACKED_PIDS.append(pid)
+    return pid
 def setu(*a):
     r = subprocess.run(["node", str(SET), *a], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
@@ -86,17 +112,17 @@ if HAVE_PROCTOOLS:
     r = subprocess.run([str(nodebin / "node"), str(PORT), "--port", str(free_port())], capture_output=True, text=True, env={"PATH": str(nodebin)})
     expect("lsof missing: unknown and non-zero exit, not free", r.returncode != 0 and "unknown" in r.stdout and "free" not in r.stdout, r.stdout + r.stderr)
 if HAVE_PROCTOOLS:
-    p = free_port(); proc = subprocess.Popen(SERVE + [str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = free_port(); proc = popen(SERVE + [str(p)])
     wait_listen(p); out = owner(p); proc.terminate(); proc.wait()
     expect("non-Pega listener: other, never stoppable", "other" in out and "can be stopped" not in out, out)
     # A fake Pega server (argv[0] renamed) that is a child of this test, which runs under a Claude session.
-    p = free_port(); proc = subprocess.Popen(FAKE + [str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = free_port(); proc = popen(FAKE + [str(p)])
     wait_listen(p); out = owner(p); proc.terminate(); proc.wait()
     claude_above = "active" in out
     expect("Pega server under a running Claude session: active (when run from Claude)", claude_above or not os.environ.get("CLAUDECODE"), out)
     # An orphaned fake Pega server: its parent shell exits, so it is re-parented to launchd or init.
     p = free_port()
-    subprocess.run(["bash", "-c", f"('{FAKE[0]}' '{FAKE[1]}' {p} >/dev/null 2>&1 &)"])
+    orphan(f"'{FAKE[0]}' '{FAKE[1]}' {p}")
     wait_listen(p); out = owner(p)
     pid = subprocess.run(["lsof", "-nP", f"-iTCP:{p}", "-sTCP:LISTEN", "-t"], capture_output=True, text=True).stdout.split()
     ppid = subprocess.run(["ps", "-o", "ppid=", "-p", pid[0]], capture_output=True, text=True).stdout.strip() if pid else "?"
@@ -107,7 +133,7 @@ if HAVE_PROCTOOLS:
     for label, rel in [("@anthropic-ai/claude-code", "a/node_modules/@anthropic-ai/claude-code/wrapper.py"), ("claude-code/cli", "b/claude-code/cli.py")]:
         w = tmp / rel; w.parent.mkdir(parents=True, exist_ok=True); w.write_text(WRAP_SRC)
         p = free_port()
-        subprocess.run(["bash", "-c", f"('{sys.executable}' '{w}' '{FAKE[1]}' {p} >/dev/null 2>&1 &)"])
+        orphan(f"'{sys.executable}' '{w}' '{FAKE[1]}' {p}")
         wait_listen(p); out = owner(p)
         pid = subprocess.run(["lsof", "-nP", f"-iTCP:{p}", "-sTCP:LISTEN", "-t"], capture_output=True, text=True).stdout.split()
         if pid:

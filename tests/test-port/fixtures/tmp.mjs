@@ -9,7 +9,12 @@ import { join } from "node:path";
 // the base here keeps the run comparable on every OS; the plugin gap itself is recorded in the T-08 report.
 export function makeWork(prefix) {
   const work = mkdtempSync(join(realpathSync(process.env.T2P_TMP || tmpdir()), prefix));
-  if (process.env.T2P_KEEP !== "1") process.on("exit", () => cleanWork(work));
+  if (process.env.T2P_KEEP !== "1") {
+    process.on("exit", () => cleanWork(work));
+    // A SIGTERM (runner cap, CI cancel) ends the process normally so the exit handler above runs; the work folder goes too.
+    // The short delay lets child processes in the same group (SIGTERMed with us) stop writing before the folder is removed.
+    for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, () => setTimeout(() => process.exit(sig === "SIGINT" ? 130 : 143), 1500));
+  }
   return work;
 }
 
@@ -26,5 +31,9 @@ function unlinkLinks(dir) {
   }
 }
 export function cleanWork(work) {
-  try { unlinkLinks(work); rmSync(work, { recursive: true, force: true, maxRetries: 3 }); } catch { /* best effort */ }
+  // Up to three passes: a child that is still stopping may write while the first pass runs.
+  for (let i = 0; i < 3; i++) {
+    try { unlinkLinks(work); rmSync(work, { recursive: true, force: true, maxRetries: 3 }); return; } catch { /* try again */ }
+    const until = Date.now() + 500; while (Date.now() < until) { /* short wait: this runs inside an exit handler */ }
+  }
 }

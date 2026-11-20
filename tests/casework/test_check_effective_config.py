@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests of the Pega effective-config check, on temporary config and log files. No model, no Pega."""
-import atexit, json, os, re, shutil, stat, subprocess, tempfile, time
+import atexit, json, os, re, shutil, signal, stat, subprocess, sys, tempfile, time
 from pathlib import Path
 R = Path(__file__).resolve().parents[2]
 S = R / "plugins" / "casework" / "skills" / "casework" / "scripts" / "check_effective_config.mjs"
@@ -11,6 +11,7 @@ URL = "https://lab.example.test"
 SECRET = "SECRET-CLIENT-VALUE"
 tmp = Path(tempfile.mkdtemp(prefix="cfgcheck-"))
 atexit.register(shutil.rmtree, tmp, True)
+signal.signal(signal.SIGTERM, lambda *a: sys.exit(143))  # a runner timeout still runs the cleanup above
 def base_env(home, **extra):
     # HOME for POSIX, USERPROFILE for Windows: os.homedir() in Node reads whichever the platform uses.
     e = {"HOME": home.as_posix(), "USERPROFILE": str(home), "PATH": os.environ["PATH"]}

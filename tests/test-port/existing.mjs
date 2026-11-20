@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // M7 checks: detect-target on five existing projects, then migration into them (A and B), patches, the version floor.
 // Usage: node existing.mjs --node-modules <dir with @playwright/test 1.65, typescript, playwright-bdd> [--floor]
-//   --floor also installs @playwright/test 1.44.1 and TypeScript 5.4.5 from npm into a temp project (compile proof).
+//   --floor also installs @playwright/test 1.44.1 and TypeScript 5.4.5 from the npm registry into a temp project (compile
+//   proof; no lockfile, scripts off). Local only: CI never passes it.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -117,7 +118,7 @@ for (const arch of ["A", "B"]) {
 // 4. The floor: Playwright 1.44.1 with TypeScript 5.4.5 (CommonJS, NodeNext) compiles the migrated code.
 if (process.argv.includes("--floor")) {
   const dir = make("legacy", "legacy-floor");
-  const inst = await exec("npm", ["install", "--no-audit", "--no-fund"], dir);
+  const inst = await exec("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts"], dir);
   check("floor: npm install @playwright/test 1.44.1 and TypeScript 5.4.5", inst.code === 0, inst.out.slice(-500));
   await t2p(["detect-target", "--target", dir]);
   r = await t2p(["generate", "--snapshot", snap, "--target", dir, "--plan", plan("A")]);

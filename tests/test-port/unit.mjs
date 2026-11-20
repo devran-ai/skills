@@ -16,6 +16,7 @@ const results = [];
 // Temp folders made by the checks below are removed when the process ends.
 const made = [];
 const mk = (prefix) => { const d = mkdtempSync(join(tmpdir(), prefix)); made.push(d); return d; };
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => process.exit(sig === "SIGINT" ? 130 : 143));
 process.on("exit", () => { for (const d of made) { try { rmSync(d, { recursive: true, force: true }); } catch { /* best effort */ } } });
 const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"} ${name}${!ok && detail ? ` [${detail}]` : ""}`); };
 
