@@ -1,6 +1,6 @@
 # Data boundary: what test-port reads, writes and sends
 
-This page supports a client's decision to allow the plugin and Claude Code on a Tosca workspace. It describes the 1.0.x LTS line (current: 1.0.2). If something here is unclear, treat it as "not allowed" until it is clarified.
+This page supports a client's decision to allow the plugin and Claude Code on a Tosca workspace. It describes the 1.0.x LTS line (current: 1.0.3). If something here is unclear, treat it as "not allowed" until it is clarified.
 
 ## Reads (Tosca, read-only)
 - **Access:** only through Tosca Commander's MCP server: local (default), or a remote MCP host (route R3, `--url` or `T2P_MCP_URL`) only when the client approves it; the token then travels over the network, so the CLI refuses a plain `http://` address on another machine unless `--allow-insecure` is passed. The plugin calls read tools only, and the client code refuses any other tool: `get_workspace_info`, `get_object_info`, `get_attributes`, `list_assets`, `get_automation_object`, `list_test_configuration_parameters`, `list_available_tasks`. Nothing is created, changed or run in Tosca.

@@ -1,4 +1,4 @@
-# casework 4.1.3 LTS
+# casework 4.1.4 LTS
 
 One skill for Pega Infinity design, development and quality: case design and user stories, rule defects and fixes, PegaUnit, Application Tests, DX API tests and result analysis.
 
@@ -21,11 +21,11 @@ Use one route only. Two routes load the skill twice, and the copies drift apart.
   1. Turn on code execution: Settings > Capabilities, "Code execution and file creation" (called "Create and edit files" in the updated Settings layout).
   2. Open Customize > Skills.
   3. Select "+", then "+ Create skill", then "Upload a skill".
-  4. Upload `casework-v4.1.3-lts.zip`.
+  4. Upload `casework-v4.1.4-lts.zip`.
   5. Switch the skill on.
   Each person uploads it to their own account. To update, upload the new ZIP and check that only one skill with this name is listed.
 - **Team or Enterprise:** an owner enables code execution and skills in Organization settings > Plugins & skills (Policy tab). If skill sharing is on, the maintainer can share the skill instead.
-- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip casework-v4.1.3-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive casework-v4.1.3-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `casework/` folder; then start a new session.
+- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip casework-v4.1.4-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive casework-v4.1.4-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `casework/` folder; then start a new session.
 - The Claude API has its own mechanism for skills. It is not covered here and not yet verified for this skill.
 
 ## Use

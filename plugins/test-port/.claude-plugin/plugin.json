@@ -1,7 +1,7 @@
 {
   "name": "test-port",
   "displayName": "Test Port",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Migrates Tricentis Tosca tests to Playwright Test (TypeScript): detects the environment, inventories and analyses the Tosca workspace (with Pega's Infinity Authoring plugin when present), proposes the architecture, generates a layered framework on a proven Pega layer, and proves every test (check recount, mutation of each check, stability, Tosca verdict parity). No hooks or guards. Independent project; not affiliated with Tricentis GmbH, Pegasystems Inc. or Microsoft Corporation.",
   "author": { "name": "Devran" },
   "license": "Apache-2.0",

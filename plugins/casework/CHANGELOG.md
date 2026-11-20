@@ -1,5 +1,8 @@
 # Changelog: casework
 
+## 1.0.6 LTS - 2026-11-20
+- Contains the `casework` skill 4.1.4 (bug fix: `check_effective_config.mjs` reads Windows CRLF logs; see its CHANGELOG). No plugin change.
+
 ## 1.0.5 LTS - 2026-11-20
 - Renamed from pega-companion (trademark-free name; no functional change). The plugin is now `casework`, the skill is `casework` (was `pega`) and the command is `/casework:casework` (was `/pega-companion:pega`).
 - Contains the `casework` skill 4.1.3 (rename only; see its CHANGELOG).

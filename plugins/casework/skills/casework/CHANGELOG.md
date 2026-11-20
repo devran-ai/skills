@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.1.4 LTS - 2026-11-20
+- Fixed: `scripts/check_effective_config.mjs` did not read a server log with Windows line endings (CRLF). The latest server start was then reported as `latest_start_base_url: not-found` even when the running server used the expected URL. Lines are now split on LF or CRLF. No other behaviour change.
+
 ## 4.1.3 LTS - 2026-11-20
 - NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Renamed from `pega` (trademark-free name; no functional change): SKILL.md `name` is `casework`, the command is `/casework` and the zip is `casework-v4.1.3-lts.zip`. A skill uploaded under the old name is not replaced: remove the earlier `pega` skill first.

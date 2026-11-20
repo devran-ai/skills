@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 LTS (2026-11-20)
+
+- Fixed: the mutation check (L3) left a mutant `inconclusive` instead of `killed` when the project folder was reached through a symbolic link or a Windows short name, for example under the macOS temp folder (`/var` is a link to `/private/var`). Stack frames name real paths, so they were not matched to the project. The project folder and every frame are now compared by their real paths. Generated files and the proof hash are unchanged, so existing proofs stay valid.
+
 ## 1.0.2 LTS (2026-11-20)
 
 Renamed from tosca-to-playwright (trademark-free name). The migration logic is unchanged, but the generated files change in their header comments only; read the upgrade note first.
