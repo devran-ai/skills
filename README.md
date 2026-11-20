@@ -98,7 +98,7 @@ After installation, Claude loads a skill automatically when a request matches it
 | `author-voice` | `/author-voice:author-voice` |
 | `aidd-orchestrator` | `/aidd-orchestrator:aidd-orchestrator` |
 
-Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the commands above have that form. Its documentation also says that the bare `/<skill>` invokes a plugin skill unless another command already uses that name. It does not describe a special case for a skill that has the same name as its plugin. Each plugin's README describes its scope, prerequisites and examples.
+Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the commands above have that form. Whether a bare `/<skill>` also reaches these plugin skills is not yet verified for this repository; use the namespaced form. Each plugin's README describes its scope, prerequisites and examples.
 
 ## Versioning and long-term support
 

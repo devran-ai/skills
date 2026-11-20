@@ -22,7 +22,7 @@ Problems with installing and starting the Devran plugins and skills, with the ch
 
 You installed a plugin but `/<plugin>:<skill>` does not appear, or Claude Code replies that the command is unknown.
 
-1. Run `claude plugin list` in your shell. The plugin must be listed as `<plugin>@devran` with `Status: enabled`. If it is not listed, install it ([installation.md](installation.md#install-from-the-marketplace)).
+1. Run `claude plugin list` in your shell. The plugin must be listed as `<plugin>@devran`, with a Status line that shows it enabled. If it is not listed, install it ([installation.md](installation.md#install-from-the-marketplace)).
 2. Open `/plugin` in a session and read the Errors tab. Each entry names the cause.
 3. If you installed or enabled the plugin during this session, run `/reload-plugins` or start a new session.
 4. Type `/` and look for the command in the form `/<plugin>:<skill>`: `/casework:casework`, `/model-testing:model-testing`, `/test-port:migrate`, `/wiki-pages:wiki-pages`, `/author-voice:author-voice`, `/aidd-orchestrator:aidd-orchestrator`.

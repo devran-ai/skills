@@ -11,7 +11,7 @@ Renamed from tosca-to-playwright (trademark-free name). The migration logic is u
 - Includes the earlier comment-only change in `scripts/lib/bdd.mjs` (the lab-specific property example is now `"APP_DateOfBirth"`).
 - Added `NOTICE.txt` (non-affiliation and trademark attribution) and repository and homepage metadata; the owner and author string is "Devran".
 - `skills/migrate/SKILL.md` and `references/data-boundary.md` now say `/casework:casework` and "Pega's Infinity Authoring plugin" where they named the old `pega` skill or "the Pega plugin"; the README no longer points to a `guides/` folder.
-- `scripts/lib/doctor.mjs`: the environment check no longer says that the Claude Code CLI is "needed only by the plugin installer"; it now says the check is informational and the CLI is not required by the migration tooling. No behaviour change.
+- `scripts/lib/doctor.mjs`: the environment check no longer says that the Claude Code CLI is "needed only by the plugin installer"; the Claude Code CLI line is now marked informational, because the migration tooling does not require the CLI. No behaviour change.
 - Documentation: the README states that the cited test-suite results come from development test suites that are not part of this repository; the NOTICE files name Anthropic's legal entity (Anthropic, PBC).
 
 ## 1.0.1 LTS (2026-11-18)

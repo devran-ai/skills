@@ -35,7 +35,7 @@ Requires Claude Code 2.1.215 or later (2.1.292 or later for `aidd-orchestrator`)
 1. Add the marketplace once. In a Claude Code session: `/plugin marketplace add devran-ai/skills`. From your shell: `claude plugin marketplace add devran-ai/skills`.
 2. Install a plugin from your shell: `claude plugin install <plugin>@devran`, for example `claude plugin install model-testing@devran`. In a session, `/plugin install <plugin>@devran` opens the plugin's details so that you can choose a scope.
 3. Load the plugin: run `/reload-plugins` in an open session, or start a new session.
-4. Check the result: `claude plugin list` shows the plugin with `Status: enabled`. Typing `/` in a session lists its skills as `/<plugin>:<skill>`.
+4. Check the result: `claude plugin list` shows the plugin with a Status line that shows it enabled. Typing `/` in a session lists its skills as `/<plugin>:<skill>`.
 
 Plugin names: `casework`, `model-testing`, `test-port`, `wiki-pages`, `author-voice`, `aidd-orchestrator`. The start command of each is in [Usage](../README.md#usage).
 

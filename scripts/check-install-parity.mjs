@@ -37,6 +37,7 @@ function main() {
   }
   const dist = resolve(args.dist);
   const repo = resolve(args.repo);
+  if (args.tmp && !existsSync(resolve(args.tmp))) throw new UsageError(`--tmp directory not found: ${args.tmp}`);
   const base = mkdtempSync(join(args.tmp ? resolve(args.tmp) : tmpdir(), 'devran-parity-'));
   const config = join(base, 'config');
   mkdirSync(config);
