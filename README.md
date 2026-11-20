@@ -1,7 +1,174 @@
 # Devran skills
 
-Agent skills and Claude Code plugins, distributed as a Claude Code marketplace named `devran`.
+[![CI](https://github.com/devran-ai/skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devran-ai/skills/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE.txt)
 
-Status: in preparation. Nothing in this repository is released yet.
+Claude Code plugins and agent skills for test engineering, case-based application work, wiki writing, author-voice drafting and AI-driven-development orchestration. This repository is also a Claude Code plugin marketplace named `devran`.
 
-Licensed under the Apache License 2.0 (see `LICENSE.txt`).
+> **Status: in preparation.** The repository is private and nothing is released yet. The marketplace catalog becomes installable with the first promoted release. Until then, the installation steps below describe the intended release channels, not a working install.
+
+**Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
+
+## Contents
+
+- [Packages](#packages)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Versioning and long-term support](#versioning-and-long-term-support)
+- [Security and privacy](#security-and-privacy)
+- [Quality gates](#quality-gates)
+- [Repository layout](#repository-layout)
+- [Contributing](#contributing)
+- [License](#license)
+- [Trademarks and non-affiliation](#trademarks-and-non-affiliation)
+
+## Packages
+
+| Plugin | Version | What it does | Works with |
+|---|---|---|---|
+| [`casework`](plugins/casework/README.md) | 1.0.5 (skill 4.1.3) | Designs, builds and tests case-based applications: case design, stories, rule fixes, PegaUnit, logs and results. | Pega Platform™ and Pega Infinity™, through Pega's Infinity Authoring plugin |
+| [`model-testing`](plugins/model-testing/README.md) | 1.0.4 (skill 2.1.3) | Explains failed runs, errors and logs; reviews Modules; writes TestCases, TCPs and ExecutionLists. | Tricentis Tosca Commander (MCP server, TCShell or TCAPI) |
+| [`test-port`](plugins/test-port/README.md) | 1.0.2 | Migrates Tosca tests to a layered Playwright Test framework in TypeScript and proves every migrated test. | Tricentis Tosca and Playwright Test; optional Pega layer |
+| [`wiki-pages`](plugins/wiki-pages/README.md) | 1.0.0 (skill 1.2.2) | Writes, updates and reviews wiki pages such as runbooks, how-to guides and knowledge articles, and prepares them for publication. | Confluence and other wikis |
+| [`author-voice`](plugins/author-voice/README.md) | 2.0.2 (skill 2.0.2) | Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer agent. Never publishes. | LinkedIn, blogs and other channels (drafts only) |
+| [`aidd-orchestrator`](plugins/aidd-orchestrator/README.md) | 1.0.1 (skill 1.3.2) | Turns a Claude Code session into an orchestrator: scores and routes work to subagents and gates changes on re-run tests plus an independent review. | Claude Code |
+
+### Distribution channels
+
+Each release is planned in up to three forms. A channel counts as supported for a package only after a real scenario has run on it; that verification is still open for every package.
+
+| Package | Marketplace (`<plugin>@devran`) | Plugin ZIP | Skill ZIP for upload (claude.ai, Claude Desktop, Claude API) |
+|---|---|---|---|
+| `casework` | Planned; needs `infinity-authoring` from Pega's marketplace | Planned | Planned |
+| `model-testing` | Planned | Planned | Planned |
+| `test-port` | Planned | Planned | Not offered |
+| `wiki-pages` | Planned | Planned | Planned |
+| `author-voice` | Planned | Planned | Planned |
+| `aidd-orchestrator` | Planned | Planned | Not offered: Claude Code only |
+
+## Requirements
+
+| Requirement | Applies to | Notes |
+|---|---|---|
+| Claude Code | All plugins | Validation and installation are tested in CI with Claude Code 2.1.215 and 2.1.326 on Linux, macOS and Windows. [OPEN-01: minimum supported Claude Code version per package.] |
+| Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. |
+| Pega's Infinity Authoring plugin (`infinity-authoring`) | `casework` | Installed from Pega's own marketplace; not redistributed here. Live authoring and test runs need it; design advice and analysis of pasted material do not. |
+| Tricentis Tosca Commander on Windows | `model-testing`, `test-port` | Needed for live work; analysis of pasted logs, errors and exports works anywhere. The MCP path needs Tosca client Patch 1 or later. |
+| Node.js 22 or later | `test-port` | The migration tooling runs on Node.js. |
+| Web search and code execution | `author-voice` | Used for the platform check and the lint script; without them the answer names the step that did not run. |
+| Long paths on Windows | All plugins on Windows | The longest measured install path is 142 characters, well within the 260-character limit; `git config --global core.longpaths true` is still recommended. |
+
+## Installation
+
+> Available after the first promoted release. The commands below are the intended channels; they are not verified against this repository yet.
+
+**From the marketplace (Claude Code).** Add the catalog once, then install the plugins you need:
+
+```text
+/plugin marketplace add devran-ai/skills
+```
+
+```bash
+claude plugin install casework@devran
+```
+
+Replace `casework` with any plugin name from [Packages](#packages). Claude Code does not update plugins from third-party marketplaces automatically.
+
+**From a release ZIP.** Each GitHub release will carry the plugin ZIP, the skill ZIP where offered, and a `SHA256SUMS.txt` file. Verify the checksum before you install or upload a ZIP.
+
+Team rollout through a shared `.claude/settings.json`, offline installation and migration from earlier private distributions will be documented separately. [OPEN-02: installation, migration and troubleshooting guides.]
+
+## Usage
+
+After installation, Claude loads a skill automatically when a request matches its description. You can also start it directly:
+
+| Plugin | Start directly |
+|---|---|
+| `casework` | `/casework:casework` |
+| `model-testing` | `/model-testing:model-testing` |
+| `test-port` | `/test-port:migrate` |
+| `wiki-pages` | `/wiki-pages:wiki-pages` |
+| `author-voice` | `/author-voice:author-voice` |
+| `aidd-orchestrator` | `/aidd-orchestrator:aidd-orchestrator` |
+
+[OPEN-03: confirm how Claude Code shows the command when a plugin and its skill share a name.] Each plugin's README describes its scope, prerequisites and examples.
+
+## Versioning and long-term support
+
+- **Semantic versions per plugin.** Each plugin and each skill has its own version. A change to a skill always produces a new version of the plugin that ships it.
+- **Immutable releases.** A fix always gets a new version; published release assets are never replaced, and release tags (`<plugin>--v<version>`) are never moved or deleted.
+- **Pinned catalog.** Catalog entries point to a release tag and, once promoted, to the exact commit the release was built from.
+- **Long-term support (LTS).** The current release lines have a 12-month maintenance window from their start date. LTS is a best-effort maintenance window for security and bug fixes, not a contractual support commitment.
+
+| Release line | LTS start |
+|---|---|
+| `casework` skill 4.1.x, `model-testing` skill 2.1.x, `wiki-pages` skill 1.2.x, `test-port` 1.0.x | 2026-11-17 |
+| `author-voice` 2.0.x | 2026-11-18 |
+| `aidd-orchestrator` skill 1.3.x | 2026-11-19 |
+
+The plugins were renamed on 2026-11-20 to names without third-party trademarks; version numbers continue. Each `CHANGELOG.md` records the former name.
+
+## Security and privacy
+
+- **No hooks and no bundled MCP servers.** No plugin installs hooks, guards or an MCP server of its own.
+- **Scripts that can run on your machine:**
+  - `casework`: `check_effective_config.mjs`, `port_owner.mjs` and `set_base_url.mjs` check and set the Pega plugin's configuration and find which local process owns a port.
+  - `author-voice`: `scripts/lint.py` checks a draft locally.
+  - `test-port`: `scripts/t2p.mjs` and its modules analyse a Tosca workspace and generate and verify a Playwright project. It reads Tosca only through Commander's own MCP server on `localhost`, read-only. Its environment check queries the configured npm registry for `@playwright/test`. It runs the target project's own Playwright, TypeScript and ESLint, and does not install packages itself.
+- **Data boundary.** Plugins work on the files, workspaces and systems you point them at. Do not place credentials or client data in prompts or repositories.
+- **Reporting a vulnerability.** [OPEN-04: private vulnerability reporting channel (`SECURITY.md`).] Do not report security issues in public issues.
+
+## Quality gates
+
+Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) on Linux, macOS and Windows:
+
+- `claude plugin validate --strict` for all six plugins;
+- unit tests for the packaging, check and parity tooling;
+- a deterministic package build with `SHA256SUMS.txt`, and package checks: frontmatter limits for uploadable skills, `LICENSE.txt` and `NOTICE.txt` in every ZIP, line endings and the Windows path budget;
+- install parity: each plugin is installed into an empty Claude Code configuration directory and compared file by file with its release ZIP;
+- Windows checks with `core.autocrlf=true`, a measured install-path budget, and validation on the oldest Claude Code client in use (2.1.215);
+- a secret scan of the full history with a pinned, checksum-verified gitleaks.
+
+Workflow actions are pinned to commit SHAs, permissions are read-only, and no CI step calls a model or uses a secret. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md) and [docs/baseline.md](docs/baseline.md).
+
+## Repository layout
+
+```text
+.claude-plugin/marketplace.json   marketplace catalog (devran)
+plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, agents/, scripts/, templates/,
+                                  README.md, CHANGELOG.md, LICENSE.txt, NOTICE.txt
+scripts/                          build, package checks, install parity, path measurement (Node.js 22.2+, no dependencies)
+tests/scripts/                    unit tests for the tooling (node:test)
+docs/                             baseline, packaging and CI documentation
+.github/                          CI workflow, pinned CLI lockfiles, Dependabot
+```
+
+Release ZIPs are build outputs and are never committed.
+
+## Contributing
+
+Contributions will be accepted once the repository is public. Contribution guidelines will require a Developer Certificate of Origin sign-off (`Signed-off-by`) on every commit. [OPEN-05: `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`.] To check a change locally:
+
+```bash
+node scripts/build-dist.mjs --out dist
+```
+
+```bash
+node scripts/check-packages.mjs --dist dist
+```
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE.txt). See [NOTICE.txt](NOTICE.txt) and the `NOTICE.txt` in each plugin. `model-testing` includes material adapted from Tricentis mcp-skills under the Apache License, Version 2.0; its third-party notice is kept with the skill. The software is provided "as is", without warranty of any kind.
+
+## Trademarks and non-affiliation
+
+This is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian.
+
+- Claude and Claude Code are trademarks of Anthropic.
+- Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
+- Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
+- Playwright and Microsoft are trademarks of Microsoft Corporation.
+- Confluence and Atlassian are trademarks or registered trademarks of Atlassian.
+- All other trademarks are the property of their respective owners.
