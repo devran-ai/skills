@@ -27,7 +27,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 
 | Plugin | Version | What it does | Works with |
 |---|---|---|---|
-| [`casework`](plugins/casework/README.md) | 1.0.5 (skill 4.1.3) | Designs, builds and tests case-based applications: case design, stories, rule fixes, PegaUnit, logs and results. | Pega Platform™ and Pega Infinity™, through Pega's Infinity Authoring plugin |
+| [`casework`](plugins/casework/README.md) | 1.0.5 (skill 4.1.3) | Designs, builds and tests case-based applications: case design, stories, rule fixes, PegaUnit, logs and results. | Pega Platform and Pega Infinity, through Pega's Infinity Authoring plugin |
 | [`model-testing`](plugins/model-testing/README.md) | 1.0.4 (skill 2.1.3) | Explains failed runs, errors and logs; reviews Modules; writes TestCases, TCPs and ExecutionLists. | Tricentis Tosca Commander (MCP server, TCShell or TCAPI) |
 | [`test-port`](plugins/test-port/README.md) | 1.0.2 | Migrates Tosca tests to a layered Playwright Test framework in TypeScript and proves every migrated test. | Tricentis Tosca and Playwright Test; optional Pega layer |
 | [`wiki-pages`](plugins/wiki-pages/README.md) | 1.0.0 (skill 1.2.2) | Writes, updates and reviews wiki pages such as runbooks, how-to guides and knowledge articles, and prepares them for publication. | Confluence and other wikis |
@@ -51,17 +51,19 @@ Each release is planned in up to three forms. A channel counts as supported for 
 
 | Requirement | Applies to | Notes |
 |---|---|---|
-| Claude Code | All plugins | Validation and installation are tested in CI with Claude Code 2.1.215 and 2.1.326 on Linux, macOS and Windows. [OPEN-01: minimum supported Claude Code version per package.] |
+| Claude Code | All plugins | CI runs validation and install parity with Claude Code 2.1.326 on Linux, macOS and Windows, and with 2.1.215 on Linux only. [OPEN-01: minimum supported Claude Code version per package.] |
 | Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. |
 | Pega's Infinity Authoring plugin (`infinity-authoring`) | `casework` | Installed from Pega's own marketplace; not redistributed here. Live authoring and test runs need it; design advice and analysis of pasted material do not. |
 | Tricentis Tosca Commander on Windows | `model-testing`, `test-port` | Needed for live work; analysis of pasted logs, errors and exports works anywhere. The MCP path needs Tosca client Patch 1 or later. |
-| Node.js 22 or later | `test-port` | The migration tooling runs on Node.js. |
+| Node.js 22 or later | `test-port` | The migration tooling runs on Node.js. Verification uses the target project's own dependencies (run `npm ci` there first). |
+| Node.js | `casework` | The configuration scripts are Node.js scripts. |
+| Python 3 | `author-voice` | The lint script runs on Python 3. |
 | Web search and code execution | `author-voice` | Used for the platform check and the lint script; without them the answer names the step that did not run. |
-| Long paths on Windows | All plugins on Windows | The longest measured install path is 142 characters, well within the 260-character limit; `git config --global core.longpaths true` is still recommended. |
+| Long paths on Windows | All plugins on Windows | CI measures the install paths on a Windows runner and fails when the longest path plus a 40-character margin reaches 260 characters; user names longer than 20 characters are not covered (see [docs/ci.md](docs/ci.md)). Run `git config --global core.longpaths true`. |
 
 ## Installation
 
-> Available after the first promoted release. The commands below are the intended channels; they are not verified against this repository yet.
+> Available after the first promoted release of https://github.com/devran-ai/skills. The commands below are the intended channels; they are not verified against this repository yet.
 
 **From the marketplace (Claude Code).** Add the catalog once, then install the plugins you need:
 
@@ -98,14 +100,19 @@ After installation, Claude loads a skill automatically when a request matches it
 
 - **Semantic versions per plugin.** Each plugin and each skill has its own version. A change to a skill always produces a new version of the plugin that ships it.
 - **Immutable releases.** A fix always gets a new version; published release assets are never replaced, and release tags (`<plugin>--v<version>`) are never moved or deleted.
-- **Pinned catalog.** Catalog entries point to a release tag and, once promoted, to the exact commit the release was built from.
-- **Long-term support (LTS).** The current release lines have a 12-month maintenance window from their start date. LTS is a best-effort maintenance window for security and bug fixes, not a contractual support commitment.
+- **Pinned catalog.** Catalog entries point to a release tag. Pinning each entry to the exact commit the release was built from is planned for the first promotion.
+- **Long-term support (LTS).** Each release line below has a 12-month maintenance window from its start date. LTS is a best-effort maintenance window for security and bug fixes, not a contractual support commitment. The start dates are those of the original release lines and continue unchanged in this repository. The environments each plugin is maintained for are listed in its README.
 
-| Release line | LTS start |
-|---|---|
-| `casework` skill 4.1.x, `model-testing` skill 2.1.x, `wiki-pages` skill 1.2.x, `test-port` 1.0.x | 2026-11-17 |
-| `author-voice` 2.0.x | 2026-11-18 |
-| `aidd-orchestrator` skill 1.3.x | 2026-11-19 |
+| Plugin | Plugin version | LTS release line | LTS start |
+|---|---|---|---|
+| `casework` | 1.0.5 | skill 4.1.x | 2026-11-17 |
+| `model-testing` | 1.0.4 | skill 2.1.x | 2026-11-17 |
+| `wiki-pages` | 1.0.0 | skill 1.2.x | 2026-11-17 |
+| `test-port` | 1.0.2 | plugin 1.0.x | 2026-11-17 |
+| `author-voice` | 2.0.2 | skill 2.0.x | 2026-11-18 |
+| `aidd-orchestrator` | 1.0.1 | skill 1.3.x | 2026-11-19 |
+
+The LTS line is the skill version line where a plugin ships a skill with its own version, and the plugin version line otherwise.
 
 The plugins were renamed on 2026-11-20 to names without third-party trademarks; version numbers continue. Each `CHANGELOG.md` records the former name.
 
@@ -116,6 +123,8 @@ The plugins were renamed on 2026-11-20 to names without third-party trademarks; 
   - `casework`: `check_effective_config.mjs`, `port_owner.mjs` and `set_base_url.mjs` check and set the Pega plugin's configuration and find which local process owns a port.
   - `author-voice`: `scripts/lint.py` checks a draft locally.
   - `test-port`: `scripts/t2p.mjs` and its modules analyse a Tosca workspace and generate and verify a Playwright project. It reads Tosca only through Commander's own MCP server on `localhost`, read-only. Its environment check queries the configured npm registry for `@playwright/test`. It runs the target project's own Playwright, TypeScript and ESLint, and does not install packages itself.
+- **Generated projects.** `test-port` writes a Playwright project that includes its own helper scripts (`scripts/check-ci.mjs`, `scripts/scan-secrets.mjs`) and, on request, a CI workflow. Its environment check also probes local ports for the Tosca MCP server.
+- **Changes to your systems.** The plugins can make Claude change the systems you connect, such as a Pega application, a Tosca workspace, a wiki or your repository, through your own tools, connectors and permission prompts. `aidd-orchestrator` creates task files and agent definitions in your project only after you approve them. Each plugin's README describes its boundaries.
 - **Data boundary.** Plugins work on the files, workspaces and systems you point them at. Do not place credentials or client data in prompts or repositories.
 - **Reporting a vulnerability.** [OPEN-04: private vulnerability reporting channel (`SECURITY.md`).] Do not report security issues in public issues.
 
@@ -127,7 +136,9 @@ Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) 
 - unit tests for the packaging, check and parity tooling;
 - a deterministic package build with `SHA256SUMS.txt`, and package checks: frontmatter limits for uploadable skills, `LICENSE.txt` and `NOTICE.txt` in every ZIP, line endings and the Windows path budget;
 - install parity: each plugin is installed into an empty Claude Code configuration directory and compared file by file with its release ZIP;
-- Windows checks with `core.autocrlf=true`, a measured install-path budget, and validation on the oldest Claude Code client in use (2.1.215);
+- a Windows checkout with `core.autocrlf=true`, to prove line endings stay LF;
+- a Windows install-path measurement against the 260-character limit;
+- validation and install parity on the oldest Claude Code client in use (2.1.215, Linux);
 - a secret scan of the full history with a pinned, checksum-verified gitleaks.
 
 Workflow actions are pinned to commit SHAs, permissions are read-only, and no CI step calls a model or uses a secret. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md) and [docs/baseline.md](docs/baseline.md).
