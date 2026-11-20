@@ -1,6 +1,6 @@
 # CI
 
-One workflow, `.github/workflows/ci.yml`, runs on `pull_request`, on `push` to `main` and on `workflow_dispatch`. There is no schedule. A newer run on the same ref cancels the older one (`concurrency`). Every job has a `timeout-minutes`. The workflow has `permissions: contents: read` and nothing in it can write to the repository.
+One workflow, `.github/workflows/ci.yml`, runs on `pull_request`, on `push` to `main` and on `workflow_dispatch`. There is no schedule. On pull requests a newer run cancels the older one; on `main` a running job is never cancelled, though GitHub may replace a queued main run by a newer one (`concurrency`). Every job has a `timeout-minutes`. The workflow has `permissions: contents: read` and nothing in it can write to the repository.
 
 Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Claude Code CLI is used only for `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list` and `--version`. Locally these commands ran with an empty config dir and no login. If a CLI version starts to ask for a login, the job fails with that message; do not add credentials, record it here and pin an older CLI instead.
 
@@ -118,7 +118,7 @@ Reading the table:
 
 After the first Windows run, compare the measured prefix with `WINDOWS_PATH_PREFIX_TEMPLATE` in `scripts/lib/checks.mjs` (currently an estimate of 20 user-name characters) and update the constant and the "UNCHECKED until T-06" wording in `docs/packaging.md` accordingly. That edit was outside the scope of the change that added this job.
 
-The script installs into the default config dir only inside GitHub Actions (`GITHUB_ACTIONS=true`, a throwaway runner). Anywhere else it refuses unless `CLAUDE_CONFIG_DIR` points to an empty temp dir, and it also refuses a non-empty `<config>/plugins`. Locally, always use a temp `CLAUDE_CONFIG_DIR`.
+The script installs into the default config dir only inside GitHub Actions (`GITHUB_ACTIONS=true`, a throwaway runner). Anywhere else it refuses when `CLAUDE_CONFIG_DIR` is unset. It also refuses a non-empty `<config>/plugins`, but it cannot tell whether a set `CLAUDE_CONFIG_DIR` is your real config dir: locally, always point it to a dedicated, newly created temp dir.
 
 ## Reproducing a job locally
 
