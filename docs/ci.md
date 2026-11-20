@@ -19,7 +19,7 @@ Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Clau
 
 - **Pull requests:** light mode on all three operating systems: no browser, no npm install, no network. About 10 to 20 seconds per leg.
 - **Push to `main` and `workflow_dispatch`:** the Linux leg also runs full mode: `npm ci --ignore-scripts` in `tests/test-port` from its lockfile (`@playwright/test` 1.65.0, `typescript` 6.0.3, `playwright-bdd` 9.2.1), `playwright install --with-deps chromium`, then the end-to-end suites of `test-port` with real Playwright against local fixture apps (a mock Tosca MCP server and a fake Pega; nothing leaves the runner, apart from the npm and Playwright downloads). macOS and Windows stay light.
-- **Manual runs:** `workflow_dispatch` can start on any branch, and every manual run is full mode on Linux: about 32 to 42 billed minutes for the Linux leg alone. Start one only when the Playwright suites must be proven before a merge.
+- **Manual runs:** `workflow_dispatch` can start on any branch, and every manual run is full mode on Linux: about 17 billed minutes for the Linux leg alone (measured). Start one only when the Playwright suites must be proven before a merge.
 - **Switch:** `PLUGIN_TESTS_FULL_ON_PR` at the top of `ci.yml` (`'0'` now). Set it to `'1'` to run full mode on pull requests too, and change the job limit of `checks` as its comment says (pull requests keep a 20-minute job limit otherwise).
 - **Local only, never in CI:** `node tests/run-plugin-tests.mjs --full --floor` also installs Playwright 1.44.1 and TypeScript 5.4.5 from the npm registry into a temp project (the support-floor compile proof). That install has no lockfile, so it is not part of CI; it uses `--ignore-scripts`. `--deep` adds the long every-check mutation passes of `style2` (about 40 more minutes on a laptop).
 
@@ -44,13 +44,13 @@ Measured on the 4th pull-request run (before the catalog validation steps were a
 | macOS (10x) | `checks`, `install-parity` = 2 | 2 x 1 x 10 = 20 |
 | **Total** | | **about 32** |
 
-**Plugin tests, billed minutes.** Measured on a fast laptop (macOS, 2 lanes, coverage on): light 7 seconds; full 15 minutes (the long `e2e` suite alone in one lane takes 11 to 15). A 2-vCPU Linux runner is expected to need 2 to 2.5 times that, 30 to 40 minutes, plus 1 to 2 minutes of installs: an estimate until the first push run is measured. Light mode adds 10 to 20 seconds to each `checks` leg; a leg that crosses a whole-minute boundary adds one billed minute (x10 on macOS).
+**Plugin tests, billed minutes.** Measured on a fast laptop (macOS, 2 lanes, coverage on): light 7 seconds; full 15 minutes (the long `e2e` suite alone in one lane takes 11 to 15). Measured on the first push to `main` with full mode (2026-11-20): the plugin tests took 936 seconds and the Linux `checks` job 16 minutes in all (17 billed minutes, against 1 in light mode). Light mode adds 10 to 20 seconds to each `checks` leg; a leg that crosses a whole-minute boundary adds one billed minute (x10 on macOS).
 
 | Run | Plugin tests | Billed minutes added | Whole run |
 |---|---|---|---|
 | Pull request | light on 3 OS | 0 to 13 (3 legs; 0 if no leg crosses a minute) | 32 to 45 |
-| Push to `main`, `workflow_dispatch` | light on 3 OS; full on Linux | 32 to 42 (Linux, 1x) plus 0 to 13 | about 65 to 90 |
-| Pull request with `PLUGIN_TESTS_FULL_ON_PR: '1'` | same as push | same as push | about 65 to 90 |
+| Push to `main`, `workflow_dispatch` | light on 3 OS; full on Linux | about 16 (Linux, 1x; measured) plus 0 to 13 | about 48 to 61 |
+| Pull request with `PLUGIN_TESTS_FULL_ON_PR: '1'` | same as push | same as push | about 48 to 61 |
 
 The GitHub timing API (`/actions/runs/{id}/timing`) returned 0 billable milliseconds for this run, so it cannot confirm the figure. The organisation billing page is the authoritative source; check it after a few runs. The two macOS jobs are 20 of the 32 minutes. Levers, in order of effect:
 
