@@ -2,11 +2,13 @@
 // Pure helpers: the CLI is scripts/measure-install-paths.mjs.
 import { readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { WINDOWS_ASSUMED_USER_LENGTH, WINDOWS_PATH_LIMIT, WINDOWS_PATH_SAFETY_MARGIN } from './checks.mjs';
 
-export const PATH_LIMIT = 260;
-export const PATH_MARGIN = 40;
+// One definition of the budget, shared with the check-packages path-budget rule.
+export const PATH_LIMIT = WINDOWS_PATH_LIMIT;
+export const PATH_MARGIN = WINDOWS_PATH_SAFETY_MARGIN;
 /** The check-packages estimate assumes a 20-character Windows user name (WINDOWS_PATH_PREFIX_TEMPLATE). */
-export const ASSUMED_USER_LENGTH = 20;
+export const ASSUMED_USER_LENGTH = WINDOWS_ASSUMED_USER_LENGTH;
 
 /**
  * Group of an entry below the plugins dir: "cache/<marketplace>/<plugin>" for installed plugins,
@@ -56,6 +58,15 @@ export function estimateMarketplaceClone(root, marketplace, files) {
     if (len > longest.len) longest = { len, rel: f };
   }
   return { group: `estimate: marketplaces/${marketplace} (GitHub clone, not installed here)`, entries: files.length, prefix: prefix.length, longest };
+}
+
+/** Group name of an installed plugin: "cache/<marketplace>/<plugin>". */
+export const installedGroup = (marketplace, plugin) => `cache/${marketplace}/${plugin}`;
+
+/** Names of the plugins that were meant to be installed but have no installed group in the measured tree. */
+export function missingInstalledGroups(groups, marketplace, plugins) {
+  const have = new Set(groups.map((g) => g.group));
+  return plugins.filter((p) => !have.has(installedGroup(marketplace, p)));
 }
 
 /**

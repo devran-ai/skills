@@ -1,21 +1,29 @@
 // Package rules. Every rule returns { id, title, status: 'PASS' | 'FAIL' | 'UNCHECKED', details: string[] }.
 // Details list offending paths only; privacy findings never include the matched line.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readZip } from './zip.mjs';
-import { CLAUDE_CODE_ONLY_SKILLS, UPLOAD_CAPABLE_SKILLS, discover, parseFrontmatter, walkFiles } from './common.mjs';
+import {
+  CLAUDE_CODE_ONLY_SKILLS, MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, UsageError, discover, parseFrontmatter, pluginZipName, skillZipName, walkFiles,
+} from './common.mjs';
+
+export { UsageError };
 
 export const ALLOWED_SKILL_KEYS = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'];
 
 // Windows install path estimate for the path-budget rule:
 //   C:\Users\<20-char user>\.claude\plugins\cache\devran\<plugin>\<version>\<relpath>
-// ESTIMATE until the Windows CI job measures the real prefix (T-06). Do not treat as measured.
-export const WINDOWS_PATH_PREFIX_TEMPLATE = 'C:\\Users\\' + 'u'.repeat(20) + '\\.claude\\plugins\\cache\\devran\\';
+// The estimate assumes a 20-character user name (longer than a CI runner's). The windows-path-budget CI job
+// measures the real install paths (scripts/measure-install-paths.mjs) and prints them in its job summary.
+export const WINDOWS_ASSUMED_USER_LENGTH = 20;
+export const WINDOWS_PATH_PREFIX_TEMPLATE = 'C:\\Users\\' + 'u'.repeat(WINDOWS_ASSUMED_USER_LENGTH) + '\\.claude\\plugins\\cache\\devran\\';
 export const WINDOWS_PATH_SAFETY_MARGIN = 40;
 export const WINDOWS_PATH_LIMIT = 260;
 
-/** Bad input to the checker itself (the CLI exits 2), as opposed to a failed check. */
-export class UsageError extends Error {}
+export const CATALOG_PATH = '.claude-plugin/marketplace.json';
+export const CATALOG_REPO_URL = 'https://github.com/devran-ai/skills.git';
+export const CHECKSUMS_FILE = 'SHA256SUMS.txt';
 
 const result = (id, title, status, details = []) => ({ id, title, status, details });
 
@@ -120,6 +128,102 @@ function ruleFileInZips(id, fileName, { distDir }) {
 export const ruleLicenseInZips = (ctx) => ruleFileInZips('license-in-zips', 'LICENSE.txt', ctx);
 export const ruleNoticeInZips = (ctx) => ruleFileInZips('notice-in-zips', 'NOTICE.txt', ctx);
 
+/**
+ * ZIP file names a tree must produce: one per plugin and one per upload-capable skill, at the versions
+ * in plugin.json and SKILL.md. `problems` lists a skill that is missing, duplicated or has no version.
+ */
+export function expectedDistFiles(treeRoot) {
+  const { plugins, skills } = discover(treeRoot);
+  const files = plugins.map(pluginZipName);
+  const problems = [];
+  for (const name of UPLOAD_CAPABLE_SKILLS) {
+    const matches = skills.filter((s) => s.skill === name);
+    if (matches.length !== 1) { problems.push(`skill ${name}: found ${matches.length} times in the tree (expected 1)`); continue; }
+    const s = matches[0];
+    if (!s.version) { problems.push(`plugins/${s.plugin}/skills/${name}/SKILL.md: no metadata.version`); continue; }
+    files.push(skillZipName(s));
+  }
+  return { files, problems };
+}
+
+/** dist must hold exactly the expected ZIPs plus SHA256SUMS.txt: a missing or an extra file fails. */
+export function ruleDistComplete({ treeRoot, distDir }) {
+  const title = `dist holds exactly one ZIP per plugin and per upload-capable skill at the tree's versions, plus ${CHECKSUMS_FILE}`;
+  if (!distDir || !existsSync(distDir)) return result('dist-complete', title, 'FAIL', [`dist dir not found: ${distDir ?? '(no dist dir)'}`]);
+  const { files, problems } = expectedDistFiles(treeRoot);
+  const expected = new Set([...files, CHECKSUMS_FILE]);
+  const present = new Set(readdirSync(distDir));
+  const details = [...problems];
+  for (const n of [...expected].sort()) if (!present.has(n)) details.push(`missing ${n}`);
+  for (const n of [...present].sort()) if (!expected.has(n)) details.push(`unexpected ${n}`);
+  return result('dist-complete', title, details.length ? 'FAIL' : 'PASS', details);
+}
+
+const SUMS_LINE = /^([0-9a-f]{64}) {2}([^/\\\r\n]+)$/;
+
+/** Every SHA256SUMS.txt line matches the bytes of its ZIP, and every ZIP in dist is listed. */
+export function ruleDistChecksums({ distDir }) {
+  const title = `${CHECKSUMS_FILE}: every line matches its ZIP's bytes and every ZIP in dist is listed`;
+  if (!distDir || !existsSync(distDir)) return result('dist-checksums', title, 'FAIL', [`dist dir not found: ${distDir ?? '(no dist dir)'}`]);
+  const sumsPath = join(distDir, CHECKSUMS_FILE);
+  if (!existsSync(sumsPath)) return result('dist-checksums', title, 'FAIL', [`${CHECKSUMS_FILE}: missing`]);
+  const details = [];
+  const listed = new Set();
+  const lines = readFileSync(sumsPath, 'utf8').split('\n');
+  if (lines[lines.length - 1] === '') lines.pop(); // the file ends with a newline
+  if (!lines.length) details.push(`${CHECKSUMS_FILE}: empty`);
+  lines.forEach((line, i) => {
+    const m = SUMS_LINE.exec(line);
+    if (!m) { details.push(`${CHECKSUMS_FILE}:${i + 1}: not "<64 hex>  <file name>"`); return; }
+    const [, sum, name] = m;
+    if (listed.has(name)) { details.push(`${CHECKSUMS_FILE}:${i + 1}: ${name} listed twice`); return; }
+    listed.add(name);
+    if (!name.endsWith('.zip')) { details.push(`${CHECKSUMS_FILE}:${i + 1}: ${name} is not a ZIP`); return; }
+    if (!existsSync(join(distDir, name))) { details.push(`${CHECKSUMS_FILE}:${i + 1}: ${name} is not in dist`); return; }
+    if (createHash('sha256').update(readFileSync(join(distDir, name))).digest('hex') !== sum) details.push(`${name}: SHA-256 differs from ${CHECKSUMS_FILE}`);
+  });
+  for (const zip of listZips(distDir)) if (!listed.has(zip)) details.push(`${zip}: not listed in ${CHECKSUMS_FILE}`);
+  return result('dist-checksums', title, details.length ? 'FAIL' : 'PASS', details);
+}
+
+const GIT_SHA = /^[0-9a-f]{40}$/;
+
+/** The marketplace catalog lists exactly the plugins of the tree, each as a git-subdir entry pinned by tag. */
+export function ruleCatalogEntries({ treeRoot }) {
+  const title = `catalog ${CATALOG_PATH}: one entry per plugin, git-subdir at ${CATALOG_REPO_URL}, path plugins/<name>, ref <name>--v<plugin.json version>, no version field, sha absent or 40 hex`;
+  const file = join(treeRoot, ...CATALOG_PATH.split('/'));
+  if (!existsSync(file)) return result('catalog-entries', title, 'FAIL', [`${CATALOG_PATH}: missing`]);
+  let catalog;
+  try { catalog = JSON.parse(readFileSync(file, 'utf8')); } catch (e) {
+    return result('catalog-entries', title, 'FAIL', [`${CATALOG_PATH}: not valid JSON (${e.message})`]);
+  }
+  const details = [];
+  if (catalog?.name !== MARKETPLACE_NAME) details.push(`${CATALOG_PATH}: name is ${JSON.stringify(catalog?.name)}, expected "${MARKETPLACE_NAME}"`);
+  if (!Array.isArray(catalog?.plugins)) {
+    details.push(`${CATALOG_PATH}: "plugins" is not an array`);
+    return result('catalog-entries', title, 'FAIL', details);
+  }
+  const { plugins } = discover(treeRoot);
+  const names = catalog.plugins.map((e) => e?.name);
+  for (const n of new Set(names.filter((n, i) => names.indexOf(n) !== i))) details.push(`catalog entry ${n}: listed more than once`);
+  for (const p of plugins) if (!names.includes(p.name)) details.push(`plugins/${p.name}: no catalog entry`);
+  for (const e of catalog.plugins) {
+    const p = plugins.find((x) => x.name === e?.name);
+    if (!p) { details.push(`catalog entry ${JSON.stringify(e?.name)}: no plugins/ folder of that name`); continue; }
+    const at = `catalog entry ${p.name}`;
+    const s = e.source;
+    if (!s || typeof s !== 'object' || s.source !== 'git-subdir') details.push(`${at}: source is not a git-subdir object`);
+    else {
+      if (s.url !== CATALOG_REPO_URL) details.push(`${at}: source.url is ${JSON.stringify(s.url)}, expected ${CATALOG_REPO_URL}`);
+      if (s.path !== `plugins/${p.name}`) details.push(`${at}: source.path is ${JSON.stringify(s.path)}, expected plugins/${p.name}`);
+      if (s.ref !== `${p.name}--v${p.version}`) details.push(`${at}: source.ref is ${JSON.stringify(s.ref)}, expected ${p.name}--v${p.version} (plugin.json version)`);
+      if (s.sha !== undefined && !(typeof s.sha === 'string' && GIT_SHA.test(s.sha))) details.push(`${at}: source.sha is not 40 hex characters`);
+    }
+    if ('version' in e) details.push(`${at}: has a version field (the version comes from plugin.json)`);
+  }
+  return result('catalog-entries', title, details.length ? 'FAIL' : 'PASS', details);
+}
+
 export const BINARY_SNIFF_BYTES = 8192;
 
 /** A file is binary when a NUL byte occurs in its first 8 KiB. */
@@ -153,7 +257,7 @@ export function windowsPathLength(plugin, version, rel) {
 }
 
 export function rulePathBudget({ treeRoot }) {
-  const title = `Windows path budget: estimated install path + ${WINDOWS_PATH_SAFETY_MARGIN} < ${WINDOWS_PATH_LIMIT} (ESTIMATE until the Windows CI job measures it, T-06)`;
+  const title = `Windows path budget: estimated install path (${WINDOWS_ASSUMED_USER_LENGTH}-character user name) + ${WINDOWS_PATH_SAFETY_MARGIN} < ${WINDOWS_PATH_LIMIT}`;
   const details = [];
   let longest = { len: 0, path: '' };
   const { plugins } = discover(treeRoot);
@@ -290,7 +394,8 @@ export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
 
 /** Every rule id, in report order. runAllRules returns exactly these ids (covered by a unit test). */
 export const RULE_IDS = [
-  'skill-frontmatter', 'no-aidd-skill-zip', 'zip-root', 'license-in-zips', 'notice-in-zips', 'no-cr', 'path-budget', 'privacy-terms',
+  'skill-frontmatter', 'no-aidd-skill-zip', 'zip-root', 'license-in-zips', 'notice-in-zips',
+  'dist-complete', 'dist-checksums', 'catalog-entries', 'no-cr', 'path-budget', 'privacy-terms',
 ];
 
 /** Status given to a FAIL that the caller declared in advance with --expect-fail. It does not fail the run. */
@@ -327,6 +432,9 @@ export function runAllRules(ctx) {
       missing('zip-root', 'every ZIP entry sits under one root folder named after the package'),
       missing('license-in-zips', 'LICENSE.txt inside every ZIP at the root folder'),
       missing('notice-in-zips', 'NOTICE.txt inside every ZIP at the root folder'),
+      ruleDistComplete(ctx),
+      ruleDistChecksums(ctx),
+      ruleCatalogEntries(ctx),
       ruleNoCarriageReturns(ctx),
       rulePathBudget(ctx),
       rulePrivacyTerms(ctx),
@@ -338,6 +446,9 @@ export function runAllRules(ctx) {
     ruleZipRoot(ctx),
     ruleLicenseInZips(ctx),
     ruleNoticeInZips(ctx),
+    ruleDistComplete(ctx),
+    ruleDistChecksums(ctx),
+    ruleCatalogEntries(ctx),
     ruleNoCarriageReturns(ctx),
     rulePathBudget(ctx),
     rulePrivacyTerms(ctx),

@@ -10,6 +10,9 @@ export const CLAUDE_CODE_ONLY_SKILLS = ['aidd-orchestrator'];
 export const MARKETPLACE_NAME = 'devran';
 export const DEFAULT_CHILD_TIMEOUT_MS = 120_000;
 
+/** Bad input to a script itself (a CLI exits 2), as opposed to a failed check or build (exit 1). */
+export class UsageError extends Error {}
+
 /** Runs a command without a shell; every child gets a timeout. */
 export function run(cmd, args, { cwd, env, input, timeout = DEFAULT_CHILD_TIMEOUT_MS } = {}) {
   const r = spawnSync(cmd, args, {
@@ -22,7 +25,7 @@ export function run(cmd, args, { cwd, env, input, timeout = DEFAULT_CHILD_TIMEOU
   const stderr = r.stderr ? r.stderr.toString('utf8') : '';
   return {
     status: r.status, signal: r.signal, stdout, stderr,
-    stdoutBuf: r.stdout, error: r.error,
+    error: r.error,
     timedOut: Boolean(r.error && r.error.code === 'ETIMEDOUT'),
   };
 }
@@ -35,6 +38,26 @@ export function extractTar(tarFile, destDir) {
   mkdirSync(destDir, { recursive: true });
   const x = run('tar', ['-xf', '-'], { cwd: destDir, input: readFileSync(tarFile) });
   if (x.status !== 0) throw new Error(`tar extract failed: ${(x.stderr || String(x.error ?? '')).trim()}`);
+}
+
+// Settings that make git commit and tag independent of the caller's git config (signing, identity).
+const GIT_ISOLATION = ['-c', 'commit.gpgsign=false', '-c', 'tag.gpgSign=false'];
+const gitIdentity = (who) => ['-c', `user.name=${who}`, '-c', `user.email=${who}@example.invalid`];
+
+/**
+ * Annotated tag `<plugin>--v<version>` at sha, inside a throwaway clone. Signing is off and the identity is
+ * explicit, so a global `tag.gpgSign` or a missing user.name cannot change the outcome.
+ */
+export function tagPlugin(clone, plugin, sha, who) {
+  return git(clone, [...GIT_ISOLATION, ...gitIdentity(who), 'tag', '-a', '-m', `${plugin.name} ${plugin.version}`, `${plugin.name}--v${plugin.version}`, sha]);
+}
+
+/** Commits everything under a repo with signing off and an explicit identity (test fixtures). Returns the commit sha. */
+export function commitAll(repo, message, who = 'fixture') {
+  const opts = { timeout: 30_000 };
+  git(repo, [...GIT_ISOLATION, ...gitIdentity(who), 'add', '.'], opts);
+  git(repo, [...GIT_ISOLATION, ...gitIdentity(who), 'commit', '-q', '-m', message], opts);
+  return git(repo, ['rev-parse', 'HEAD'], opts).stdout.trim();
 }
 
 export function git(repo, args, opts = {}) {
@@ -93,7 +116,7 @@ export function parseFrontmatter(text) {
 
 /**
  * Discovers plugins and skills in a tree that holds a plugins/ directory.
- * Returns { plugins: [{ dir, name, version, path }], skills: [{ skill, plugin, version, path }] }.
+ * Returns { plugins: [{ dir, name, version, path, manifest }], skills: [{ skill, plugin, version, path }] }.
  */
 export function discover(treeRoot) {
   const pluginsDir = join(treeRoot, 'plugins');
@@ -112,8 +135,8 @@ export function discover(treeRoot) {
     for (const skill of listDirs(join(path, 'skills'))) {
       const skillPath = join(path, 'skills', skill);
       const skillMd = join(skillPath, 'SKILL.md');
-      const fm = existsSync(skillMd) ? parseFrontmatter(readFileSync(skillMd, 'utf8')) : { keys: [], version: null, error: 'no SKILL.md' };
-      skills.push({ skill, plugin: dir, version: fm.version, keys: fm.keys, frontmatterError: fm.error, path: skillPath });
+      const version = existsSync(skillMd) ? parseFrontmatter(readFileSync(skillMd, 'utf8')).version : null;
+      skills.push({ skill, plugin: dir, version, path: skillPath });
     }
   }
   return { plugins, skills };
@@ -129,10 +152,10 @@ export function parseArgs(argv, spec) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const def = a.startsWith('--') ? spec[a.slice(2)] : undefined;
-    if (!def) throw new Error(`unknown argument ${a}`);
+    if (!def) throw new UsageError(`unknown argument ${a}`);
     const key = a.slice(2);
     if (def.flag) { out[key] = true; continue; }
-    if (i + 1 >= argv.length) throw new Error(`${a} needs a value`);
+    if (i + 1 >= argv.length) throw new UsageError(`${a} needs a value`);
     const val = argv[++i];
     if (def.multi) out[key].push(val); else out[key] = val;
   }
