@@ -26,4 +26,4 @@ cd "$repo"
 n="$(git rev-list --all --count)"
 echo "scanning $n commits (full history)"
 [ "$(git rev-parse --is-shallow-repository)" = "false" ] || { echo "FAIL: shallow checkout, full history required" >&2; exit 1; }
-"$dir/gitleaks" git --redact --no-banner --verbose --exit-code 1 "$repo"
+"$dir/gitleaks" git --redact --no-banner --verbose --exit-code 1 --log-opts="--all" "$repo"

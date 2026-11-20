@@ -118,7 +118,7 @@ Reading the table:
 
 After the first Windows run, compare the measured prefix with `WINDOWS_PATH_PREFIX_TEMPLATE` in `scripts/lib/checks.mjs` (currently an estimate of 20 user-name characters) and update the constant and the "UNCHECKED until T-06" wording in `docs/packaging.md` accordingly. That edit was outside the scope of the change that added this job.
 
-The script refuses to install into a non-empty `<config>/plugins`, so running it locally against a real setup is safe; use a temp `CLAUDE_CONFIG_DIR`.
+The script installs into the default config dir only inside GitHub Actions (`GITHUB_ACTIONS=true`, a throwaway runner). Anywhere else it refuses unless `CLAUDE_CONFIG_DIR` points to an empty temp dir, and it also refuses a non-empty `<config>/plugins`. Locally, always use a temp `CLAUDE_CONFIG_DIR`.
 
 ## Reproducing a job locally
 

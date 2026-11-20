@@ -84,6 +84,10 @@ function main() {
       throw new Error('usage: measure-install-paths.mjs --repo <path> --sha <40-char> [--plugin <name>]... [--tmp <dir>]  |  --measure-only --root <dir>');
     }
     if (args.root) throw new Error('--root is only for --measure-only (the install target is the config dir)');
+    // Installing into the default config dir is only allowed on a throwaway CI runner; locally it would change ~/.claude.
+    if (!process.env.CLAUDE_CONFIG_DIR && process.env.GITHUB_ACTIONS !== 'true') {
+      throw new Error('refusing to install into the default config dir outside GitHub Actions; set CLAUDE_CONFIG_DIR to an empty temp dir');
+    }
     if (existsSync(root) && readdirSync(root).length) throw new Error(`refusing to install into a non-empty plugins dir: ${root}`);
     console.log(`config dir: ${configDir} (CLAUDE_CONFIG_DIR ${process.env.CLAUDE_CONFIG_DIR ? 'set' : 'not set, default home'})`);
     ({ failures: installFailures, clonePaths } = install(args, root));

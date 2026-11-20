@@ -28,9 +28,17 @@ fi
 echo "checkout ok: no missing files, no CRLF/mixed line endings in the index or the working tree"
 
 # Byte-level proof for the shipped content: no CR in any text file under plugins/ (grep -I skips binary files).
-if cr_files="$(grep -rIl $'\r' plugins)"; then
+# grep exits 0 = matches, 1 = no match, >1 = error; only 1 is a pass.
+set +e
+cr_files="$(grep -rIl $'\r' plugins)"
+rc=$?
+set -e
+if [ "$rc" -eq 0 ]; then
   echo "FAIL: CR bytes under plugins/:" >&2
   echo "$cr_files" >&2
+  exit 1
+elif [ "$rc" -ne 1 ]; then
+  echo "FAIL: grep error ($rc) while scanning plugins/ for CR bytes" >&2
   exit 1
 fi
 echo "no CR bytes under plugins/"

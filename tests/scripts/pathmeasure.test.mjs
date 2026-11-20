@@ -114,3 +114,12 @@ test('measure-install-paths CLI: refuses to install into a non-empty plugins dir
     assert.equal(run().status, 2);
   } finally { cleanup(dir); }
 });
+
+test('measure-install-paths CLI: refuses the default config dir outside GitHub Actions (never touches ~/.claude)', () => {
+  const env = { ...process.env, GITHUB_STEP_SUMMARY: '' };
+  delete env.CLAUDE_CONFIG_DIR;
+  delete env.GITHUB_ACTIONS;
+  const r = spawnSync(process.execPath, [SCRIPT, '--repo', '.', '--sha', 'b'.repeat(40)], { encoding: 'utf8', timeout: 60_000, env });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /refusing to install into the default config dir outside GitHub Actions/);
+});
