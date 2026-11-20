@@ -1,6 +1,6 @@
 // Shared helpers for the packaging scripts (Node stdlib only).
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Skills that claude.ai / API uploads accept; each gets its own skill ZIP.
@@ -25,6 +25,16 @@ export function run(cmd, args, { cwd, env, input, timeout = DEFAULT_CHILD_TIMEOU
     stdoutBuf: r.stdout, error: r.error,
     timedOut: Boolean(r.error && r.error.code === 'ETIMEDOUT'),
   };
+}
+
+/**
+ * Extracts a tar file into destDir (created if missing). The archive goes in on stdin and tar runs inside
+ * destDir, so no absolute path reaches tar: Git for Windows' GNU tar reads `C:\...` as a remote host.
+ */
+export function extractTar(tarFile, destDir) {
+  mkdirSync(destDir, { recursive: true });
+  const x = run('tar', ['-xf', '-'], { cwd: destDir, input: readFileSync(tarFile) });
+  if (x.status !== 0) throw new Error(`tar extract failed: ${(x.stderr || String(x.error ?? '')).trim()}`);
 }
 
 export function git(repo, args, opts = {}) {

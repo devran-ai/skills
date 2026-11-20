@@ -1,0 +1,284 @@
+name: CI
+
+# Lean on purpose: private-repo Actions minutes are metered (macOS x10, Windows x2). No schedule.
+# Every job proves one thing; see docs/ci.md. Nothing here calls a model or needs a secret.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel superseded PR runs only. On main a running job is never cancelled; GitHub may still replace a queued (not started) main run by a newer one.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Exact pins. To bump: docs/ci.md, section "Pins and how to bump them".
+  NODE_VERSION: 22.23.2
+  CLAUDE_VERSION: 2.1.326
+  CLAUDE_OLDEST_VERSION: 2.1.215
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  # Validate, unit tests, build and package checks on all three operating systems.
+  checks:
+    name: checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Git settings (Windows long paths, before checkout)
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout is complete and LF-only
+        run: bash .github/scripts/check-checkout.sh
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Install Claude Code CLI ${{ env.CLAUDE_VERSION }}
+        uses: ./.github/actions/setup-claude
+        with:
+          version: ${{ env.CLAUDE_VERSION }}
+
+      - name: Tool versions
+        run: |
+          node --version
+          "$CLAUDE_BIN" --version
+
+      - name: claude plugin validate --strict (all six plugins)
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config-validate
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          [ "$(ls -d plugins/*/ | wc -l)" -eq 6 ] || { echo "FAIL: expected six plugins under plugins/" >&2; exit 1; }
+          failed=()
+          for p in plugins/*/; do
+            p="${p%/}"
+            echo "::group::validate $p"
+            if ! "$CLAUDE_BIN" plugin validate "$p" --strict; then failed+=("$p"); fi
+            echo "::endgroup::"
+          done
+          [ "${#failed[@]}" -eq 0 ] || { echo "FAIL: validate failed for: ${failed[*]}" >&2; exit 1; }
+
+      - name: Unit tests (one file per process)
+        run: bash .github/scripts/run-unit-tests.sh
+
+      - name: Build ZIPs
+        run: node scripts/build-dist.mjs --out dist
+
+      - name: Package checks
+        # notice-in-zips is the one EXPECTED failure until T-07 adds NOTICE.txt to the plugins.
+        # Remove --expect-fail then (docs/ci.md). Privacy terms stay UNCHECKED: the term list is never in CI.
+        run: node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
+
+      - name: Checksums of the built ZIPs (compare between operating systems by eye)
+        if: always()
+        run: |
+          if [ -f dist/SHA256SUMS.txt ]; then
+            { echo "### SHA256SUMS ($RUNNER_OS, Node $NODE_VERSION)"; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # A Windows machine with core.autocrlf=true: .gitattributes must still give LF in the working tree.
+  windows-autocrlf:
+    name: windows-autocrlf
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Git settings (before checkout)
+        run: |
+          git config --global core.autocrlf true
+          git config --global core.longpaths true
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: autocrlf is on, and the checkout is still LF-only
+        run: |
+          [ "$(git config --get core.autocrlf)" = "true" ] || { echo "core.autocrlf is not true; the test is void" >&2; exit 1; }
+          bash .github/scripts/check-checkout.sh
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Unit tests (one file per process)
+        run: bash .github/scripts/run-unit-tests.sh
+
+  # Installs from a throwaway catalog into an empty config dir and compares with the built ZIPs.
+  install-parity:
+    name: install-parity (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      # github.sha is the commit that was checked out (the merge commit on pull requests), so the build,
+      # the checks and the install all use one commit. The PR head commit is not in a shallow merge checkout.
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Git settings (Windows long paths, before checkout)
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Install Claude Code CLI ${{ env.CLAUDE_VERSION }}
+        uses: ./.github/actions/setup-claude
+        with:
+          version: ${{ env.CLAUDE_VERSION }}
+
+      - name: Build ZIPs
+        run: |
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "HEAD is not the expected commit" >&2; exit 1; }
+          node scripts/build-dist.mjs --out dist
+
+      - name: Install parity (empty config dir, throwaway catalog)
+        env:
+          # The caller's own config dir, empty: the script hashes it before and after to prove it stays untouched.
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/caller-config
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          node scripts/check-install-parity.mjs --dist dist --repo "$GITHUB_WORKSPACE" --sha "$SHA" --tmp "$RUNNER_TEMP" 2>&1 | tee "$RUNNER_TEMP/parity.log"
+
+      - name: Parity result in the job summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/parity.log" ]; then
+            { echo "### install parity ($RUNNER_OS, claude $CLAUDE_VERSION)"; echo '```'; grep -E '^(PASS|FAIL|UNCHECKED|summary)' "$RUNNER_TEMP/parity.log" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Measures the real Windows install paths in the default config dir (a throwaway runner home).
+  windows-path-budget:
+    name: windows-path-budget
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Git settings (before checkout)
+        run: git config --global core.longpaths true
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Install Claude Code CLI ${{ env.CLAUDE_VERSION }}
+        uses: ./.github/actions/setup-claude
+        with:
+          version: ${{ env.CLAUDE_VERSION }}
+
+      - name: Install all plugins into the default config dir and measure paths
+        # CLAUDE_CONFIG_DIR is deliberately not set: the real prefix is <home>\.claude\plugins.
+        run: |
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "HEAD is not the expected commit" >&2; exit 1; }
+          node scripts/measure-install-paths.mjs --repo "$GITHUB_WORKSPACE" --sha "$SHA" --tmp "$RUNNER_TEMP"
+
+  # The oldest client known to be in use: validate and install parity only.
+  oldest-client:
+    name: oldest-client
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Install Claude Code CLI ${{ env.CLAUDE_OLDEST_VERSION }} (oldest client)
+        uses: ./.github/actions/setup-claude
+        with:
+          version: ${{ env.CLAUDE_OLDEST_VERSION }}
+
+      - name: claude plugin validate --strict (all six plugins)
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config-validate
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          [ "$(ls -d plugins/*/ | wc -l)" -eq 6 ] || { echo "FAIL: expected six plugins under plugins/" >&2; exit 1; }
+          failed=()
+          for p in plugins/*/; do
+            p="${p%/}"
+            echo "::group::validate $p"
+            if ! "$CLAUDE_BIN" plugin validate "$p" --strict; then failed+=("$p"); fi
+            echo "::endgroup::"
+          done
+          [ "${#failed[@]}" -eq 0 ] || { echo "FAIL: validate failed for: ${failed[*]}" >&2; exit 1; }
+
+      - name: Build ZIPs
+        run: |
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "HEAD is not the expected commit" >&2; exit 1; }
+          node scripts/build-dist.mjs --out dist
+
+      - name: Install parity (empty config dir, throwaway catalog)
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/caller-config
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          node scripts/check-install-parity.mjs --dist dist --repo "$GITHUB_WORKSPACE" --sha "$SHA" --tmp "$RUNNER_TEMP"
+
+  # Full-history secret scan with a pinned, checksum-verified gitleaks binary (the action needs a paid licence).
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks ${{ env.GITLEAKS_VERSION }} over the full history
+        run: bash .github/scripts/gitleaks-scan.sh

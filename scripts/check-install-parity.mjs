@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, git, parseArgs, run } from './lib/common.mjs';
+import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, extractTar, git, parseArgs, run } from './lib/common.mjs';
 import { extractZip } from './lib/zip.mjs';
 import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, compareProblem, compareTrees, decidePlugin, exitCodeFor, installedRecord,
@@ -65,8 +65,7 @@ function main() {
     const exportDir = join(base, 'export');
     mkdirSync(exportDir);
     git(clone, ['archive', '--format=tar', '-o', join(base, 'export.tar'), args.sha, 'plugins/']);
-    const x = run('tar', ['-xf', join(base, 'export.tar'), '-C', exportDir]);
-    if (x.status !== 0) throw new Error(`tar extract failed: ${x.stderr}`);
+    extractTar(join(base, 'export.tar'), exportDir);
     const { plugins: allPlugins } = discover(exportDir);
     const wanted = args.plugin.length ? args.plugin : allPlugins.map((p) => p.name);
     const plugins = wanted.map((n) => {

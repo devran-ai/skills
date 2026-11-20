@@ -34,6 +34,7 @@ test('builds plugin ZIPs and skill ZIPs for upload-capable skills only', () => {
 });
 
 test('plugin ZIP layout: root folder, explicit directories, LICENSE and NOTICE at root, exec bit kept', () => {
+  // Release ZIPs are built on Linux (docs/ci.md); Windows has no exec bit, so only the layout is asserted there.
   withBuild(({ tree, out }) => {
     buildFromTree(tree, out, { mtime: FIXED_DATE });
     const entries = readZip(readFileSync(join(out, 'alpha-companion-1.2.3.zip')));
@@ -43,7 +44,7 @@ test('plugin ZIP layout: root folder, explicit directories, LICENSE and NOTICE a
       assert.ok(names.includes(n), `missing ${n}`);
     }
     assert.ok(names.every((n) => n.startsWith('alpha-companion/')), 'everything under the root folder');
-    assert.equal(entries.find((e) => e.name === 'alpha-companion/scripts/run.sh').mode, 0o755);
+    if (process.platform !== 'win32') assert.equal(entries.find((e) => e.name === 'alpha-companion/scripts/run.sh').mode, 0o755);
     assert.equal(entries.find((e) => e.name === 'alpha-companion/README.md').mode, 0o644);
   });
 });

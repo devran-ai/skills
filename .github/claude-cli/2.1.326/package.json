@@ -1,0 +1,9 @@
+{
+  "name": "devran-ci-claude-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Exact pin of the Claude Code CLI used by CI. Bump with: npm install --package-lock-only --save-exact @anthropic-ai/claude-code@<version>",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.326"
+  }
+}
