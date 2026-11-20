@@ -1,0 +1,32 @@
+Devran skills
+Copyright 2026 Emre Dursun
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian. Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
+- Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
+- Playwright and Microsoft are trademarks of Microsoft Corporation.
+- Confluence and Atlassian are trademarks or registered trademarks of Atlassian.
+- All other trademarks are the property of their respective owners.
+
+Third-party material:
+- model-testing includes material adapted from Tricentis mcp-skills
+  (https://github.com/Tricentis/mcp-skills, commit dec0d1a), licensed under the
+  Apache License, Version 2.0. The adapted files carry a change notice; see
+  plugins/model-testing/skills/model-testing/references/third-party-notice.md and the license text in
+  plugins/model-testing/skills/model-testing/references/LICENSE-tricentis-mcp-skills.txt.
+  Upstream NOTICE, reproduced unchanged:
+
+  ----
+  Tricentis MCP Skills
+
+  This repository is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+  Copyright 2026 Tricentis
+
+  "Tricentis MCP Skills" © Tricentis. Licensed under Apache License 2.0.
+  ----

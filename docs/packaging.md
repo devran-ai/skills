@@ -24,7 +24,7 @@ Defaults: `HEAD`, `dist/`, current directory. The commit is exported with `git -
 Outputs:
 
 - `<plugin>-<version>.zip` for every plugin under `plugins/`. Version comes from `.claude-plugin/plugin.json`. Root entry `<plugin>/` holds the plugin tree; `LICENSE.txt` and `NOTICE.txt` are included when they are in the tree (their absence is the checker's job).
-- `<skill>-v<version>-lts.zip` for the upload-capable skills only: `tosca`, `pega`, `author-voice`, `confluence-content`. Root entry `<skill>/` holds `plugins/<plugin>/skills/<skill>/`. Version comes from `SKILL.md` `metadata.version`. `aidd-orchestrator` is Claude Code only and never gets a skill ZIP (the constant lives in `scripts/lib/common.mjs`).
+- `<skill>-v<version>-lts.zip` for the upload-capable skills only: `casework`, `model-testing`, `author-voice`, `wiki-pages`. Root entry `<skill>/` holds `plugins/<plugin>/skills/<skill>/`. Version comes from `SKILL.md` `metadata.version`. `aidd-orchestrator` is Claude Code only and never gets a skill ZIP (the constant lives in `scripts/lib/common.mjs`).
 - `SHA256SUMS.txt`, sorted by file name, `sha256  filename`.
 
 Determinism: entries sorted by UTF-8 bytes, explicit directory entries, every timestamp is the commit's committer date in UTC (DOS format, 2-second resolution), Unix mode in the external attributes (exec bit kept, otherwise 0644/0755), deflate level 9, no extra fields. Two builds of one commit give identical bytes. The compressed bytes depend on the zlib inside Node, so compare checksums only between builds made with the same Node build; CI should pin the Node version. Symlinks are rejected.
@@ -56,7 +56,7 @@ The privacy term list is never committed; `.privacy-terms.local` is gitignored f
 - Any other line is a literal, case-insensitive term. A literal that must start with `re:` is not expressible; use a regex.
 - An invalid regular expression is a usage error: the check exits 2 and names the line number, not the pattern.
 
-Known state at T-05: plugin roots have no `NOTICE.txt` yet, so `notice-in-zips` FAILs for all six plugin ZIPs. That is expected until T-07 adds them; the four skill ZIPs already carry one.
+Known state: every plugin root has a `NOTICE.txt` (T-07), so `notice-in-zips` passes; the skill ZIPs carry their own. The temporary `--expect-fail notice-in-zips` flag is removed from CI (docs/ci.md).
 
 ### Path budget (UNCHECKED until T-06)
 
@@ -99,9 +99,18 @@ Only `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list
 - A write error that escapes `scripts/manifest.mjs` (EAGAIN after the retry limit, EPIPE) exits 2, never 1.
 - The decision is the pure function `decidePlugin` in `scripts/lib/parity.mjs`, covered by unit tests.
 
-### pega-companion and its dependency
+### casework and its dependency
 
-`pega-companion` depends on `infinity-authoring` from Pega's marketplace (`allowCrossMarketplaceDependenciesOn: ["Pega"]` in the catalog). No external marketplace is added and nothing is fetched from the network. Observed result: `plugin install pega-companion@devran` exits 0 and its installed files match the plugin ZIP and the pega skill ZIP (parity PASS for files and `gitCommitSha`), but `plugin list` shows the plugin as failed to load, with the error `Dependency "infinity-authoring@Pega" is not installed`. Under the classification above this is `UNCHECKED load (external dependency)` with exit 0: the runtime behaviour of pega-companion is not verified by this check. No `.in_use` dir was observed for it, unlike the plugins that load.
+`casework` depends on `infinity-authoring` from Pega's marketplace (`allowCrossMarketplaceDependenciesOn: ["Pega"]` in the catalog). No external marketplace is added and nothing is fetched from the network. Observed result: `plugin install casework@devran` exits 0 and its installed files match the plugin ZIP and the casework skill ZIP (parity PASS for files and `gitCommitSha`), but `plugin list` shows the plugin as failed to load, with the error `Dependency "infinity-authoring@Pega" is not installed`. Under the classification above this is `UNCHECKED load (external dependency)` with exit 0: the runtime behaviour of casework is not verified by this check. No `.in_use` dir was observed for it, unlike the plugins that load.
+
+## Catalog (`.claude-plugin/marketplace.json`)
+
+The repository root holds the marketplace catalog `devran`: six entries, each with `name`, `description` and `source` = `{"source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/<name>", "ref": "<name>--v<version>"}`. There is no `version` field (the version comes from `plugin.json`) and, deliberately, no `sha` yet. `allowCrossMarketplaceDependenciesOn: ["Pega"]` covers the `infinity-authoring` dependency of `casework`.
+
+- **Not installable yet.** The `ref` tags (`casework--v1.0.5`, ...) do not exist until the first release is built and tagged. Until then `claude plugin marketplace add devran-ai/skills` followed by an install cannot resolve them. This is expected.
+- **The promotion PR adds the `sha`.** After the release is built and checked, the promotion change (T-12) adds a 40-character `sha` to every entry (the commit the tag points to) so that the installed code is pinned, and the tags are created with `claude plugin tag`. The catalog's refs are updated only through that PR.
+- **Validation.** `claude plugin validate <repo root>` and `claude plugin validate <repo root> --strict` check the catalog (T-07: both exit 0 with Claude Code 2.1.326). `check-install-parity.mjs` does not read this file: it writes its own throwaway catalog with a `file://` clone and pinned `sha`.
+- **Versions.** When a plugin version changes, change its `ref` in the same commit (the tag name is `<name>--v<version>`).
 
 ## Tag experiment: `claude plugin tag --dry-run` without `version`
 

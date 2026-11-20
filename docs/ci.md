@@ -8,7 +8,7 @@ Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Clau
 
 | Job | Runs on | Proves |
 |---|---|---|
-| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins; every unit test file passes (one process per file); `build-dist` works; `check-packages` passes (one expected failure, below) |
+| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins; every unit test file passes (one process per file); `build-dist` works; `check-packages` passes (all rules, no expected failure) |
 | `windows-autocrlf` | Windows | With `core.autocrlf=true` and `core.longpaths=true` set before checkout, `.gitattributes` still yields LF in the working tree (`git ls-files --eol` has no `crlf`/`mixed`, no CR byte under `plugins/`), and the unit tests pass |
 | `install-parity` | ubuntu, macOS, Windows | `check-install-parity.mjs` installs every plugin from a throwaway catalog into an empty config dir; installed trees equal the ZIPs; `gitCommitSha` equals the commit; the caller's own config is unchanged |
 | `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`) |
@@ -21,22 +21,21 @@ Windows jobs set `core.longpaths=true` before checkout, because without it a lon
 
 ## Cost (private repository)
 
-GitHub bills private-repository minutes with multipliers: Linux 1x, Windows 2x, macOS 10x. Each job is rounded up to whole minutes. Estimate for one full run, based on local step timings (unit tests 8 s, build 0.3 s, parity 4 s, validate 6 s) plus about 1 to 2 minutes of runner start, checkout, Node setup and `npm ci` of the CLI:
+GitHub bills private-repository minutes with multipliers: Linux 1x, Windows 2x, macOS 10x. Each job is rounded up to whole minutes.
 
-| Job | Runner minutes | Billed minutes |
+Measured on the 4th pull-request run: every job took 16 to 50 seconds, so each job bills 1 minute. One full run is therefore about **32 billed minutes**:
+
+| Runner | Jobs | Billed minutes |
 |---|---|---|
-| `checks` ubuntu / macOS / Windows | 2 / 2 / 3 | 2 / 20 / 6 |
-| `install-parity` ubuntu / macOS / Windows | 2 / 2 / 3 | 2 / 20 / 6 |
-| `windows-autocrlf` | 2 | 4 |
-| `windows-path-budget` | 3 | 6 |
-| `oldest-client` | 2 | 2 |
-| `secret-scan` | 1 | 1 |
-| **Total** | | **about 69** (plausible range 60 to 100) |
+| ubuntu (1x) | `checks`, `install-parity`, `oldest-client`, `secret-scan` = 4 | 4 x 1 = 4 |
+| Windows (2x) | `checks`, `install-parity`, `windows-autocrlf`, `windows-path-budget` = 4 | 4 x 1 x 2 = 8 |
+| macOS (10x) | `checks`, `install-parity` = 2 | 2 x 1 x 10 = 20 |
+| **Total** | | **about 32** |
 
-This is an estimate, not a measurement. After the first real run, replace it with the billed figure from the run page ("Billable time"). Two macOS jobs are 40 of the 69 minutes. Levers, in order of effect:
+The GitHub timing API (`/actions/runs/{id}/timing`) returned 0 billable milliseconds for this run, so it cannot confirm the figure. The organisation billing page is the authoritative source; check it after a few runs. The two macOS jobs are 20 of the 32 minutes. Levers, in order of effect:
 
-- Run `install-parity` on macOS only on pushes to `main`: add `if: matrix.os != 'macos-latest' || github.event_name == 'push'` to that job's steps, or drop `macos-latest` from its matrix. Saves about 20.
-- Merge `install-parity` into `checks` per operating system (one checkout, Node setup and CLI install instead of two). Saves about 6 to 10.
+- Run `install-parity` on macOS only on pushes to `main`: add `if: matrix.os != 'macos-latest' || github.event_name == 'push'` to that job's steps, or drop `macos-latest` from its matrix. Saves 10.
+- Merge `install-parity` into `checks` per operating system (one checkout, Node setup and CLI install instead of two). Saves up to about 13 (one job less per operating system: 1 + 2 + 10) if the merged job still bills 1 minute; it bills 2 if it grows past 60 seconds.
 - Push fewer commits to open pull requests. `cancel-in-progress` already stops superseded runs.
 
 Nothing is cached, so no cache needs a token or storage.
@@ -79,20 +78,16 @@ Then change `CLAUDE_VERSION` (or `CLAUDE_OLDEST_VERSION`), delete the old direct
 
 **Runner images.** `ubuntu-latest`, `macos-latest` and `windows-latest` move when GitHub moves them and cannot be pinned by SHA. A red run with no repository change is first a runner image change.
 
-## Expected failure: `notice-in-zips`
+## Allow-list for a known failure: `--expect-fail` (currently unused)
 
-`check-packages` currently has one known failure: the plugin roots have no `NOTICE.txt` yet (added in T-07), so `notice-in-zips` fails for the six plugin ZIPs. CI must neither stay red for that nor hide anything else, so `check-packages` takes an allow-list:
-
-```
-node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
-```
+`check-packages` accepts `--expect-fail <rule>` for a failure that has an owner and a planned fix. It was used once, for `notice-in-zips`, until the plugin roots got their `NOTICE.txt` (T-07); the workflow no longer passes it, and CI runs plain `node scripts/check-packages.mjs --dist dist`. The implementation and its tests stay, so a future temporary failure can be declared the same way:
 
 - The listed rule fails: its line reads `EXPECTED FAIL`, the offending paths are still printed, the summary counts it separately, exit 0.
 - Any other rule fails: exit 1.
 - The listed rule does not fail (PASS or UNCHECKED): exit 1 with `remove --expect-fail <rule>`. A stale flag cannot outlive the failure it covers.
 - A name that is not a rule: exit 2 before any check runs.
 
-**Remove the flag in T-07**, in the same change that adds `NOTICE.txt` to the plugins: the run fails until you do. The flag is repeatable (`--expect-fail a --expect-fail b`); use it only for a failure that has an owner and a planned fix, and name that fix in the workflow comment.
+The flag is repeatable (`--expect-fail a --expect-fail b`). Use it only for a failure that has an owner and a planned fix, and name that fix in the workflow comment.
 
 ## Windows and POSIX-only behaviour
 
@@ -103,7 +98,7 @@ Windows has no exec bit, stores symlink targets with backslashes, and does not a
 | Item | Why | Where it shows |
 |---|---|---|
 | `privacy-terms` rule | The term list is never in the repository or in CI, so `PRIVACY_TERMS_FILE` is unset. A repository secret was considered and left out: `check-packages` prints the matched term on a finding, and masking of a multi-line secret in logs is not guaranteed. The owner runs it locally with `.privacy-terms.local` before a release | `UNCHECKED privacy-terms` in the `checks` log |
-| `pega-companion` load | The plugin depends on `infinity-authoring@Pega`, which CI does not install and cannot fetch. Install and file parity are checked; the plugin does not load | `UNCHECKED pega-companion@devran ... load` in the `install-parity` log and job summary |
+| `casework` load | The plugin depends on `infinity-authoring@Pega`, which CI does not install and cannot fetch. Install and file parity are checked; the plugin does not load | `UNCHECKED casework@devran ... load` in the `install-parity` log and job summary |
 | Exec bit on Windows | The install parity compares file modes on macOS and Linux only (`scripts/lib/parity.mjs`) | By design |
 | Real marketplace clone | Install parity uses a local catalog. A GitHub-hosted marketplace also clones the whole repository under `plugins\marketplaces\devran`; its path length is estimated, not measured (below) | Row `estimate: marketplaces/devran` in the path-budget summary |
 | Model behaviour | No model is called, so skills are not run | By design |
@@ -132,7 +127,7 @@ From a clean clone (`git clone --depth 1` mimics the runner):
 bash .github/scripts/check-checkout.sh
 bash .github/scripts/run-unit-tests.sh
 node scripts/build-dist.mjs --out dist
-node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
+node scripts/check-packages.mjs --dist dist
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/check-install-parity.mjs \
   --dist dist --repo "$PWD" --sha "$(git rev-parse HEAD)"
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/measure-install-paths.mjs \
