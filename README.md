@@ -54,7 +54,7 @@ Each release is planned in up to three forms. A channel counts as supported for 
 | Claude Code | All plugins | CI runs validation and install parity with Claude Code 2.1.326 on Linux, macOS and Windows, and with 2.1.215 on Linux only. [OPEN-01: minimum supported Claude Code version per package.] |
 | Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. |
 | Pega's Infinity Authoring plugin (`infinity-authoring`) | `casework` | Installed from Pega's own marketplace; not redistributed here. Live authoring and test runs need it; design advice and analysis of pasted material do not. |
-| Tricentis Tosca Commander on Windows | `model-testing`, `test-port` | Needed for live work; analysis of pasted logs, errors and exports works anywhere. The MCP path needs Tosca client Patch 1 or later. |
+| Tricentis Tosca Commander on Windows | `model-testing`, `test-port` | Needed for live work against Tosca; analysis of pasted logs, errors and exports works anywhere. The MCP path needs Tosca client Patch 1 or later. The Playwright projects that `test-port` generates also run on other operating systems; see its README. |
 | Node.js 22 or later | `test-port` | The migration tooling runs on Node.js. Verification uses the target project's own dependencies (run `npm ci` there first). |
 | Node.js | `casework` | The configuration scripts are Node.js scripts. |
 | Python 3 | `author-voice` | The lint script runs on Python 3. |
@@ -75,7 +75,7 @@ Each release is planned in up to three forms. A channel counts as supported for 
 claude plugin install casework@devran
 ```
 
-Replace `casework` with any plugin name from [Packages](#packages). Claude Code does not update plugins from third-party marketplaces automatically.
+Replace `casework` with any plugin name from [Packages](#packages). By default, Claude Code does not update plugins from third-party marketplaces automatically.
 
 **From a release ZIP.** Each GitHub release will carry the plugin ZIP, the skill ZIP where offered, and a `SHA256SUMS.txt` file. Verify the checksum before you install or upload a ZIP.
 
@@ -122,7 +122,7 @@ The plugins were renamed on 2026-11-20 to names without third-party trademarks; 
 - **Scripts that can run on your machine:**
   - `casework`: `check_effective_config.mjs`, `port_owner.mjs` and `set_base_url.mjs` check and set the Pega plugin's configuration and find which local process owns a port.
   - `author-voice`: `scripts/lint.py` checks a draft locally.
-  - `test-port`: `scripts/t2p.mjs` and its modules analyse a Tosca workspace and generate and verify a Playwright project. It reads Tosca only through Commander's own MCP server on `localhost`, read-only. Its environment check queries the configured npm registry for `@playwright/test`. It runs the target project's own Playwright, TypeScript and ESLint, and does not install packages itself.
+  - `test-port`: `scripts/t2p.mjs` and its modules analyse a Tosca workspace and generate and verify a Playwright project. It reads Tosca only through Commander's own MCP server, read-only (`t2p extract` and `t2p results`). The server normally runs on `localhost`; a remote address can be given with `--url`, which requires https unless `--allow-insecure` is passed. Its environment check queries the configured npm registry for `@playwright/test`. It runs the target project's own Playwright, TypeScript and ESLint, and does not install packages itself.
 - **Generated projects.** `test-port` writes a Playwright project that includes its own helper scripts (`scripts/check-ci.mjs`, `scripts/scan-secrets.mjs`) and, on request, a CI workflow. Its environment check also probes local ports for the Tosca MCP server.
 - **Changes to your systems.** The plugins can make Claude change the systems you connect, such as a Pega application, a Tosca workspace, a wiki or your repository, through your own tools, connectors and permission prompts. `aidd-orchestrator` creates task files and agent definitions in your project only after you approve them. Each plugin's README describes its boundaries.
 - **Data boundary.** Plugins work on the files, workspaces and systems you point them at. Do not place credentials or client data in prompts or repositories.
@@ -152,7 +152,7 @@ plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, a
 scripts/                          build, package checks, install parity, path measurement (Node.js 22.2+, no dependencies)
 tests/scripts/                    unit tests for the tooling (node:test)
 docs/                             baseline, packaging and CI documentation
-.github/                          CI workflow, pinned CLI lockfiles, Dependabot
+.github/                          CI workflow, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
 ```
 
 Release ZIPs are build outputs and are never committed.
