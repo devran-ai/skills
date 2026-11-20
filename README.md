@@ -7,7 +7,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 
 > **Status: in preparation.** The repository is private and nothing is released yet. The marketplace catalog becomes installable with the first promoted release. Until then, the installation steps below describe the intended release channels, not a working install.
 
-**Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
+**Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian Pty Ltd. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
 
 ## Contents
 
@@ -164,11 +164,11 @@ Licensed under the [Apache License, Version 2.0](LICENSE.txt). See [NOTICE.txt](
 
 ## Trademarks and non-affiliation
 
-This is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian.
+This is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian Pty Ltd.
 
 - Claude and Claude Code are trademarks of Anthropic.
 - Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
 - Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
 - Playwright and Microsoft are trademarks of Microsoft Corporation.
-- Confluence and Atlassian are trademarks or registered trademarks of Atlassian.
+- Confluence and Atlassian are trademarks or registered trademarks of Atlassian Pty Ltd.
 - All other trademarks are the property of their respective owners.
