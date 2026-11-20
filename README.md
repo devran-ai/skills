@@ -7,7 +7,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 
 > **Status: in preparation.** The repository is private and nothing is released yet. The marketplace catalog becomes installable with the first promoted release. Until then, the installation steps below describe the intended release channels, not a working install.
 
-**Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian Pty Ltd. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
+**Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, PBC; Pegasystems Inc.; Tricentis GmbH; Microsoft Corporation; or Atlassian Pty Ltd, nor, for `author-voice`, by the social platforms its channel guides name. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
 
 ## Contents
 
@@ -51,13 +51,13 @@ Each release is planned in up to three forms. A channel counts as supported for 
 
 | Requirement | Applies to | Notes |
 |---|---|---|
-| Claude Code | All plugins | CI runs validation and install parity with Claude Code 2.1.326 on Linux, macOS and Windows, and with 2.1.215 on Linux only. [OPEN-01: minimum supported Claude Code version per package.] |
-| Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. |
+| Claude Code 2.1.215 or later | All plugins | Minimum tested versions: CI runs validation and install parity with Claude Code 2.1.326 on Linux, macOS and Windows, and with 2.1.215 on Linux only. Versions older than 2.1.215 are not tested. |
+| Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. On older versions the defaults in the agent files apply. |
 | Pega's Infinity Authoring plugin (`infinity-authoring`) | `casework` | Installed from Pega's own marketplace; not redistributed here. Live authoring and test runs need it; design advice and analysis of pasted material do not. |
 | Tricentis Tosca Commander on Windows | `model-testing`, `test-port` | Needed for live work against Tosca; analysis of pasted logs, errors and exports works anywhere. The MCP path needs Tosca client Patch 1 or later. The Playwright projects that `test-port` generates also run on other operating systems; see its README. |
 | Node.js 22 or later | `test-port` | The migration tooling runs on Node.js. Verification uses the target project's own dependencies (run `npm ci` there first). |
 | Node.js | `casework` | The configuration scripts are Node.js scripts. |
-| Python 3 | `author-voice` | The lint script runs on Python 3. |
+| Python 3.8 or later | `author-voice` | The lint script runs on Python 3.8 or later. |
 | Web search and code execution | `author-voice` | Used for the platform check and the lint script; without them the answer names the step that did not run. |
 | Long paths on Windows | All plugins on Windows | CI measures the install paths on a Windows runner and fails when the longest path plus a 40-character margin reaches 260 characters; user names longer than 20 characters are not covered (see [docs/ci.md](docs/ci.md)). Run `git config --global core.longpaths true`. |
 
@@ -79,7 +79,11 @@ Replace `casework` with any plugin name from [Packages](#packages). By default, 
 
 **From a release ZIP.** Each GitHub release will carry the plugin ZIP, the skill ZIP where offered, and a `SHA256SUMS.txt` file. Verify the checksum before you install or upload a ZIP.
 
-Team rollout through a shared `.claude/settings.json`, offline installation and migration from earlier private distributions will be documented separately. [OPEN-02: installation, migration and troubleshooting guides.]
+Further guides:
+
+- [docs/installation.md](docs/installation.md): marketplace install, team rollout through `.claude/settings.json`, release ZIPs, offline use and checksum verification.
+- [docs/migration.md](docs/migration.md): moving from the earlier private distributions and the former plugin names.
+- [docs/troubleshooting.md](docs/troubleshooting.md): plugin cache, missing commands, dependencies, Windows long paths and checksum mismatches.
 
 ## Usage
 
@@ -94,7 +98,7 @@ After installation, Claude loads a skill automatically when a request matches it
 | `author-voice` | `/author-voice:author-voice` |
 | `aidd-orchestrator` | `/aidd-orchestrator:aidd-orchestrator` |
 
-[OPEN-03: confirm how Claude Code shows the command when a plugin and its skill share a name.] Each plugin's README describes its scope, prerequisites and examples.
+Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the commands above have that form. Its documentation also says that the bare `/<skill>` invokes a plugin skill unless another command already uses that name. It does not describe a special case for a skill that has the same name as its plugin. Each plugin's README describes its scope, prerequisites and examples.
 
 ## Versioning and long-term support
 
@@ -126,7 +130,7 @@ The plugins were renamed on 2026-11-20 to names without third-party trademarks; 
 - **Generated projects.** `test-port` writes a Playwright project that includes its own helper scripts (`scripts/check-ci.mjs`, `scripts/scan-secrets.mjs`) and, on request, a CI workflow. Its environment check also probes local ports for the Tosca MCP server.
 - **Changes to your systems.** The plugins can make Claude change the systems you connect, such as a Pega application, a Tosca workspace, a wiki or your repository, through your own tools, connectors and permission prompts. `aidd-orchestrator` creates task files and agent definitions in your project only after you approve them. Each plugin's README describes its boundaries.
 - **Data boundary.** Plugins work on the files, workspaces and systems you point them at. Do not place credentials or client data in prompts or repositories.
-- **Reporting a vulnerability.** [OPEN-04: private vulnerability reporting channel (`SECURITY.md`).] Do not report security issues in public issues.
+- **Reporting a vulnerability.** See [SECURITY.md](SECURITY.md). Do not report security issues in public issues.
 
 ## Quality gates
 
@@ -151,15 +155,16 @@ plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, a
                                   README.md, CHANGELOG.md, LICENSE.txt, NOTICE.txt
 scripts/                          build, package checks, install parity, path measurement (Node.js 22.2+, no dependencies)
 tests/scripts/                    unit tests for the tooling (node:test)
-docs/                             baseline, packaging and CI documentation
+docs/                             installation, migration, troubleshooting, baseline, packaging and CI documentation
 .github/                          CI workflow, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
+SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
 ```
 
 Release ZIPs are build outputs and are never committed.
 
 ## Contributing
 
-Contributions will be accepted once the repository is public. Contribution guidelines will require a Developer Certificate of Origin sign-off (`Signed-off-by`) on every commit. [OPEN-05: `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`.] To check a change locally:
+Contributions will be accepted once the repository is public. [CONTRIBUTING.md](CONTRIBUTING.md) describes the workflow and requires a Developer Certificate of Origin sign-off (`Signed-off-by`) on every commit; [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) applies to all participation. To check a change locally:
 
 ```bash
 node scripts/build-dist.mjs --out dist
@@ -175,9 +180,11 @@ Licensed under the [Apache License, Version 2.0](LICENSE.txt). See [NOTICE.txt](
 
 ## Trademarks and non-affiliation
 
-This is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian Pty Ltd.
+This is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, PBC; Pegasystems Inc.; Tricentis GmbH; Microsoft Corporation; or Atlassian Pty Ltd.
 
-- Claude and Claude Code are trademarks of Anthropic.
+`author-voice` is not affiliated with the platforms named in its channel guides (LinkedIn, X, Instagram, YouTube, TikTok, Threads, Facebook, Reddit, Bluesky, Medium and others); their names are trademarks of their respective owners.
+
+- Claude and Claude Code are trademarks of Anthropic, PBC.
 - Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
 - Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
 - Playwright and Microsoft are trademarks of Microsoft Corporation.
