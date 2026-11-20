@@ -61,7 +61,7 @@ test('any other extra, missing or changed file is a difference', () => {
     put(expected, 'only-in-zip.txt', 'x');
     const r = compareTrees(expected, actual);
     assert.equal(r.status, 'different');
-    assert.match(r.diff, /-f 644 [0-9a-f]{64} only-in-zip\.txt/);
+    assert.match(r.diff, /-f (644|-) [0-9a-f]{64} only-in-zip\.txt/); // mode is '-' on Windows
   });
 });
 
