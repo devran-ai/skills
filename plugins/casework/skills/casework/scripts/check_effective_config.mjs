@@ -68,7 +68,8 @@ out.guide_overrides_in_this_shell = ["PEGA_SKILLS_PATH", "PEGA_CUSTOM_SKILLS_PAT
 // Latest server start on this machine, from the log.
 function latestStart() {
   let lines;
-  try { lines = readFileSync(join(home, "logs", "infinity-rules-mcp.log"), "utf8").split("\n"); } catch { return null; }
+  // LF or CRLF (Windows) line ends.
+  try { lines = readFileSync(join(home, "logs", "infinity-rules-mcp.log"), "utf8").split(/\r?\n/); } catch { return null; }
   let i = -1;
   for (let k = lines.length - 1; k >= 0; k--) if (lines[k].includes("Pega configuration resolved:")) { i = k; break; }
   if (i < 0) return null;

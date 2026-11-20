@@ -1,7 +1,7 @@
 // Checks on the generated project: type-check, test discovery, static fake-success scan,
 // independent check counts, real runs and a mutation check that proves an assertion is live.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join, relative, dirname, resolve } from "node:path";
@@ -57,12 +57,16 @@ function withFile(target, path, content, fn) {
 // The reachability probe: replaces a check by a statement that always fails, valid after "await" or on its own.
 const PROBE = "(() => { throw new Error('t2p: reachability probe'); })()";
 // The stack frames of a failure that lie in the project's own files (not node_modules), as relative paths and lines.
+// Real path when the file exists: stack frames name real paths, while the target can be given through a symlink (the
+// macOS temp folder /var -> /private/var) or a Windows short name. Paths that do not exist are only resolved.
+const realOr = (p) => { try { return realpathSync.native(p); } catch { return p; } };
 function framesOf(target, stack) {
   const out = [];
+  const root = realOr(resolve(target));
   // One frame per stack line: "at fn (<path>:<line>:<col>)" or "at <path>:<line>:<col>"; paths may contain spaces.
   for (const m of String(stack ?? "").split("\n").map((l) => /\((.+\.(?:ts|js|mjs|feature)):(\d+):\d+\)\s*$/.exec(l) ?? /^\s*at (?:async )?(.+\.(?:ts|js|mjs|feature)):(\d+):\d+\s*$/.exec(l)).filter(Boolean)) {
-    const abs = resolve(m[1]);
-    const rel = relative(resolve(target), abs).replace(/\\/g, "/");
+    const abs = realOr(resolve(m[1]));
+    const rel = relative(root, abs).replace(/\\/g, "/");
     if (rel.startsWith("..") || /(^|\/)node_modules\//.test(rel)) continue;
     out.push({ file: rel, line: Number(m[2]) });
   }

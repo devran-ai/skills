@@ -3,7 +3,7 @@
 import { cpNames, cpPresent, SANDBOX, unresolvedCategory, testType } from "../../plugins/test-port/scripts/lib/inventory.mjs";
 import { fillBlueprint } from "../../plugins/test-port/scripts/lib/analyse.mjs";
 import { checkSites, proofLevels, terminalStatus, mutationRow, verifyExitCode, classifyMutant, codeHash } from "../../plugins/test-port/scripts/lib/verify.mjs";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -70,6 +70,16 @@ check("blueprint placeholders are all filled from the analysis", !/\{\{\w+\}\}/.
   // Paths with spaces (for example "Application Support") are parsed whole.
   const { framesOfForTest } = await import("../../plugins/test-port/scripts/lib/verify.mjs");
   const fr = framesOfForTest("/x/A b/proj", "Error: e\n    at Object.<anonymous> (/x/A b/proj/steps/a/then.steps.ts:12:5)\n    at async /x/A b/proj/src/flows/f.ts:3:1\n    at y (/x/A b/proj/node_modules/z.js:1:1)");
+  // A project reached through a symlink (macOS: /var -> /private/var) still owns frames that name its real path.
+  if (process.platform !== "win32") {
+    const real = realpathSync(mkdtempSync(join(tmpdir(), "t2p-real-")));
+    const link = join(realpathSync(tmpdir()), `t2p-link-${process.pid}`);
+    symlinkSync(real, link, "dir");
+    try {
+      const frL = framesOfForTest(link, `Error: e\n    at Object.<anonymous> (${real}/tests/a.spec.ts:7:3)`);
+      check("mutant: frames match a project given through a symlink", frL.length === 1 && frL[0].file === "tests/a.spec.ts" && frL[0].line === 7, JSON.stringify(frL));
+    } finally { unlinkSync(link); rmSync(real, { recursive: true, force: true }); }
+  }
   check("mutant: stack frames keep paths with spaces, skip node_modules", fr.length === 2 && fr[0].file === "steps/a/then.steps.ts" && fr[0].line === 12 && fr[1].file === "src/flows/f.ts", JSON.stringify(fr));
   check("mutant: killed at its own check, elsewhere otherwise, survived on a pass", classifyMutant(r("failed", [{ file: "src/flows/a.ts", line: 11 }]), at) === "killed" && classifyMutant(r("timedOut", [{ file: "src/pega/signin.ts", line: 40 }]), at) === "elsewhere" && classifyMutant(r("failed", [], "Expected: \"x__t2p_mutant__\""), at) === "killed" && classifyMutant(r("passed", []), at) === "survived" && classifyMutant([], at) === "inconclusive");
   // H3: the code hash follows the test's own file and the shared generated code, not another test's spec.

@@ -9,7 +9,7 @@
     {
       "name": "casework",
       "description": "Designs, builds and tests applications on Pega Platform and Pega Infinity through Pega's Infinity Authoring plugin. Independent; not affiliated with Pegasystems Inc.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.5" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.6" }
     },
     {
       "name": "model-testing",
@@ -19,7 +19,7 @@
     {
       "name": "test-port",
       "description": "Migrates Tricentis Tosca tests to Playwright Test (TypeScript) and proves each migrated test. Independent; not affiliated with Tricentis GmbH, Pegasystems Inc. or Microsoft Corporation.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/test-port", "ref": "test-port--v1.0.2" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/test-port", "ref": "test-port--v1.0.3" }
     },
     {
       "name": "wiki-pages",

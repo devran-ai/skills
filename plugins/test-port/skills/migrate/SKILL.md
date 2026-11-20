@@ -2,7 +2,7 @@
 name: migrate
 description: Migrates Tricentis Tosca Commander tests to a Playwright Test TypeScript framework (layered, on a proven Pega layer for Pega apps) and proves every test against Tosca. Use for any Tosca to Playwright migration request.
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Tosca → Playwright migration
