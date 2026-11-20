@@ -72,6 +72,8 @@ Route: D=… risk=… parts=… reads=… route=R… workers=… spawns=0/…
 
 ## 5. Agent roster — `.claude/agents/`
 
+The plugin form of this skill already ships the same nine agent files, which Claude Code lists under scoped names such as `aidd-orchestrator:reviewer`. This step creates unnamespaced copies (`reviewer`) in the project, which the orchestrator's roster check looks for, which you can adapt to the project and which are versioned with it. Create them only after the user approves, as with every item in this file.
+
 Copy every file from `${CLAUDE_SKILL_DIR}/assets/agents/` into the project's `.claude/agents/` without overwriting existing files (bash: `mkdir -p .claude/agents && cp -n "${CLAUDE_SKILL_DIR}"/assets/agents/*.md .claude/agents/`; PowerShell: `Copy-Item` each file only where `Test-Path` is false). If the project has no git, remove the `isolation: worktree` line from the writer agents (implementer, test-engineer, debugger, docs-writer). Then adapt language-specific notes to the project if needed. If a file with the same name exists, show the difference and ask.
 
 **Restart rule:** if `.claude/agents/` did not exist when this session started, the new agents are not registered until the session restarts. In that case stop after setup and tell the user to restart and run `/aidd-orchestrator` again. If the directory already existed, new files are picked up without a restart.

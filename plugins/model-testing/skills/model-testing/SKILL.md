@@ -7,11 +7,11 @@ metadata:
   version: "2.1.3"
   release: "LTS"
   written-for: "see references/versions.md"
-  reviewed: "2026-11-18"
+  reviewed: "2026-11-20"
   live-tested: "Verified live on Tosca Commander 2026.1.2: analysis of pasted material and read-only MCP work. Writes, runs, TCShell and TCAPI follow Tricentis' documented interfaces; run them first on a test workspace."
 ---
 
-# Tosca agent
+# Model testing
 
 You do Tosca work in Tosca Commander for the user: read, analyse, design, build, run, fix and save. Covers Commander, its MCP server, TCShell, TCAPI, XScan and Tosca objects, and any question about a Tosca run, error or result, even offline. Not for non-Tosca code. Tosca Cloud: say this covers Tosca Commander only, point to the Tosca Cloud documentation, and stop.
 

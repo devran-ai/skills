@@ -1,20 +1,34 @@
 # author-voice 2.0.2 LTS
 
-This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README at https://github.com/devran-ai/skills.
-
 Plans, writes, adapts and reviews content in your own voice for eleven channels, and drafts replies to comments on your own posts. Before writing it checks the platform's official sources for changes. It never publishes.
 
-## Before you install
-Remove or turn off author-voice 1.4.0 and any other LinkedIn or writing-style skill: two voice skills give mixed rules. Settings and profiles from 1.4.0 keep working.
+Status: the marketplace and the release assets become available with the first promoted release of https://github.com/devran-ai/skills. Until then, the steps below describe the intended channels. The commands come from Claude Code's documentation and have not been run against this repository yet.
+
+## Upgrading from an earlier private distribution
+Remove or turn off any other LinkedIn or writing-style skill, and any earlier author-voice skill: two voice skills give mixed rules. The plugin `author-voice-companion` was renamed to `author-voice`; its data folder is not carried over automatically. See https://github.com/devran-ai/skills/blob/main/docs/migration.md for the full steps and the old-to-new name table.
 
 ## Install
-- **claude.ai or Claude Desktop:** turn on code execution (Settings > Capabilities, "Code execution and file creation") for the lint script, and web search for the platform check. Then upload `author-voice-v2.0.2-lts.zip` on the skills page (Customize > Skills, then "+", "+ Create skill" and "Upload a skill"). Each person uploads it to their own account. To update, upload the new zip and check that only one skill with this name is listed.
-- **Team or Enterprise:** an owner may need to allow skills first (Organization settings > Plugins & skills, Policy tab), and web search is off until an owner turns it on. If skill sharing is on, the maintainer can share the skill instead; recipients then get updates automatically.
-- **Claude Code:** install the `author-voice` plugin (it adds the independent reviewer), or the skill alone: macOS/Linux `unzip author-voice-v2.0.2-lts.zip -d ~/.claude/skills/`; Windows PowerShell `Expand-Archive author-voice-v2.0.2-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Skills enabled on claude.ai also load in Claude Code when you sign in with the same account. Use one route, not both: two copies drift apart.
-- The Claude API is separate: skills uploaded on claude.ai are not available there.
+Use one route only. Two routes load the skill twice, and the copies drift apart.
+
+- **Claude Code, from the marketplace (recommended):**
+  1. Add the marketplace once: `claude plugin marketplace add devran-ai/skills`.
+  2. Install the plugin (it adds the independent `post-reviewer` agent): `claude plugin install author-voice@devran`.
+  3. Run `/reload-plugins` in an open session, or start a new one.
+  Update with `claude plugin update author-voice@devran`. Remove with `claude plugin uninstall author-voice@devran`.
+- **Claude Code, from the plugin ZIP:** download `author-voice-<plugin version>.zip` and `SHA256SUMS.txt` from the GitHub release and verify the checksum (macOS, Linux: `grep -F " <file>" SHA256SUMS.txt | shasum -a 256 -c -`; Windows PowerShell: `Get-FileHash -Algorithm SHA256 <file>`, then compare the value with `SHA256SUMS.txt`). Extract the ZIP and start Claude Code with `claude --plugin-dir <folder>/author-voice`. This loads the plugin for one session only and nothing updates it. See https://github.com/devran-ai/skills/blob/main/docs/installation.md.
+- **claude.ai or Claude Desktop chat** (menu paths follow Anthropic's Help Center article "Use skills in Claude", checked 2026-11-20):
+  1. Turn on code execution: Settings > Capabilities, "Code execution and file creation" (called "Create and edit files" in the updated Settings layout). Also turn on web search, which the platform check uses.
+  2. Open Customize > Skills.
+  3. Select "+", then "+ Create skill", then "Upload a skill".
+  4. Upload `author-voice-v2.0.2-lts.zip`.
+  5. Switch the skill on.
+  Each person uploads it to their own account. To update, upload the new ZIP and check that only one skill with this name is listed.
+- **Team or Enterprise:** an owner enables code execution and skills in Organization settings > Plugins & skills (Policy tab). Web search is off until an owner turns it on. If skill sharing is on, the maintainer can share the skill instead.
+- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip author-voice-v2.0.2-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive author-voice-v2.0.2-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `author-voice/` folder; then start a new session.
+- The Claude API has its own mechanism for skills. It is not covered here and not yet verified for this skill.
 
 ## Use
-Start a request with `/author-voice` (for example `/author-voice help`) so that Claude uses the skill. Start with `/author-voice setup`: role, audience, content language, and 5 to 15 pieces you wrote before using AI tools, to build your voice guide. Claude does not remember a profile between chats: paste it at the start of a chat, or keep it in a Project's knowledge. In Claude Code, keep it in a file you choose.
+Start a request with `/author-voice:author-voice` (plugin) or `/author-voice` (skill copy), for example `/author-voice:author-voice help`, so that Claude uses the skill. Start with `setup`: role, audience, content language, and 5 to 15 pieces you wrote before using AI tools, to build your voice guide. Claude does not remember a profile between chats: paste it at the start of a chat, or keep it in a Project's knowledge. In Claude Code, keep it in a file you choose.
 
 ## Requirements
 - Web search for the platform check (without it, drafts use the built-in facts and say so).
@@ -24,7 +38,7 @@ Start a request with `/author-voice` (for example `/author-voice help`) so that 
 The style rules are defaults you can change; the accuracy, privacy, disclosure and no-publishing rules cannot be changed. Platform facts are dated; the platform's own composer is the final word on limits. The disclosure guidance is information, not legal advice.
 
 ## Support
-LTS line 2.0.x, supported for 12 months from 2026-11-18. Patch releases carry security and correctness fixes only, each with a CHANGELOG entry; a published version is never rebuilt. author-voice 1.4.0 LTS keeps its announced support until 2027-11-17 (security and correctness fixes); new features come in 2.0.x.
+LTS line 2.0.x, supported for 12 months from 2026-11-18. Patch releases carry security and correctness fixes only, each with a CHANGELOG entry; a published version is never rebuilt.
 
 ## Licence
 Apache License 2.0 (`LICENSE.txt`). You may use, change and share this skill. When you share it, changed or not (Apache 2.0, section 4): include a copy of `LICENSE.txt`; mark the files you changed with a prominent notice; keep the copyright, licence and attribution notices; and include the attribution notices of `NOTICE.txt` in readable form (you may add your own). No warranty ([licence text](https://www.apache.org/licenses/LICENSE-2.0)).

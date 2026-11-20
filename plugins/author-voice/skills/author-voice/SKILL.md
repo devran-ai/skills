@@ -6,7 +6,7 @@ compatibility: Works in claude.ai, Claude Desktop and Claude Code. The platform 
 metadata:
   version: "2.0.2"
   release: "LTS"
-  reviewed: "2026-11-18"
+  reviewed: "2026-11-20"
 ---
 
 # Author voice
