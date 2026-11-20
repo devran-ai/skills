@@ -9,7 +9,7 @@ Install from the `devran` marketplace: `claude plugin marketplace add devran-ai/
 
 See `skills/wiki-pages/SKILL.md` for usage.
 
-Maintenance window: LTS line 1.2.x, 12 months from 2026-11-17, best effort; patch releases carry fixes only.
+Maintenance window (best effort): LTS line skill 1.2.x, 12 months from 2026-11-17; plugin 1.0.0. Patch releases carry fixes only.
 
 ## Licence and attribution
-Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Atlassian or Anthropic. Confluence and Atlassian are trademarks or registered trademarks of Atlassian; Claude and Claude Code are trademarks of Anthropic. The names are used only to describe compatibility.
+Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Atlassian Pty Ltd or Anthropic. Confluence and Atlassian are trademarks or registered trademarks of Atlassian Pty Ltd; Claude and Claude Code are trademarks of Anthropic. The names are used only to describe compatibility.

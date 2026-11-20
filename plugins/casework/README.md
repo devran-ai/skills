@@ -11,7 +11,7 @@ Start requests with `/casework:casework`, for example `/casework:casework help`.
 ## Contents
 - `skills/casework/`: the `casework` skill, identical to the published skill zip of the same version.
 
-Maintenance window: LTS line 1.0.x, 12 months from 2026-11-17, best effort; patch releases carry fixes only.
+Maintenance window (best effort): LTS line skill 4.1.x, 12 months from 2026-11-17; plugin 1.0.5. Patch releases carry fixes only.
 
 ## Licence and attribution
 Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Pegasystems Inc. or Anthropic. Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.; Claude and Claude Code are trademarks of Anthropic. The names are used only to describe compatibility.

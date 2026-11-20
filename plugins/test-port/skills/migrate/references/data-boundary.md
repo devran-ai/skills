@@ -10,7 +10,7 @@ This page supports a client's decision to allow the plugin and Claude Code on a 
 - **Token:** the MCP token is read from the `MCP_LOCAL_AUTH_TOKEN` environment variable. It is never printed, logged or written.
 
 ## Reads (Pega, optional, read-only)
-- **Access:** only through the Pega plugin (Infinity Authoring) the user has signed in, after a check that it reaches the environment the tests run against.
+- **Access:** only through Pega's Infinity Authoring plugin, which the user has signed in to, after a check that it reaches the environment the tests run against.
 - **Read:** the application name and version, case types, personas and access roles, decision tables, declare expressions and PegaUnit test counts. They are written to `migration/pega-facts.json`.
 - **Never:** no rule, case or data is created or changed.
 

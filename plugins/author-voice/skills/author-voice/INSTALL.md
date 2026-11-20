@@ -1,5 +1,7 @@
 # author-voice 2.0.2 LTS
 
+This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README at https://github.com/devran-ai/skills.
+
 Plans, writes, adapts and reviews content in your own voice for eleven channels, and drafts replies to comments on your own posts. Before writing it checks the platform's official sources for changes. It never publishes.
 
 ## Before you install

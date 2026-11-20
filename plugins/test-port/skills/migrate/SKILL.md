@@ -28,7 +28,7 @@ CLI: `node "${CLAUDE_PLUGIN_ROOT}/scripts/t2p.mjs" <command>` (Node 22+). `t2p <
 | 9 | Report and open items | here |
 | 10 | Cut over | the user's team; their accountable owner approves |
 
-- **When blocked**, use only the routes in `references/data-boundary.md`: Commander's MCP read tools (local, or remote with `--url` when the client approved it) and the Pega plugin's read tools. For anything else give the user a numbered checklist with one action per step and exact values, end with "reply 'done'", and resume the same task. Never use TCShell, TCAPI or computer use on Commander for the migration.
+- **When blocked**, use only the routes in `references/data-boundary.md`: Commander's MCP read tools (local, or remote with `--url` when the client approved it) and the read tools of Pega's Infinity Authoring plugin. For anything else give the user a numbered checklist with one action per step and exact values, end with "reply 'done'", and resume the same task. Never use TCShell, TCAPI or computer use on Commander for the migration.
 - **Long steps** (`verify --run`, `--stability`, `--mutate-checks`) take minutes. Use the estimate in `inventory.md`, run them in the background, and say so.
 - **Secrets:** never print, read or store a secret value. Name the variable instead.
 
@@ -40,7 +40,7 @@ Run `t2p doctor`. It reports the route:
 
 ## 2. Read Tosca (and Pega)
 - **Tosca:** `t2p extract --snapshot <dir> [--scope ...]`. It reads through Commander's MCP server only, with the user's `MCP_LOCAL_AUTH_TOKEN`, and is resumable. It never reads Commander logs, which contain the token.
-- **Pega:** use it when the Pega plugin (Infinity Authoring) is installed. If it is installed but does not connect (timeout, sign-in), give the user one action: "run `/reload-plugins`, sign in when the browser asks, then reply 'done'" (for a stale sign-in port follow the pega skill's connection setup). Continue without Pega only after that, and say in your summary that platform facts then come from Tosca markers only (no level-debt rules, no Pega personas). Load the pega skill and do its target check: the host must be the application the tests run against. Then read, read-only:
+- **Pega:** use it when Pega's Infinity Authoring plugin is installed. If it is installed but does not connect (timeout, sign-in), give the user one action: "run `/reload-plugins`, sign in when the browser asks, then reply 'done'" (for a stale sign-in port follow the casework skill's connection setup, `/casework:casework setup`). Continue without Pega only after that, and say in your summary that platform facts then come from Tosca markers only (no level-debt rules, no Pega personas). Load the casework skill (`/casework:casework`) and do its target check: the host must be the application the tests run against. Then read, read-only:
   - `get-application`: name, version, Constellation;
   - `list-casetypes`: case types; an answer also proves that DX API v2 is reachable;
   - `list-rules` with `Rule-Persona` and `Rule-Access-Role-Name`: personas and roles (not `search`);
@@ -118,7 +118,7 @@ On the Tosca machine, run `t2p results --target <target> --list <ExecutionList i
 - **L5:** same verdict on the same build: it closes only with build evidence for that Tosca run, and with the plan's parity window (`parityRuns`) when set.
 - **L6:** where Tosca failed, the same step fails; where Tosca passed it is "n/a", and `migrated` then means L1–L5.
 
-`equivalence.md` warns when the runs are days apart. Confirm that the build did not change in between (for Pega: the rule versions and their timestamps through the Pega plugin, and the rule types you checked). Then record it with `t2p compare --results <file> --build-evidence <file or text>`. This appends to `migration/build-evidence.md`, which `t2p report` includes and never overwrites. Without it, the report shows "Build evidence: Missing". Repeat after every scheduled run during the parity window.
+`equivalence.md` warns when the runs are days apart. Confirm that the build did not change in between (for Pega: the rule versions and their timestamps through Pega's Infinity Authoring plugin, and the rule types you checked). Then record it with `t2p compare --results <file> --build-evidence <file or text>`. This appends to `migration/build-evidence.md`, which `t2p report` includes and never overwrites. Without it, the report shows "Build evidence: Missing". Repeat after every scheduled run during the parity window.
 
 ## 9. Report and open items
 Run `t2p report --target <target>` (`--strict` exits 1 while anything is open or different, for a CI cut-over gate) and show:

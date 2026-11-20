@@ -4,6 +4,13 @@ Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
-Not affiliated with or endorsed by Pegasystems. This skill contains no Pegasystems code
-or runtime guide text; it refers to product names and documented facts only. Pega, Pega Infinity and
-related names are trademarks of Pegasystems Inc.
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic or Pegasystems Inc.
+Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
+- All other trademarks are the property of their respective owners.
+
+This skill contains no Pegasystems code or runtime guide text; it refers to product names and
+documented facts only.

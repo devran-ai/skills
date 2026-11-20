@@ -1,8 +1,10 @@
 # Changelog
 
 ## 2.1.3 LTS - 2026-11-20
+- NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Renamed from `tosca` (trademark-free name; no functional change): SKILL.md `name` is `model-testing`, the command is `/model-testing` and the zip is `model-testing-v2.1.3-lts.zip`. A skill uploaded under the old name is not replaced: remove the earlier `tosca` skill first. The Tricentis mcp-skills notice and licence text are unchanged.
 - Attribution: `NOTICE.txt` names Devran as maintainer.
+- INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.
 
 ## 2.1.2 LTS - 2026-11-19
 - Documentation: claude.ai menu paths updated to Anthropic's Help Center (checked 2026-11-19): upload with Customize > Skills, "+", "+ Create skill", "Upload a skill"; code execution is "Code execution and file creation"; on Team and Enterprise an owner enables it in Organization settings > Plugins & skills, Policy tab. No behaviour change.

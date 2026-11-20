@@ -11,7 +11,7 @@ Install from the `devran` marketplace: `claude plugin marketplace add devran-ai/
 
 See `skills/aidd-orchestrator/INSTALL.md` and `skills/aidd-orchestrator/SKILL.md` for usage.
 
-Maintenance window: LTS line 1.3.x, 12 months from 2026-11-19, best effort; patch releases carry fixes only.
+Maintenance window (best effort): LTS line skill 1.3.x, 12 months from 2026-11-19; plugin 1.0.1. Patch releases carry fixes only.
 
 ## Licence and attribution
 Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic. The names are used only to describe compatibility.

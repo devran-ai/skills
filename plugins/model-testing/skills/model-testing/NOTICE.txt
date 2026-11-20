@@ -4,6 +4,14 @@ Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic or Tricentis GmbH.
+Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
+- All other trademarks are the property of their respective owners.
+
 This skill includes material adapted from Tricentis mcp-skills
 (https://github.com/Tricentis/mcp-skills, commit dec0d1a), licensed under the
 Apache License, Version 2.0. The adapted files carry a change notice; details

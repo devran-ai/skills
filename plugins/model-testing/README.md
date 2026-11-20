@@ -11,7 +11,7 @@ Start requests with `/model-testing:model-testing`, for example `/model-testing:
 ## Contents
 - `skills/model-testing/`: the `model-testing` skill, identical to the published skill zip of the same version. It includes material adapted from Tricentis mcp-skills (Apache License 2.0); see `NOTICE.txt` and `skills/model-testing/references/third-party-notice.md`.
 
-Maintenance window: LTS line 1.0.x, 12 months from 2026-11-17, best effort; patch releases carry fixes only.
+Maintenance window (best effort): LTS line skill 2.1.x, 12 months from 2026-11-17; plugin 1.0.4. Patch releases carry fixes only.
 
 ## Licence and attribution
 Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Tricentis GmbH or Anthropic. Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH; Claude and Claude Code are trademarks of Anthropic. The names are used only to describe compatibility.
