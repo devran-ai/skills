@@ -86,7 +86,8 @@ def free_port():
 def owner(p):
     return subprocess.run(["node", str(PORT), "--port", str(p)], capture_output=True, text=True).stdout
 def wait_listen(p):
-    for _ in range(50):
+    # Up to 30 s: interpreters start slowly on CI runners.
+    for _ in range(300):
         with socket.socket() as s:
             if s.connect_ex(("127.0.0.1", p)) == 0: return True
         time.sleep(0.1)
@@ -129,12 +130,16 @@ if HAVE_PROCTOOLS:
     if pid: os.kill(int(pid[0]), 15)
     expect("orphaned Pega server (parent PID 1): leftover", "leftover" in out, f"{out.strip()} ppid={ppid}")
     # A fake Pega server whose only ancestor is an orphaned wrapper that looks like a Claude Code CLI process.
-    WRAP_SRC = "import subprocess,sys,time;p=subprocess.Popen([sys.executable,sys.argv[1],sys.argv[2]]);time.sleep(30);p.terminate()\n"
+    # The wrapper waits for its server and never stops it by itself: on a slow host (lsof can take many seconds on
+    # macOS CI runners) a fixed lifetime ended the server before port_owner looked. The test stops both, and atexit
+    # stops whatever is left.
+    WRAP_SRC = "import subprocess,sys;p=subprocess.Popen([sys.executable,sys.argv[1],sys.argv[2]]);p.wait()\n"
     for label, rel in [("@anthropic-ai/claude-code", "a/node_modules/@anthropic-ai/claude-code/wrapper.py"), ("claude-code/cli", "b/claude-code/cli.py")]:
         w = tmp / rel; w.parent.mkdir(parents=True, exist_ok=True); w.write_text(WRAP_SRC)
         p = free_port()
         orphan(f"'{sys.executable}' '{w}' '{FAKE[1]}' {p}")
-        wait_listen(p); out = owner(p)
+        if not wait_listen(p): expect(f"Pega server under a {label} process: started", False, f"port {p} never listened"); continue
+        out = owner(p)
         pid = subprocess.run(["lsof", "-nP", f"-iTCP:{p}", "-sTCP:LISTEN", "-t"], capture_output=True, text=True).stdout.split()
         if pid:
             ppid = subprocess.run(["ps", "-o", "ppid=", "-p", pid[0]], capture_output=True, text=True).stdout.strip()

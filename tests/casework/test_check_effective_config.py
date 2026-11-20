@@ -26,15 +26,15 @@ def run(default=None, override=None, url=URL, raw=None, extra_env=None, ps=None,
     home = tmp / f"h{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)
     cwd = home / "proj"; cwd.mkdir()
     if project is not None:
-        (cwd / ".infinity-rules-mcp").mkdir(); (cwd / ".infinity-rules-mcp/config.json").write_text(json.dumps(project))
-    if raw is not None: (home / ".infinity-rules-mcp/config.json").write_text(raw)
-    elif default is not None: (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(default))
+        (cwd / ".infinity-rules-mcp").mkdir(); (cwd / ".infinity-rules-mcp/config.json").write_text(json.dumps(project), encoding="utf-8", newline="\n")
+    if raw is not None: (home / ".infinity-rules-mcp/config.json").write_text(raw, encoding="utf-8", newline="\n")
+    elif default is not None: (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(default), encoding="utf-8", newline="\n")
     env = base_env(home)
     env.update(extra_env or {})
     if override is not None:
-        f = home / "project.json"; f.write_text(json.dumps(override)); env["INFINITY_RULES_MCP_CONFIG_FILE"] = f.as_posix()
+        f = home / "project.json"; f.write_text(json.dumps(override), encoding="utf-8", newline="\n"); env["INFINITY_RULES_MCP_CONFIG_FILE"] = f.as_posix()
     if ps is not None:
-        b = home / "bin"; b.mkdir(); p = b / "ps"; p.write_text(ps); p.chmod(p.stat().st_mode | stat.S_IEXEC); env["PATH"] = f"{b}:{env['PATH']}"
+        b = home / "bin"; b.mkdir(); p = b / "ps"; p.write_text(ps, encoding="utf-8", newline="\n"); p.chmod(p.stat().st_mode | stat.S_IEXEC); env["PATH"] = f"{b}:{env['PATH']}"
     args = ["node", str(S)] + (["--base-url", url] if url else [])
     r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=cwd)
     return dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l), r.returncode, r.stdout
@@ -71,8 +71,8 @@ def logtext(url, when="2099-01-01 10:00:00.000", custom="<not set>", path="/h/.i
     return f"{when} INFO  [main] {L}Pega configuration resolved:\n{when} INFO  [main] {L}  base-url            = {url}\n{when} INFO  [main] {L}  skills.path         = {path}\n{when} INFO  [main] {L}  skills.custom-paths = {custom}\n{when} INFO  [main] {L}  infinity-version    = {folder}\n"
 def withlog(text, **k):
     home = tmp / f"l{next(COUNT)}"; (home / ".infinity-rules-mcp/logs").mkdir(parents=True)
-    (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(k.get("default", {"pega_base_url": URL})))
-    (home / ".infinity-rules-mcp/logs/infinity-rules-mcp.log").write_text(text)
+    (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(k.get("default", {"pega_base_url": URL})), encoding="utf-8", newline="\n")
+    (home / ".infinity-rules-mcp/logs/infinity-rules-mcp.log").write_text(text, encoding="utf-8", newline="\n")
     r = subprocess.run(["node", str(S), "--base-url", URL], capture_output=True, text=True, env=base_env(home))
     return dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l), r.returncode, r.stdout
 o, rc, out = withlog(logtext(URL))
@@ -102,12 +102,12 @@ expect("user file with a UTF-8 BOM is read", o["default_file"] == "ok" and o["ba
 # --project <dir>: the project file is read from that folder, not from the current one.
 def withproject(project, cwd_project=None):
     home = tmp / f"p{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)
-    (home / ".infinity-rules-mcp/config.json").write_text(json.dumps({"pega_base_url": "https://old.example"}))
+    (home / ".infinity-rules-mcp/config.json").write_text(json.dumps({"pega_base_url": "https://old.example"}), encoding="utf-8", newline="\n")
     other = home / "other"; (other / ".infinity-rules-mcp").mkdir(parents=True)
-    (other / ".infinity-rules-mcp/config.json").write_text(json.dumps(project))
+    (other / ".infinity-rules-mcp/config.json").write_text(json.dumps(project), encoding="utf-8", newline="\n")
     cwd = home / "cwd"; cwd.mkdir()
     if cwd_project is not None:
-        (cwd / ".infinity-rules-mcp").mkdir(); (cwd / ".infinity-rules-mcp/config.json").write_text(json.dumps(cwd_project))
+        (cwd / ".infinity-rules-mcp").mkdir(); (cwd / ".infinity-rules-mcp/config.json").write_text(json.dumps(cwd_project), encoding="utf-8", newline="\n")
     r = subprocess.run(["node", str(S), "--base-url", URL, "--project", str(other)], capture_output=True, text=True, env=base_env(home), cwd=cwd)
     return dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l), r.returncode
 o, rc = withproject({"pega_base_url": URL})
@@ -119,10 +119,10 @@ expect("--project without a value is refused", r.returncode != 0)
 # INFINITY_AUTHORING_HOME: user file and log both come from it.
 def withhome(cfg, log=None, home_cfg=None):
     home = tmp / f"a{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)
-    if home_cfg is not None: (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(home_cfg))
+    if home_cfg is not None: (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(home_cfg), encoding="utf-8", newline="\n")
     alt = home / "alt"; (alt / "logs").mkdir(parents=True)
-    (alt / "config.json").write_text(json.dumps(cfg))
-    if log is not None: (alt / "logs/infinity-rules-mcp.log").write_text(log)
+    (alt / "config.json").write_text(json.dumps(cfg), encoding="utf-8", newline="\n")
+    if log is not None: (alt / "logs/infinity-rules-mcp.log").write_text(log, encoding="utf-8", newline="\n")
     cwd = home / "proj"; cwd.mkdir()
     r = subprocess.run(["node", str(S), "--base-url", URL], capture_output=True, text=True, cwd=cwd, env=base_env(home, INFINITY_AUTHORING_HOME=alt.as_posix()))
     return dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l), r.returncode
