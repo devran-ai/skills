@@ -3,12 +3,13 @@
 // Usage: node scripts/build-dist.mjs [--commit <rev>] [--out <dir>] [--repo <dir>]
 // The commit is exported with `git archive`; the working tree is never packaged.
 // ZIPs are release assets only: dist/ is gitignored and never committed.
+// Exit: 0 built, 1 build or git error, 2 usage error (unknown argument, missing value).
 import './lib/require-node.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildFromTree } from './lib/build.mjs';
-import { extractTar, git, parseArgs } from './lib/common.mjs';
+import { UsageError, extractTar, git, parseArgs } from './lib/common.mjs';
 
 function main() {
   const args = parseArgs(process.argv.slice(2), {
@@ -35,4 +36,4 @@ function main() {
   }
 }
 
-try { main(); } catch (e) { console.error(`error: ${e.message}`); process.exit(1); }
+try { main(); } catch (e) { console.error(`error: ${e.message}`); process.exit(e instanceof UsageError ? 2 : 1); }

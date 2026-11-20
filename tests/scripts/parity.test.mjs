@@ -8,6 +8,7 @@ import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, classifyLoad, compareProblem, compareTrees, decidePlugin, exitCodeFor,
   installedRecord, namesMissingDependency, parsePluginList, realConfigHashes, skillZipFor, skillZipDecision,
 } from '../../scripts/lib/parity.mjs';
+import { commitAll, git } from '../../scripts/lib/common.mjs';
 import { cleanup, put, tempDir } from './fixtures.mjs';
 
 // These tests never run an install. compareTrees spawns scripts/manifest.mjs (a leaf script) with a timeout.
@@ -147,6 +148,15 @@ const INTERNAL = { name: 'needs-x', dependencies: [{ name: 'x', marketplace: 'de
 const PLAIN = { name: 'plain' };
 const OK_INSTALL = { status: 0, out: '' };
 const entry = (status, error = null) => ({ id: 'p@devran', version: '1.0.0', status, error });
+
+test('classifyLoad: an enabled status that still carries an error is FAIL, not loaded', () => {
+  const e = classifyLoad(entry('\u2714 enabled', 'hooks/hooks.json is invalid'), PLAIN);
+  assert.equal(e.outcome, 'fail');
+  assert.match(e.reason, /enabled but reports an error: .*hooks\/hooks\.json is invalid/);
+  assert.equal(classifyLoad(entry('\u2714 enabled', ''), PLAIN).outcome, 'fail'); // an empty "Error:" line is still an error line
+  assert.equal(classifyLoad(entry('\u2714 enabled', null), PLAIN).outcome, 'loaded');
+  assert.equal(decidePlugin({ manifest: PLAIN, install: { status: 0, out: '' }, listEntry: entry('\u2714 enabled', 'boom') }).status, 'FAIL');
+});
 
 test('classifyLoad: an enabled plugin is loaded', () => {
   assert.equal(classifyLoad(entry('\u2714 enabled'), PLAIN).outcome, 'loaded');
@@ -305,8 +315,8 @@ test('parsePluginList keeps the full multi-line error text', () => {
 });
 
 test('skillZipFor builds the exact name from the installed skill version', () => {
-  assert.equal(skillZipFor('tosca', '2.1.2'), 'tosca-v2.1.2-lts.zip');
-  assert.notEqual(skillZipFor('tosca', '2.1.2'), 'tosca-v2.1.20-lts.zip');
+  assert.equal(skillZipFor('model-testing', '2.1.2'), 'model-testing-v2.1.2-lts.zip');
+  assert.notEqual(skillZipFor('model-testing', '2.1.2'), 'model-testing-v2.1.20-lts.zip');
 });
 
 // CLI-level tests with a stub claude binary; they stop before anything is installed.
@@ -335,9 +345,8 @@ test('check-install-parity: no plugins discovered is FAIL with non-zero exit, ne
   try {
     const repo = join(dir, 'repo');
     put(repo, 'plugins/.gitkeep', '');
-    const git = (...a) => spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { encoding: 'utf8', timeout: 20_000 });
-    git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'x');
-    const sha = git('rev-parse', 'HEAD').stdout.trim();
+    git(repo, ['init', '-q'], { timeout: 30_000 });
+    const sha = commitAll(repo, 'x');
     const stub = join(dir, 'claude-stub.sh');
     writeFileSync(stub, '#!/bin/sh\necho 9.9.9\nexit 0\n');
     chmodSync(stub, 0o755);
@@ -375,10 +384,10 @@ test('classifyLoad: the accepted hint is pinned to the declared dependency id', 
 });
 
 test('skillZipDecision: a missing exact skill ZIP and a SKILL.md without metadata.version are FAIL', () => {
-  const md = '---\nname: tosca\ndescription: d\nmetadata:\n  version: "2.1.2"\n---\n';
-  assert.deepEqual(skillZipDecision('tosca', md, ['tosca-v2.1.2-lts.zip']), { zip: 'tosca-v2.1.2-lts.zip', problem: null });
-  const wrongVersion = skillZipDecision('tosca', md, ['tosca-v2.1.1-lts.zip', 'tosca-v2.1.20-lts.zip']);
-  assert.match(wrongVersion.problem, /missing skill ZIP tosca-v2.1.2-lts.zip/);
-  assert.match(skillZipDecision('tosca', '---\nname: tosca\n---\n', ['tosca-v2.1.2-lts.zip']).problem, /no metadata.version/);
-  assert.match(skillZipDecision('tosca', null, []).problem, /no metadata.version/);
+  const md = '---\nname: model-testing\ndescription: d\nmetadata:\n  version: "2.1.2"\n---\n';
+  assert.deepEqual(skillZipDecision('model-testing', md, ['model-testing-v2.1.2-lts.zip']), { zip: 'model-testing-v2.1.2-lts.zip', problem: null });
+  const wrongVersion = skillZipDecision('model-testing', md, ['model-testing-v2.1.1-lts.zip', 'model-testing-v2.1.20-lts.zip']);
+  assert.match(wrongVersion.problem, /missing skill ZIP model-testing-v2.1.2-lts.zip/);
+  assert.match(skillZipDecision('model-testing', '---\nname: model-testing\n---\n', ['model-testing-v2.1.2-lts.zip']).problem, /no metadata.version/);
+  assert.match(skillZipDecision('model-testing', null, []).problem, /no metadata.version/);
 });

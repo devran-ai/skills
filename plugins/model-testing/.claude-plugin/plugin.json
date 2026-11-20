@@ -1,0 +1,11 @@
+{
+  "name": "model-testing",
+  "displayName": "Model Testing",
+  "version": "1.0.4",
+  "description": "The model-testing skill 2.1.3 for Claude Code: works with Tricentis Tosca. Claude does Tosca Commander work itself (failure analysis, TestCases, TCPs, ExecutionLists) through the Tosca MCP server, TCShell or TCAPI. Independent project; not affiliated with Tricentis GmbH.",
+  "author": { "name": "Devran" },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/devran-ai/skills",
+  "homepage": "https://github.com/devran-ai/skills",
+  "keywords": ["tosca", "tricentis", "testing", "qa"]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "wiki-pages",
+  "displayName": "Wiki Pages",
+  "version": "1.0.0",
+  "description": "Writes, updates and reviews pages for Confluence and other wikis (runbooks, how-tos, knowledge articles) and prepares them for publication. Ships the wiki-pages skill 1.2.2. Independent project; not affiliated with Atlassian Pty Ltd.",
+  "author": { "name": "Devran" },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/devran-ai/skills",
+  "homepage": "https://github.com/devran-ai/skills",
+  "keywords": ["confluence", "wiki", "documentation", "writing"]
+}

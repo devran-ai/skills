@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MARKETPLACE_NAME, parseFrontmatter, run } from './common.mjs';
+import { MARKETPLACE_NAME, parseFrontmatter, run, skillZipName } from './common.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST_SCRIPT = join(here, '..', 'manifest.mjs');
@@ -152,7 +152,10 @@ export function classifyLoad(entry, manifest) {
   if (!entry) return { outcome: 'fail', reason: 'not listed by claude plugin list' };
   const status = entry.status ?? '';
   const failed = /✘|fail/i.test(status);
-  if (!failed && /enabled/i.test(status)) return { outcome: 'loaded', reason: status };
+  // An enabled plugin that still reports an error did not load cleanly: never a pass.
+  if (!failed && /enabled/i.test(status)) {
+    return entry.error != null ? { outcome: 'fail', reason: `enabled but reports an error: ${status} ${entry.error}`.trim() } : { outcome: 'loaded', reason: status };
+  }
   const detail = `${status} ${entry.error ?? ''}`.trim();
   if (!failed) return { outcome: 'fail', reason: `unexpected status: ${detail}` };
   const error = entry.error ?? '';
@@ -203,7 +206,7 @@ export function exitCodeFor(decisions) {
 
 /** Skill ZIP expected in dist for an installed skill: exact name, version from the installed SKILL.md. */
 export function skillZipFor(skill, version) {
-  return `${skill}-v${version}-lts.zip`;
+  return skillZipName({ skill, version });
 }
 
 /**

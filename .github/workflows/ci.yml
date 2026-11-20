@@ -1,6 +1,6 @@
 name: CI
 
-# Lean on purpose: private-repo Actions minutes are metered (macOS x10, Windows x2). No schedule.
+# Lean on purpose: while the repository is private, Actions minutes are metered (macOS x10, Windows x2). No schedule.
 # Every job proves one thing; see docs/ci.md. Nothing here calls a model or needs a secret.
 on:
   pull_request:
@@ -82,16 +82,22 @@ jobs:
           done
           [ "${#failed[@]}" -eq 0 ] || { echo "FAIL: validate failed for: ${failed[*]}" >&2; exit 1; }
 
+      - name: claude plugin validate --strict (marketplace catalog)
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config-validate
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          "$CLAUDE_BIN" plugin validate . --strict
+
       - name: Unit tests (one file per process)
         run: bash .github/scripts/run-unit-tests.sh
 
       - name: Build ZIPs
         run: node scripts/build-dist.mjs --out dist
 
-      - name: Package checks
-        # notice-in-zips is the one EXPECTED failure until T-07 adds NOTICE.txt to the plugins.
-        # Remove --expect-fail then (docs/ci.md). Privacy terms stay UNCHECKED: the term list is never in CI.
-        run: node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
+      - name: Package checks (tree, catalog and the built dist)
+        # Privacy terms stay UNCHECKED: the term list is never in CI.
+        run: node scripts/check-packages.mjs --dist dist
 
       - name: Checksums of the built ZIPs (compare between operating systems by eye)
         if: always()
@@ -255,6 +261,13 @@ jobs:
             echo "::endgroup::"
           done
           [ "${#failed[@]}" -eq 0 ] || { echo "FAIL: validate failed for: ${failed[*]}" >&2; exit 1; }
+
+      - name: claude plugin validate --strict (marketplace catalog)
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config-validate
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          "$CLAUDE_BIN" plugin validate . --strict
 
       - name: Build ZIPs
         run: |

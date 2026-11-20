@@ -1,0 +1,13 @@
+author-voice skill
+Copyright 2026 Emre Dursun
+Maintained by Devran.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic, PBC.
+Product and company names are used only to describe compatibility with those products.
+Not affiliated with the platforms named in its channel guides (LinkedIn, X, Instagram, YouTube, TikTok, Threads, Facebook, Reddit, Bluesky, Medium and others); their names are trademarks of their respective owners.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic, PBC.
+- All other trademarks are the property of their respective owners.

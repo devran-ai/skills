@@ -1,5 +1,12 @@
 aidd-orchestrator skill
 Copyright 2026 Emre Dursun
-Maintained by Quality Playbook.
+Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic, PBC.
+Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic, PBC.
+- All other trademarks are the property of their respective owners.

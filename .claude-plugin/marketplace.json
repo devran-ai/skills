@@ -1,0 +1,40 @@
+{
+  "name": "devran",
+  "owner": { "name": "Devran" },
+  "metadata": {
+    "description": "Independent Claude Code plugins for test engineering, wiki writing, author-voice drafting and AI-driven-development orchestration."
+  },
+  "allowCrossMarketplaceDependenciesOn": ["Pega"],
+  "plugins": [
+    {
+      "name": "casework",
+      "description": "Designs, builds and tests applications on Pega Platform and Pega Infinity through Pega's Infinity Authoring plugin. Independent; not affiliated with Pegasystems Inc.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.5" }
+    },
+    {
+      "name": "model-testing",
+      "description": "Works with Tricentis Tosca: failure analysis, TestCases, TCPs and ExecutionLists through Tosca Commander. Independent; not affiliated with Tricentis GmbH.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/model-testing", "ref": "model-testing--v1.0.4" }
+    },
+    {
+      "name": "test-port",
+      "description": "Migrates Tricentis Tosca tests to Playwright Test (TypeScript) and proves each migrated test. Independent; not affiliated with Tricentis GmbH, Pegasystems Inc. or Microsoft Corporation.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/test-port", "ref": "test-port--v1.0.2" }
+    },
+    {
+      "name": "wiki-pages",
+      "description": "Writes, updates and reviews pages for Confluence and other wikis. Independent; not affiliated with Atlassian Pty Ltd.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/wiki-pages", "ref": "wiki-pages--v1.0.0" }
+    },
+    {
+      "name": "author-voice",
+      "description": "Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer. Never publishes.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/author-voice", "ref": "author-voice--v2.0.2" }
+    },
+    {
+      "name": "aidd-orchestrator",
+      "description": "Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/aidd-orchestrator", "ref": "aidd-orchestrator--v1.0.1" }
+    }
+  ]
+}

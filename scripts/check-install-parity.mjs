@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Install parity: installs plugins from a local catalog into an EMPTY CLAUDE_CONFIG_DIR and
 // compares the installed trees with the built ZIPs. Never touches the real ~/.claude.
-// Usage: CLAUDE_BIN=<claude> node scripts/check-install-parity.mjs --dist <dir> --repo <path> --sha <40-char> [--plugin <name>]... [--keep]
+// Usage: CLAUDE_BIN=<claude> node scripts/check-install-parity.mjs --dist <dir> --repo <path> --sha <40-char> [--plugin <name>]... [--keep] [--tmp <dir>]
+//   --tmp <dir> is where the throwaway work dir is created (default: the system temp dir).
 // Only `plugin validate`, `plugin marketplace add`, `plugin install` and `plugin list` run (no model calls),
 // plus `--version`, all with the empty temp CLAUDE_CONFIG_DIR.
 // Any install-stage failure is FAIL. Only the post-install load check can be UNCHECKED, and only for a
@@ -11,7 +12,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, extractTar, git, parseArgs, run } from './lib/common.mjs';
+import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, UsageError, discover, extractTar, git, parseArgs, pluginZipName, run, tagPlugin } from './lib/common.mjs';
 import { extractZip } from './lib/zip.mjs';
 import {
   ALLOWED_DIFFERENCES, buildCatalog, checkRecordSha, compareProblem, compareTrees, decidePlugin, exitCodeFor, installedRecord,
@@ -32,10 +33,11 @@ function main() {
     dist: { default: null }, repo: { default: null }, sha: { default: null }, plugin: { multi: true }, keep: { flag: true }, tmp: { default: null },
   });
   if (!args.dist || !args.repo || !/^[0-9a-f]{40}$/.test(args.sha ?? '')) {
-    throw new Error('usage: check-install-parity.mjs --dist <dir> --repo <path> --sha <40-char> [--plugin <name>]... [--keep]');
+    throw new UsageError('usage: check-install-parity.mjs --dist <dir> --repo <path> --sha <40-char> [--plugin <name>]... [--keep] [--tmp <dir>]');
   }
   const dist = resolve(args.dist);
   const repo = resolve(args.repo);
+  if (args.tmp && !existsSync(resolve(args.tmp))) throw new UsageError(`--tmp directory not found: ${args.tmp}`);
   const base = mkdtempSync(join(args.tmp ? resolve(args.tmp) : tmpdir(), 'devran-parity-'));
   const config = join(base, 'config');
   mkdirSync(config);
@@ -75,7 +77,7 @@ function main() {
     });
     if (!plugins.length) throw new Error('no plugins discovered or selected: nothing to check');
     for (const p of plugins) {
-      git(clone, ['-c', 'user.name=parity', '-c', 'user.email=parity@example.invalid', 'tag', '-a', '-m', `${p.name} ${p.version}`, `${p.name}--v${p.version}`, args.sha]);
+      tagPlugin(clone, p, args.sha, 'parity');
     }
 
     // 2. Catalog.
@@ -109,7 +111,7 @@ function main() {
         const installed = join(config, 'plugins', 'cache', MARKETPLACE_NAME, p.name, p.version);
         if (!existsSync(installed)) problems.push(`installed dir missing: ${installed}`);
         if (record && resolve(record.installPath) !== resolve(installed)) problems.push(`installPath ${record.installPath} differs from expected cache path`);
-        const zipName = `${p.name}-${p.version}.zip`;
+        const zipName = pluginZipName(p);
         if (!existsSync(join(dist, zipName))) problems.push(`missing ${zipName} in dist`);
         else if (existsSync(installed)) {
           const dest = join(unzipped, p.name);

@@ -5,6 +5,7 @@
 // Usage:
 //   node scripts/manifest.mjs <dir> [--exclude <relpath-prefix>]... [--no-mode]
 //   node scripts/manifest.mjs --compare <dirA> <dirB> [same options]
+import './lib/require-node.mjs'; // Node too old: exits 2, the same code as a usage error
 import { lstatSync, statSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';

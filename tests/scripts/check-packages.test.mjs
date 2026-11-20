@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
 import { writeZip } from '../../scripts/lib/zip.mjs';
+import { commitAll, git } from '../../scripts/lib/common.mjs';
 import {
   EXPECTED_FAIL, RULE_IDS, UsageError, WINDOWS_PATH_PREFIX_TEMPLATE, applyExpectedFailures, expectedRoot, invalidRegexLines, isBinary, parseTerms, scanText, ruleZipRoot, scanBuffer, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
-  rulePathBudget, rulePrivacyTerms, ruleSkillFrontmatter, runAllRules, windowsPathLength,
+  rulePathBudget, rulePrivacyTerms, ruleSkillFrontmatter, runAllRules, windowsPathLength, ruleCatalogEntries, ruleDistChecksums, ruleDistComplete,
 } from '../../scripts/lib/checks.mjs';
-import { FIXED_DATE, cleanup, makeTree, put, skillMd, tempDir } from './fixtures.mjs';
+import { FIXED_DATE, cleanup, makeTree, put, putCatalog, skillMd, tempDir } from './fixtures.mjs';
 
 function scenario(fn, treeOpts) {
   const dir = tempDir();
@@ -27,6 +28,7 @@ test('a clean synthetic package passes every rule except privacy (UNCHECKED with
     const byId = Object.fromEntries(runAllRules(ctx).map((r) => [r.id, r.status]));
     assert.deepEqual(byId, {
       'skill-frontmatter': 'PASS', 'no-aidd-skill-zip': 'PASS', 'zip-root': 'PASS', 'license-in-zips': 'PASS', 'notice-in-zips': 'PASS',
+      'dist-complete': 'PASS', 'dist-checksums': 'PASS', 'catalog-entries': 'PASS',
       'no-cr': 'PASS', 'path-budget': 'PASS', 'privacy-terms': 'UNCHECKED',
     });
   });
@@ -35,17 +37,17 @@ test('a clean synthetic package passes every rule except privacy (UNCHECKED with
 test('skill-frontmatter: extra key in an upload-capable skill fails (tree and ZIP); aidd keys are exempt', () => {
   scenario(({ tree, ctx }) => {
     assert.equal(ruleSkillFrontmatter(ctx).status, 'PASS'); // aidd has argument-hint but is not upload-capable
-    put(tree, 'plugins/alpha-companion/skills/tosca/SKILL.md', skillMd('tosca', '2.0.0', 'argument-hint: "x"\n'));
+    put(tree, 'plugins/alpha-companion/skills/model-testing/SKILL.md', skillMd('model-testing', '2.0.0', 'argument-hint: "x"\n'));
     const r = ruleSkillFrontmatter({ treeRoot: tree, distDir: null });
     assert.equal(r.status, 'FAIL');
-    assert.ok(r.details.some((d) => d.includes('plugins/alpha-companion/skills/tosca/SKILL.md') && d.includes('argument-hint')));
+    assert.ok(r.details.some((d) => d.includes('plugins/alpha-companion/skills/model-testing/SKILL.md') && d.includes('argument-hint')));
   });
   scenario(({ tree, dir, dist, ctx }) => {
-    put(tree, 'plugins/alpha-companion/skills/tosca/SKILL.md', skillMd('tosca', '2.0.0', 'bogus: 1\n'));
+    put(tree, 'plugins/alpha-companion/skills/model-testing/SKILL.md', skillMd('model-testing', '2.0.0', 'bogus: 1\n'));
     buildFromTree(tree, dist, { mtime: FIXED_DATE });
     // Tree now fails too; check that the ZIP is reported separately.
     const r = ruleSkillFrontmatter(ctx);
-    assert.ok(r.details.some((d) => d.startsWith('tosca-v2.0.0-lts.zip!tosca/SKILL.md')));
+    assert.ok(r.details.some((d) => d.startsWith('model-testing-v2.0.0-lts.zip!model-testing/SKILL.md')));
   });
 });
 
@@ -179,7 +181,7 @@ test('parseTerms ignores blanks, comments and surrounding whitespace', () => {
 test('missing dist dir makes the ZIP rules fail instead of being skipped', () => {
   scenario(({ tree }) => {
     const res = runAllRules({ treeRoot: tree, distDir: join(tree, 'no-such-dist'), env: {} });
-    for (const id of ['no-aidd-skill-zip', 'zip-root', 'license-in-zips', 'notice-in-zips']) {
+    for (const id of ['no-aidd-skill-zip', 'zip-root', 'license-in-zips', 'notice-in-zips', 'dist-complete', 'dist-checksums']) {
       assert.equal(res.find((r) => r.id === id).status, 'FAIL');
     }
   });
@@ -194,9 +196,9 @@ test('the checks never modify the ZIPs they inspect', () => {
 });
 
 test('expectedRoot derives the root folder from the ZIP name', () => {
-  assert.equal(expectedRoot('tosca-v2.1.2-lts.zip'), 'tosca');
+  assert.equal(expectedRoot('model-testing-v2.1.2-lts.zip'), 'model-testing');
   assert.equal(expectedRoot('author-voice-v2.0.1-lts.zip'), 'author-voice');
-  assert.equal(expectedRoot('tosca-companion-1.0.3.zip'), 'tosca-companion');
+  assert.equal(expectedRoot('model-testing-1.0.4.zip'), 'model-testing');
   assert.equal(expectedRoot('aidd-orchestrator-1.0.0.zip'), 'aidd-orchestrator');
   assert.equal(expectedRoot('renamed.zip'), null);
 });
@@ -367,7 +369,7 @@ test('parseTerms does not trim "re:" patterns (only the line ending); literals a
   assert.deepEqual(invalidRegexLines('re:ok \nre:(\n'), ['line 2: invalid regular expression']);
 });
 
-// --expect-fail: documented allow-list for rules that are known to FAIL (notice-in-zips until T-07).
+// --expect-fail: documented allow-list for a rule that is known to FAIL (the tests use notice-in-zips as the example).
 
 const cli = (tree, dist, extra = [], env = {}) => {
   const script = fileURLToPath(new URL('../../scripts/check-packages.mjs', import.meta.url));
@@ -414,7 +416,7 @@ test('check-packages CLI: the expected rule fails -> EXPECTED FAIL line, exit 0'
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /^EXPECTED FAIL notice-in-zips: /m);
     assert.match(r.stdout, /missing alpha-companion\/NOTICE\.txt/);
-    assert.match(r.stdout, /summary: 6 PASS, 0 FAIL, 1 EXPECTED FAIL \(notice-in-zips\), 1 UNCHECKED \(privacy-terms\)/);
+    assert.match(r.stdout, /summary: 9 PASS, 0 FAIL, 1 EXPECTED FAIL \(notice-in-zips\), 1 UNCHECKED \(privacy-terms\)/);
   }, { notice: false });
 });
 
@@ -445,4 +447,217 @@ test('check-packages CLI: an unknown rule name exits 2 before any check runs', (
     assert.match(r.stderr, /unknown rule for --expect-fail: no-such-rule/);
     assert.equal(r.stdout, '');
   });
+});
+
+// dist completeness and checksums.
+
+test('dist-complete: passes for a fresh build; a missing ZIP, a missing SHA256SUMS.txt and any extra file fail', () => {
+  scenario(({ dist, ctx }) => {
+    assert.equal(ruleDistComplete(ctx).status, 'PASS');
+    rmSync(join(dist, 'casework-v3.0.0-lts.zip'));
+    const r = ruleDistComplete(ctx);
+    assert.equal(r.status, 'FAIL');
+    assert.deepEqual(r.details, ['missing casework-v3.0.0-lts.zip']);
+  });
+  scenario(({ dist, ctx }) => {
+    rmSync(join(dist, 'beta-content-0.1.0.zip'));
+    rmSync(join(dist, 'SHA256SUMS.txt'));
+    assert.deepEqual(ruleDistComplete(ctx).details, ['missing SHA256SUMS.txt', 'missing beta-content-0.1.0.zip'].sort());
+  });
+  scenario(({ dist, ctx }) => {
+    writeFileSync(join(dist, 'stale-9.9.9.zip'), 'x');
+    writeFileSync(join(dist, 'notes.txt'), 'x');
+    const r = ruleDistComplete(ctx);
+    assert.equal(r.status, 'FAIL');
+    assert.deepEqual(r.details, ['unexpected notes.txt', 'unexpected stale-9.9.9.zip']);
+  });
+});
+
+test('dist-complete: ZIP names follow the tree versions; a stale build of an older version fails twice (missing and unexpected)', () => {
+  scenario(({ tree, ctx }) => {
+    put(tree, 'plugins/alpha-companion/.claude-plugin/plugin.json', JSON.stringify({ name: 'alpha-companion', version: '1.2.4' }) + '\n');
+    put(tree, 'plugins/beta-content/skills/author-voice/SKILL.md', skillMd('author-voice', '2.0.2'));
+    const r = ruleDistComplete(ctx);
+    assert.deepEqual(r.details, [
+      'missing alpha-companion-1.2.4.zip', 'missing author-voice-v2.0.2-lts.zip',
+      'unexpected alpha-companion-1.2.3.zip', 'unexpected author-voice-v2.0.1-lts.zip',
+    ]);
+  });
+});
+
+test('dist-complete: an upload-capable skill that is absent or has no metadata.version is reported', () => {
+  scenario(({ tree, ctx }) => {
+    cleanup(join(tree, 'plugins', 'beta-content', 'skills', 'wiki-pages'));
+    put(tree, 'plugins/alpha-companion/skills/casework/SKILL.md', '---\nname: casework\ndescription: d\n---\n');
+    const r = ruleDistComplete(ctx);
+    assert.equal(r.status, 'FAIL');
+    assert.ok(r.details.includes('skill wiki-pages: found 0 times in the tree (expected 1)'));
+    assert.ok(r.details.includes('plugins/alpha-companion/skills/casework/SKILL.md: no metadata.version'));
+  });
+});
+
+test('dist-complete and dist-checksums: a missing dist dir fails', () => {
+  scenario(({ tree }) => {
+    for (const rule of [ruleDistComplete, ruleDistChecksums]) {
+      const r = rule({ treeRoot: tree, distDir: join(tree, 'nope') });
+      assert.equal(r.status, 'FAIL');
+      assert.match(r.details[0], /dist dir not found/);
+    }
+  });
+});
+
+test('dist-checksums: passes for a fresh build; a changed ZIP, an unlisted ZIP, a listed missing file and a bad line fail', () => {
+  scenario(({ dist, ctx }) => {
+    assert.equal(ruleDistChecksums(ctx).status, 'PASS');
+    const sums = readFileSync(join(dist, 'SHA256SUMS.txt'), 'utf8');
+    // 1. A ZIP whose bytes changed after the checksums were written.
+    writeFileSync(join(dist, 'beta-content-0.1.0.zip'), Buffer.concat([readFileSync(join(dist, 'beta-content-0.1.0.zip')), Buffer.from('x')]));
+    assert.deepEqual(ruleDistChecksums(ctx).details, ['beta-content-0.1.0.zip: SHA-256 differs from SHA256SUMS.txt']);
+    // 2. A ZIP that is not listed.
+    writeFileSync(join(dist, 'SHA256SUMS.txt'), sums.split('\n').filter((l) => !l.includes('casework-v3')).join('\n'));
+    const unlisted = ruleDistChecksums(ctx).details;
+    assert.ok(unlisted.includes('casework-v3.0.0-lts.zip: not listed in SHA256SUMS.txt'));
+    // 3. A listed file that does not exist, a duplicate, a malformed line and a non-ZIP name.
+    writeFileSync(join(dist, 'SHA256SUMS.txt'), `${sums}${'0'.repeat(64)}  ghost-1.0.0.zip\n${sums.split('\n')[0]}\nnot a checksum line\n${'1'.repeat(64)}  README.md\n`);
+    const bad = ruleDistChecksums(ctx).details.join('\n');
+    assert.match(bad, /ghost-1\.0\.0\.zip is not in dist/);
+    assert.match(bad, /listed twice/);
+    assert.match(bad, /not "<64 hex>  <file name>"/);
+    assert.match(bad, /README\.md is not a ZIP/);
+  });
+});
+
+test('dist-checksums: a missing or empty SHA256SUMS.txt fails; a one-space separator and an uppercase sum are malformed', () => {
+  scenario(({ dist, ctx }) => {
+    const sums = readFileSync(join(dist, 'SHA256SUMS.txt'), 'utf8');
+    writeFileSync(join(dist, 'SHA256SUMS.txt'), '');
+    assert.ok(ruleDistChecksums(ctx).details.includes('SHA256SUMS.txt: empty'));
+    const first = sums.split('\n')[0];
+    const [sum, file] = first.split('  ');
+    writeFileSync(join(dist, 'SHA256SUMS.txt'), `${sum} ${file}\n${sum.toUpperCase()}  ${file}\n`);
+    assert.equal(ruleDistChecksums(ctx).details.filter((d) => d.includes('not "<64 hex>')).length, 2);
+    rmSync(join(dist, 'SHA256SUMS.txt'));
+    assert.deepEqual(ruleDistChecksums(ctx).details, ['SHA256SUMS.txt: missing']);
+  });
+});
+
+// Catalog.
+
+test('catalog-entries: passes for a catalog that matches the plugins; a sha of 40 hex is allowed', () => {
+  scenario(({ tree, ctx }) => {
+    assert.equal(ruleCatalogEntries(ctx).status, 'PASS');
+    putCatalog(tree, [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']], (c) => {
+      c.plugins[0].source.sha = 'a'.repeat(40);
+      return c;
+    });
+    assert.equal(ruleCatalogEntries(ctx).status, 'PASS');
+  });
+});
+
+test('catalog-entries: a missing catalog, invalid JSON and a wrong marketplace name fail', () => {
+  scenario(({ tree, ctx }) => {
+    rmSync(join(tree, '.claude-plugin'), { recursive: true });
+    assert.deepEqual(ruleCatalogEntries(ctx).details, ['.claude-plugin/marketplace.json: missing']);
+    put(tree, '.claude-plugin/marketplace.json', '{ not json');
+    assert.match(ruleCatalogEntries(ctx).details[0], /not valid JSON/);
+    putCatalog(tree, [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']], (c) => ({ ...c, name: 'other' }));
+    assert.match(ruleCatalogEntries(ctx).details[0], /name is "other", expected "devran"/);
+    put(tree, '.claude-plugin/marketplace.json', JSON.stringify({ name: 'devran', plugins: 'x' }));
+    assert.match(ruleCatalogEntries(ctx).details.join('\n'), /"plugins" is not an array/);
+  });
+});
+
+test('catalog-entries: the entry names must equal the plugins/ names (missing, extra and duplicate)', () => {
+  scenario(({ tree, ctx }) => {
+    putCatalog(tree, [['alpha-companion', '1.2.3'], ['alpha-companion', '1.2.3'], ['ghost', '1.0.0']]);
+    const d = ruleCatalogEntries(ctx).details;
+    assert.ok(d.includes('catalog entry alpha-companion: listed more than once'));
+    assert.ok(d.includes('plugins/beta-content: no catalog entry'));
+    assert.ok(d.includes('plugins/aidd-orchestrator: no catalog entry'));
+    assert.ok(d.includes('catalog entry "ghost": no plugins/ folder of that name'));
+  });
+});
+
+test('catalog-entries: source kind, url, path and ref (tag of the plugin.json version) are each checked', () => {
+  const broken = (mutate) => {
+    let details;
+    scenario(({ tree, ctx }) => {
+      putCatalog(tree, [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']], (c) => { mutate(c.plugins[0]); return c; });
+      const r = ruleCatalogEntries(ctx);
+      assert.equal(r.status, 'FAIL');
+      details = r.details;
+    });
+    return details.join('\n');
+  };
+  assert.match(broken((e) => { e.source = 'plugins/alpha-companion'; }), /alpha-companion: source is not a git-subdir object/);
+  assert.match(broken((e) => { e.source.source = 'github'; }), /source is not a git-subdir object/);
+  assert.match(broken((e) => { e.source.url = 'https://github.com/other/skills.git'; }), /source\.url is "https:\/\/github\.com\/other\/skills\.git"/);
+  assert.match(broken((e) => { e.source.path = 'plugins/other'; }), /source\.path is "plugins\/other", expected plugins\/alpha-companion/);
+  // The ref follows the plugin.json version: a version bump without a ref bump fails.
+  assert.match(broken((e) => { e.source.ref = 'alpha-companion--v1.2.2'; }), /source\.ref is "alpha-companion--v1\.2\.2", expected alpha-companion--v1\.2\.3/);
+  assert.match(broken((e) => { delete e.source.ref; }), /source\.ref is undefined/);
+});
+
+test('catalog-entries: a version field and a sha that is not 40 hex characters fail', () => {
+  scenario(({ tree, ctx }) => {
+    const all = [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']];
+    putCatalog(tree, all, (c) => { c.plugins[0].version = '1.2.3'; return c; });
+    assert.deepEqual(ruleCatalogEntries(ctx).details, ['catalog entry alpha-companion: has a version field (the version comes from plugin.json)']);
+    for (const sha of ['abc123', 'A'.repeat(40), 'a'.repeat(41), 12345, null]) {
+      putCatalog(tree, all, (c) => { c.plugins[1].source.sha = sha; return c; });
+      assert.deepEqual(ruleCatalogEntries(ctx).details, ['catalog entry beta-content: source.sha is not 40 hex characters'], String(sha));
+    }
+  });
+});
+
+test('check-packages CLI: a fresh full dist exits 0; a dist missing one ZIP, or with an extra one, exits 1 naming it', () => {
+  scenario(({ tree, dist }) => {
+    const ok = cli(tree, dist);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /^PASS\s+dist-complete: /m);
+    assert.match(ok.stdout, /^PASS\s+dist-checksums: /m);
+    assert.match(ok.stdout, /^PASS\s+catalog-entries: /m);
+    assert.match(ok.stdout, /summary: 10 PASS, 0 FAIL, 0 EXPECTED FAIL, 1 UNCHECKED \(privacy-terms\)/);
+    rmSync(join(dist, 'wiki-pages-v1.2.1-lts.zip'));
+    const missing = cli(tree, dist);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stdout, /^FAIL\s+dist-complete: /m);
+    assert.match(missing.stdout, /missing wiki-pages-v1\.2\.1-lts\.zip/);
+    assert.match(missing.stdout, /wiki-pages-v1\.2\.1-lts\.zip is not in dist/);
+    writeFileSync(join(dist, 'extra-1.0.0.zip'), writeZip([{ name: 'extra/', dir: true }], { mtime: FIXED_DATE }));
+    const extra = cli(tree, dist);
+    assert.equal(extra.status, 1);
+    assert.match(extra.stdout, /unexpected extra-1\.0\.0\.zip/);
+  });
+});
+
+test('check-packages CLI: --tree together with --commit is a usage error (exit 2) before any check runs', () => {
+  scenario(({ tree, dist }) => {
+    const r = cli(tree, dist, ['--commit', 'HEAD']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--tree and --commit cannot be combined/);
+    assert.equal(r.stdout, '');
+  });
+});
+
+test('check-packages CLI: --commit exports plugins/ and the catalog; a commit without a catalog fails the catalog rule (no git error)', () => {
+  const dir = tempDir();
+  try {
+    const repo = makeTree(join(dir, 'repo'));
+    git(repo, ['init', '-q'], { timeout: 30_000 });
+    const withCatalog = commitAll(repo, 'with catalog');
+    const dist = join(dir, 'dist');
+    buildFromTree(repo, dist, { mtime: FIXED_DATE });
+    const script = fileURLToPath(new URL('../../scripts/check-packages.mjs', import.meta.url));
+    const check = (rev) => spawnSync(process.execPath, [script, '--repo', repo, '--commit', rev, '--dist', dist], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, PRIVACY_TERMS_FILE: '' } });
+    const ok = check(withCatalog);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /^PASS\s+catalog-entries: /m);
+    rmSync(join(repo, '.claude-plugin'), { recursive: true });
+    const without = commitAll(repo, 'drop catalog');
+    const r = check(without);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /^FAIL\s+catalog-entries: /m);
+    assert.match(r.stdout, /\.claude-plugin\/marketplace\.json: missing/);
+  } finally { cleanup(dir); }
 });
