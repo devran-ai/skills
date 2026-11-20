@@ -288,6 +288,35 @@ export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
   return r;
 }
 
+/** Every rule id, in report order. runAllRules returns exactly these ids (covered by a unit test). */
+export const RULE_IDS = [
+  'skill-frontmatter', 'no-aidd-skill-zip', 'zip-root', 'license-in-zips', 'notice-in-zips', 'no-cr', 'path-budget', 'privacy-terms',
+];
+
+/** Status given to a FAIL that the caller declared in advance with --expect-fail. It does not fail the run. */
+export const EXPECTED_FAIL = 'EXPECTED FAIL';
+
+/**
+ * Applies the --expect-fail allow-list to rule results. Each listed rule id must currently FAIL:
+ * its status becomes EXPECTED_FAIL (the run no longer counts it as a failure). A listed rule that does
+ * not fail (PASS, or UNCHECKED) is a problem, so a stale flag cannot outlive the failure it covers.
+ * An id that is not a rule is a UsageError. Every other result is returned unchanged.
+ * Returns { results, problems }; the caller exits non-zero when problems is not empty.
+ */
+export function applyExpectedFailures(results, expected) {
+  const ids = [...new Set(expected)];
+  const unknown = ids.filter((id) => !RULE_IDS.includes(id));
+  if (unknown.length) throw new UsageError(`unknown rule for --expect-fail: ${unknown.join(', ')} (known rules: ${RULE_IDS.join(', ')})`);
+  const problems = [];
+  const out = results.map((r) => {
+    if (!ids.includes(r.id)) return r;
+    if (r.status === 'FAIL') return { ...r, status: EXPECTED_FAIL };
+    problems.push(`${r.id}: expected FAIL (--expect-fail ${r.id}) but the rule is ${r.status}; remove --expect-fail ${r.id}`);
+    return r;
+  });
+  return { results: out, problems };
+}
+
 export function runAllRules(ctx) {
   if (!ctx.distDir || !existsSync(ctx.distDir)) {
     // ZIP-based rules cannot run; report that as a failure rather than skipping silently.

@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// Installs every plugin from a local catalog into the DEFAULT Claude config dir and measures the absolute
+// length of every path under <config>/plugins, for the Windows path budget (docs/ci.md).
+// Usage: CLAUDE_BIN=<claude> node scripts/measure-install-paths.mjs --repo <path> --sha <40-char> [--plugin <name>]... [--tmp <dir>]
+//        node scripts/measure-install-paths.mjs --measure-only --root <plugins dir> [--user-length <n>]
+// The config dir is $CLAUDE_CONFIG_DIR when set, else ~/.claude. The script refuses to install into a non-empty
+// <config>/plugins, so it cannot disturb a real setup: run it on a throwaway runner or with a temp CLAUDE_CONFIG_DIR.
+// Only `marketplace add` and `plugin install` run (no model calls). Exit: 0 within budget, 1 over budget or an install failed, 2 usage/input error.
+import './lib/require-node.mjs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { MARKETPLACE_NAME, discover, git, parseArgs, run, walkFiles } from './lib/common.mjs';
+import { buildCatalog, realConfigDir } from './lib/parity.mjs';
+import { estimateMarketplaceClone, formatSummary, judge, measureTree } from './lib/pathmeasure.mjs';
+
+const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
+const tail = (s, n = 2000) => (s.length > n ? `...${s.slice(-n)}` : s).trim();
+
+function claude(args, cwd, timeout) {
+  const r = run(CLAUDE_BIN, args, { cwd, timeout });
+  return { ...r, out: `${r.stdout}${r.stderr}`.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '') };
+}
+
+/** Throwaway clone + tags + catalog, then marketplace add and plugin install into the caller's config dir. */
+function install(args, pluginsDir) {
+  const repo = resolve(args.repo);
+  const base = mkdtempSync(join(args.tmp ? resolve(args.tmp) : tmpdir(), 'devran-paths-'));
+  const failures = [];
+  let clonePaths = [];
+  try {
+    const clone = join(base, 'clone');
+    git(repo, ['clone', '--quiet', '--no-hardlinks', repo, clone]);
+    if (run('git', ['-C', clone, 'cat-file', '-e', `${args.sha}^{commit}`]).status !== 0) git(clone, ['fetch', '--quiet', repo, args.sha]);
+    const exportDir = join(base, 'export');
+    mkdirSync(exportDir);
+    git(clone, ['archive', '--format=tar', '-o', join(base, 'export.tar'), args.sha, 'plugins/']);
+    const x = run('tar', ['-xf', join(base, 'export.tar'), '-C', exportDir]);
+    if (x.status !== 0) throw new Error(`tar extract failed: ${x.stderr}`);
+    const { plugins: all } = discover(exportDir);
+    const plugins = args.plugin.length ? args.plugin.map((n) => {
+      const p = all.find((q) => q.name === n);
+      if (!p) throw new Error(`plugin ${n} not found in ${args.sha}`);
+      return p;
+    }) : all;
+    if (!plugins.length) throw new Error('no plugins discovered or selected: nothing to measure');
+    clonePaths = plugins.flatMap((p) => walkFiles(p.path).files.map((f) => `plugins/${p.name}/${f}`));
+    for (const p of plugins) {
+      git(clone, ['-c', 'user.name=paths', '-c', 'user.email=paths@example.invalid', 'tag', '-a', '-m', `${p.name} ${p.version}`, `${p.name}--v${p.version}`, args.sha]);
+    }
+    const catalogDir = join(base, 'catalog');
+    mkdirSync(join(catalogDir, '.claude-plugin'), { recursive: true });
+    const catalog = buildCatalog({
+      repoUrl: pathToFileURL(clone).href, sha: args.sha,
+      plugins: plugins.map((p) => ({ name: p.name, version: p.version, dependencies: p.manifest.dependencies })),
+    });
+    writeFileSync(join(catalogDir, '.claude-plugin', 'marketplace.json'), JSON.stringify(catalog, null, 2) + '\n');
+    const add = claude(['plugin', 'marketplace', 'add', catalogDir], base, 120_000);
+    console.log(`claude plugin marketplace add <catalog>: exit ${add.status}`);
+    if (add.status !== 0) { console.log(tail(add.out)); throw new Error('marketplace add failed'); }
+    for (const p of plugins) {
+      const inst = claude(['plugin', 'install', `${p.name}@${MARKETPLACE_NAME}`], base, 180_000);
+      console.log(`claude plugin install ${p.name}@${MARKETPLACE_NAME}: exit ${inst.status}`);
+      if (inst.status !== 0) { console.log(tail(inst.out)); failures.push(p.name); }
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+  return { failures, clonePaths };
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2), {
+    repo: { default: null }, sha: { default: null }, plugin: { multi: true }, tmp: { default: null },
+    'measure-only': { flag: true }, root: { default: null }, 'user-length': { default: null },
+  });
+  const configDir = realConfigDir();
+  let root = args.root ? resolve(args.root) : join(configDir, 'plugins');
+  let installFailures = [];
+  let clonePaths = [];
+  if (!args['measure-only']) {
+    if (!args.repo || !/^[0-9a-f]{40}$/.test(args.sha ?? '')) {
+      throw new Error('usage: measure-install-paths.mjs --repo <path> --sha <40-char> [--plugin <name>]... [--tmp <dir>]  |  --measure-only --root <dir>');
+    }
+    if (args.root) throw new Error('--root is only for --measure-only (the install target is the config dir)');
+    if (existsSync(root) && readdirSync(root).length) throw new Error(`refusing to install into a non-empty plugins dir: ${root}`);
+    console.log(`config dir: ${configDir} (CLAUDE_CONFIG_DIR ${process.env.CLAUDE_CONFIG_DIR ? 'set' : 'not set, default home'})`);
+    ({ failures: installFailures, clonePaths } = install(args, root));
+  }
+  if (!existsSync(root)) throw new Error(`nothing to measure: ${root} does not exist`);
+  // The normalised column only makes sense below the home directory (its user name is what gets stretched).
+  const home = homedir();
+  const underHome = root.startsWith(home + sep);
+  const userLength = args['user-length'] !== null ? Number(args['user-length']) : underHome ? basename(home).length : null;
+  if (userLength !== null && !Number.isInteger(userLength)) throw new Error('--user-length must be an integer');
+  const groups = measureTree(root);
+  if (!groups.length && !installFailures.length) throw new Error(`nothing to measure: ${root} is empty`);
+  if (clonePaths.length) groups.push(estimateMarketplaceClone(root, MARKETPLACE_NAME, clonePaths));
+  const verdict = judge(groups, { userLength });
+  const summary = formatSummary(verdict, { root, userLength });
+  console.log(summary);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+  for (const r of verdict.failures) {
+    console.log(`FAIL ${r.group}: ${r.measured} chars (+${verdict.extra} normalised) + ${verdict.margin} margin reaches ${verdict.limit}: ${r.longest.rel}`);
+  }
+  for (const n of installFailures) console.log(`FAIL install of ${n}@${MARKETPLACE_NAME} did not succeed`);
+  const bad = verdict.failures.length + installFailures.length;
+  console.log(bad ? `\nsummary: FAIL (${bad})` : `\nsummary: PASS, longest path ${Math.max(...verdict.rows.map((r) => r.measured))} chars`);
+  process.exitCode = bad ? 1 : 0;
+}
+
+try { main(); } catch (e) { console.error(`error: ${e.message}`); process.exit(2); }

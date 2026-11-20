@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
 import { writeZip } from '../../scripts/lib/zip.mjs';
 import {
-  UsageError, WINDOWS_PATH_PREFIX_TEMPLATE, expectedRoot, invalidRegexLines, isBinary, parseTerms, scanText, ruleZipRoot, scanBuffer, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
+  EXPECTED_FAIL, RULE_IDS, UsageError, WINDOWS_PATH_PREFIX_TEMPLATE, applyExpectedFailures, expectedRoot, invalidRegexLines, isBinary, parseTerms, scanText, ruleZipRoot, scanBuffer, ruleLicenseInZips, ruleNoAiddSkillZip, ruleNoCarriageReturns, ruleNoticeInZips,
   rulePathBudget, rulePrivacyTerms, ruleSkillFrontmatter, runAllRules, windowsPathLength,
 } from '../../scripts/lib/checks.mjs';
 import { FIXED_DATE, cleanup, makeTree, put, skillMd, tempDir } from './fixtures.mjs';
@@ -314,7 +315,7 @@ test('check-packages CLI: invalid regex in the term file exits 2', () => {
   scenario(({ dir, tree, dist }) => {
     const termFile = join(dir, 'terms.txt');
     writeFileSync(termFile, 're:(\n');
-    const script = new URL('../../scripts/check-packages.mjs', import.meta.url).pathname;
+    const script = fileURLToPath(new URL('../../scripts/check-packages.mjs', import.meta.url));
     const r = spawnSync(process.execPath, [script, '--tree', tree, '--dist', dist], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, PRIVACY_TERMS_FILE: termFile } });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /invalid regular expression/);
@@ -364,4 +365,84 @@ test('parseTerms does not trim "re:" patterns (only the line ending); literals a
   assert.deepEqual(parseTerms('re:foo \r\n  lit  \n  re:bar \n'), ['re:foo ', 'lit', 're:bar ']);
   assert.deepEqual(hits(['re:foo '], 'a foo b\nfoo'), ['f:1:re:foo ']);
   assert.deepEqual(invalidRegexLines('re:ok \nre:(\n'), ['line 2: invalid regular expression']);
+});
+
+// --expect-fail: documented allow-list for rules that are known to FAIL (notice-in-zips until T-07).
+
+const cli = (tree, dist, extra = [], env = {}) => {
+  const script = fileURLToPath(new URL('../../scripts/check-packages.mjs', import.meta.url));
+  return spawnSync(process.execPath, [script, '--tree', tree, '--dist', dist, ...extra], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, ...env } });
+};
+
+test('RULE_IDS lists exactly the ids runAllRules reports, in order (also when dist is missing)', () => {
+  scenario(({ ctx }) => {
+    assert.deepEqual(runAllRules(ctx).map((r) => r.id), RULE_IDS);
+    assert.deepEqual(runAllRules({ ...ctx, distDir: join(ctx.distDir, 'nope') }).map((r) => r.id), RULE_IDS);
+  });
+});
+
+test('applyExpectedFailures: a failing listed rule becomes EXPECTED FAIL, others are untouched', () => {
+  scenario(({ ctx }) => {
+    const all = runAllRules(ctx);
+    const { results, problems } = applyExpectedFailures(all, ['notice-in-zips', 'notice-in-zips']);
+    assert.deepEqual(problems, []);
+    assert.equal(results.find((r) => r.id === 'notice-in-zips').status, EXPECTED_FAIL);
+    assert.deepEqual(results.find((r) => r.id === 'notice-in-zips').details, all.find((r) => r.id === 'notice-in-zips').details);
+    assert.deepEqual(results.filter((r) => r.id !== 'notice-in-zips'), all.filter((r) => r.id !== 'notice-in-zips'));
+  }, { notice: false });
+});
+
+test('applyExpectedFailures: a listed rule that passes (or is unchecked) is a problem naming the flag to remove', () => {
+  scenario(({ ctx }) => {
+    const { results, problems } = applyExpectedFailures(runAllRules(ctx), ['notice-in-zips', 'privacy-terms']);
+    assert.equal(problems.length, 2);
+    assert.match(problems[0], /notice-in-zips: expected FAIL .* but the rule is PASS; remove --expect-fail notice-in-zips/);
+    assert.match(problems[1], /privacy-terms: .* UNCHECKED; remove --expect-fail privacy-terms/);
+    assert.equal(results.find((r) => r.id === 'notice-in-zips').status, 'PASS');
+  });
+});
+
+test('applyExpectedFailures: an unknown rule id is a UsageError', () => {
+  assert.throws(() => applyExpectedFailures([], ['notice-in-zip']), (e) => e instanceof UsageError && /unknown rule for --expect-fail: notice-in-zip/.test(e.message));
+});
+
+test('check-packages CLI: the expected rule fails -> EXPECTED FAIL line, exit 0', () => {
+  scenario(({ tree, dist }) => {
+    const bare = cli(tree, dist);
+    assert.equal(bare.status, 1);
+    const r = cli(tree, dist, ['--expect-fail', 'notice-in-zips']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /^EXPECTED FAIL notice-in-zips: /m);
+    assert.match(r.stdout, /missing alpha-companion\/NOTICE\.txt/);
+    assert.match(r.stdout, /summary: 6 PASS, 0 FAIL, 1 EXPECTED FAIL \(notice-in-zips\), 1 UNCHECKED \(privacy-terms\)/);
+  }, { notice: false });
+});
+
+test('check-packages CLI: another rule that fails still exits 1, the expected one stays EXPECTED FAIL', () => {
+  scenario(({ tree, dist }) => {
+    put(tree, 'plugins/alpha-companion/README.md', '# a\r\nb\r\n');
+    const r = cli(tree, dist, ['--expect-fail', 'notice-in-zips']);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^EXPECTED FAIL notice-in-zips: /m);
+    assert.match(r.stdout, /^FAIL\s+no-cr: /m);
+    assert.match(r.stdout, /1 FAIL \(no-cr\), 1 EXPECTED FAIL \(notice-in-zips\)/);
+  }, { notice: false });
+});
+
+test('check-packages CLI: the expected rule passes -> exit 1 with a message to remove the flag', () => {
+  scenario(({ tree, dist }) => {
+    const r = cli(tree, dist, ['--expect-fail', 'notice-in-zips']);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^ERROR\s+notice-in-zips: expected FAIL .* but the rule is PASS; remove --expect-fail notice-in-zips/m);
+    assert.match(r.stdout, /^PASS\s+notice-in-zips: /m);
+  });
+});
+
+test('check-packages CLI: an unknown rule name exits 2 before any check runs', () => {
+  scenario(({ tree, dist }) => {
+    const r = cli(tree, dist, ['--expect-fail', 'no-such-rule']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /unknown rule for --expect-fail: no-such-rule/);
+    assert.equal(r.stdout, '');
+  });
 });

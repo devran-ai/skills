@@ -1,0 +1,40 @@
+name: Install pinned Claude Code CLI
+description: >-
+  Installs the Claude Code CLI at an exact version from the lockfile in .github/claude-cli/<version>
+  (npm ci checks every tarball against the integrity hash in that lockfile) and exports CLAUDE_BIN.
+  Needs a prior checkout and setup-node. No credentials: the CLI is only used for plugin commands and --version.
+inputs:
+  version:
+    description: Exact CLI version. A directory .github/claude-cli/<version> with package.json and package-lock.json must exist.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install Claude Code CLI from the lockfile
+      shell: bash
+      env:
+        CLAUDE_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        case "$CLAUDE_VERSION" in
+          *[!0-9.]*|"") echo "version must be an exact x.y.z, got: $CLAUDE_VERSION" >&2; exit 1 ;;
+        esac
+        src=".github/claude-cli/$CLAUDE_VERSION"
+        [ -f "$src/package.json" ] && [ -f "$src/package-lock.json" ] || { echo "no lockfile in $src" >&2; exit 1; }
+        dest="$RUNNER_TEMP/claude-cli-$CLAUDE_VERSION"
+        mkdir -p "$dest"
+        cp "$src/package.json" "$src/package-lock.json" "$dest/"
+        (cd "$dest" && npm ci --no-audit --no-fund --loglevel=error)
+        bin="$dest/node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+        [ -f "$bin" ] || { echo "CLI binary not found at $bin" >&2; exit 1; }
+        if command -v cygpath >/dev/null 2>&1; then bin="$(cygpath -m "$bin")"; fi
+        got="$("$bin" --version)"
+        echo "claude --version: $got"
+        [ "$got" = "$CLAUDE_VERSION (Claude Code)" ] || { echo "expected $CLAUDE_VERSION (Claude Code)" >&2; exit 1; }
+        {
+          echo "CLAUDE_BIN=$bin"
+          echo "DISABLE_AUTOUPDATER=1"
+          echo "DISABLE_TELEMETRY=1"
+          echo "DISABLE_ERROR_REPORTING=1"
+          echo "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+        } >> "$GITHUB_ENV"

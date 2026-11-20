@@ -1,0 +1,153 @@
+# CI
+
+One workflow, `.github/workflows/ci.yml`, runs on `pull_request`, on `push` to `main` and on `workflow_dispatch`. There is no schedule. A newer run on the same ref cancels the older one (`concurrency`). Every job has a `timeout-minutes`. The workflow has `permissions: contents: read` and nothing in it can write to the repository.
+
+Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Claude Code CLI is used only for `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list` and `--version`. Locally these commands ran with an empty config dir and no login. If a CLI version starts to ask for a login, the job fails with that message; do not add credentials, record it here and pin an older CLI instead.
+
+## What each job proves
+
+| Job | Runs on | Proves |
+|---|---|---|
+| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins; every unit test file passes (one process per file); `build-dist` works; `check-packages` passes (one expected failure, below) |
+| `windows-autocrlf` | Windows | With `core.autocrlf=true` and `core.longpaths=true` set before checkout, `.gitattributes` still yields LF in the working tree (`git ls-files --eol` has no `crlf`/`mixed`, no CR byte under `plugins/`), and the unit tests pass |
+| `install-parity` | ubuntu, macOS, Windows | `check-install-parity.mjs` installs every plugin from a throwaway catalog into an empty config dir; installed trees equal the ZIPs; `gitCommitSha` equals the commit; the caller's own config is unchanged |
+| `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`) |
+| `oldest-client` | ubuntu | Validate and install parity on the oldest Claude Code version known to be in use (2.1.215) |
+| `secret-scan` | ubuntu | `gitleaks git` finds no secret in the full history |
+
+`install-parity` and `windows-path-budget` use `github.sha`: the commit that was checked out. On a pull request that is the merge commit, which is what would land on `main`. The PR head commit is not used because a shallow merge checkout does not contain it, and building one commit while installing another would test nothing. `build-dist`, `check-packages` and the install all use that one commit.
+
+Windows jobs set `core.longpaths=true` before checkout, because without it a long path can be dropped silently. `check-checkout.sh` fails the job when any tracked file is missing from the working tree or the working tree differs from the commit.
+
+## Cost (private repository)
+
+GitHub bills private-repository minutes with multipliers: Linux 1x, Windows 2x, macOS 10x. Each job is rounded up to whole minutes. Estimate for one full run, based on local step timings (unit tests 8 s, build 0.3 s, parity 4 s, validate 6 s) plus about 1 to 2 minutes of runner start, checkout, Node setup and `npm ci` of the CLI:
+
+| Job | Runner minutes | Billed minutes |
+|---|---|---|
+| `checks` ubuntu / macOS / Windows | 2 / 2 / 3 | 2 / 20 / 6 |
+| `install-parity` ubuntu / macOS / Windows | 2 / 2 / 3 | 2 / 20 / 6 |
+| `windows-autocrlf` | 2 | 4 |
+| `windows-path-budget` | 3 | 6 |
+| `oldest-client` | 2 | 2 |
+| `secret-scan` | 1 | 1 |
+| **Total** | | **about 69** (plausible range 60 to 100) |
+
+This is an estimate, not a measurement. After the first real run, replace it with the billed figure from the run page ("Billable time"). Two macOS jobs are 40 of the 69 minutes. Levers, in order of effect:
+
+- Run `install-parity` on macOS only on pushes to `main`: add `if: matrix.os != 'macos-latest' || github.event_name == 'push'` to that job's steps, or drop `macos-latest` from its matrix. Saves about 20.
+- Merge `install-parity` into `checks` per operating system (one checkout, Node setup and CLI install instead of two). Saves about 6 to 10.
+- Push fewer commits to open pull requests. `cancel-in-progress` already stops superseded runs.
+
+Nothing is cached, so no cache needs a token or storage.
+
+## Pins and how to bump them
+
+Everything that runs in CI is pinned to an exact version. No range, no `latest`.
+
+| What | Pin | Where |
+|---|---|---|
+| `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) | `ci.yml` |
+| `actions/setup-node` | `949feb2413d6458794dcd2491c4babbbce0c15c1` (v7.1.0) | `ci.yml` |
+| Node | 22.23.2 | `NODE_VERSION` in `ci.yml` |
+| Claude Code CLI (main) | 2.1.326 | `CLAUDE_VERSION` in `ci.yml`, `.github/claude-cli/2.1.326/` |
+| Claude Code CLI (oldest client) | 2.1.215 | `CLAUDE_OLDEST_VERSION` in `ci.yml`, `.github/claude-cli/2.1.215/` |
+| gitleaks | 8.30.1, linux x64 tarball SHA-256 `551f6fc8...470eb` | `GITLEAKS_VERSION`, `GITLEAKS_SHA256` in `ci.yml` |
+
+**Actions.** Every `uses:` is a full 40-character commit SHA with a trailing `# vX.Y.Z` comment. `.github/dependabot.yml` opens one grouped weekly pull request (at most two open) that updates the SHA and the comment together. To bump by hand, look the tag up and check it resolves to a commit:
+
+```
+gh api repos/actions/checkout/git/ref/tags/v7.0.1 --jq '.object.type + " " + .object.sha'   # commit <sha>
+gh api repos/actions/checkout/commits/v7.0.1 --jq .sha                                      # same sha
+```
+
+Both calls must print the same SHA. A tag that points to a tag object (`tag` instead of `commit`) must be dereferenced; the second call does that. The local action `./.github/actions/setup-claude` is in the repository and is not pinned.
+
+**Node.** Use an exact `22.x.y` that is at least 22.2.0. ZIP checksums depend on the zlib inside Node, so the pin keeps builds comparable between runs. Check that the version exists at `https://nodejs.org/dist/index.json`.
+
+**Claude Code CLI.** It is installed from the official npm package `@anthropic-ai/claude-code` with `npm ci` against a committed lockfile, so every tarball (the package and its per-platform native binary) is checked against an integrity hash before any install script runs. Not `npm install -g`, no range. To bump:
+
+```
+mkdir -p .github/claude-cli/<new> && cd .github/claude-cli/<new>
+# package.json: same as the existing one with the new exact version
+npm install --package-lock-only --ignore-scripts
+```
+
+Then change `CLAUDE_VERSION` (or `CLAUDE_OLDEST_VERSION`), delete the old directory and run CI. Bump the main pin only after a local `claude plugin validate --strict` and a parity run on the new version. The oldest-client pin moves only when the oldest client in use changes.
+
+**gitleaks.** Take the version, then the SHA-256 of `gitleaks_<version>_linux_x64.tar.gz` from the release's `gitleaks_<version>_checksums.txt`, and confirm it with `gh api repos/gitleaks/gitleaks/releases/tags/v<version> --jq '.assets[] | select(.name=="gitleaks_<version>_linux_x64.tar.gz") | .digest'`. The job verifies the downloaded tarball against the pinned hash and against the release checksums file before it extracts or runs anything. Rule: any downloaded binary is verified before it runs.
+
+**Runner images.** `ubuntu-latest`, `macos-latest` and `windows-latest` move when GitHub moves them and cannot be pinned by SHA. A red run with no repository change is first a runner image change.
+
+## Expected failure: `notice-in-zips`
+
+`check-packages` currently has one known failure: the plugin roots have no `NOTICE.txt` yet (added in T-07), so `notice-in-zips` fails for the six plugin ZIPs. CI must neither stay red for that nor hide anything else, so `check-packages` takes an allow-list:
+
+```
+node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
+```
+
+- The listed rule fails: its line reads `EXPECTED FAIL`, the offending paths are still printed, the summary counts it separately, exit 0.
+- Any other rule fails: exit 1.
+- The listed rule does not fail (PASS or UNCHECKED): exit 1 with `remove --expect-fail <rule>`. A stale flag cannot outlive the failure it covers.
+- A name that is not a rule: exit 2 before any check runs.
+
+**Remove the flag in T-07**, in the same change that adds `NOTICE.txt` to the plugins: the run fails until you do. The flag is repeatable (`--expect-fail a --expect-fail b`); use it only for a failure that has an owner and a planned fix, and name that fix in the workflow comment.
+
+## What stays UNCHECKED in CI
+
+| Item | Why | Where it shows |
+|---|---|---|
+| `privacy-terms` rule | The term list is never in the repository or in CI, so `PRIVACY_TERMS_FILE` is unset. A repository secret was considered and left out: `check-packages` prints the matched term on a finding, and masking of a multi-line secret in logs is not guaranteed. The owner runs it locally with `.privacy-terms.local` before a release | `UNCHECKED privacy-terms` in the `checks` log |
+| `pega-companion` load | The plugin depends on `infinity-authoring@Pega`, which CI does not install and cannot fetch. Install and file parity are checked; the plugin does not load | `UNCHECKED pega-companion@devran ... load` in the `install-parity` log and job summary |
+| Exec bit on Windows | The install parity compares file modes on macOS and Linux only (`scripts/lib/parity.mjs`) | By design |
+| Real marketplace clone | Install parity uses a local catalog. A GitHub-hosted marketplace also clones the whole repository under `plugins\marketplaces\devran`; its path length is estimated, not measured (below) | Row `estimate: marketplaces/devran` in the path-budget summary |
+| Model behaviour | No model is called, so skills are not run | By design |
+
+## Windows path budget
+
+`windows-path-budget` installs all six plugins into the default config dir of a throwaway runner, so the prefix is the real one (`C:\Users\runneradmin\.claude\plugins\...`). `scripts/measure-install-paths.mjs` then measures every path under `plugins\` and writes a table to the job summary: per plugin the prefix up to the files, the longest absolute path and the file that causes it.
+
+Reading the table:
+
+- **Prefix to files**: length of `<home>\.claude\plugins\cache\devran\<plugin>\<version>\`. This is the real prefix on the runner.
+- **Longest path**: absolute length of the longest entry in that group.
+- **Normalised**: the longest path with the user name stretched to 20 characters, the assumption in `check-packages` (`WINDOWS_PATH_PREFIX_TEMPLATE`). The runner user is shorter, so measured plus normalised is the honest pair. A real user name longer than 20 characters is not covered; that is a stated limit.
+- **Verdict**: FAIL when longest path plus 40 reaches 260 (measured), or when the normalised length plus 40 does. The job then fails and names the longest entry.
+- The `estimate:` row is the longest path of a GitHub-added marketplace clone (`plugins\marketplaces\devran\plugins\<plugin>\...`), computed from the file list because a directory catalog does not create it.
+
+After the first Windows run, compare the measured prefix with `WINDOWS_PATH_PREFIX_TEMPLATE` in `scripts/lib/checks.mjs` (currently an estimate of 20 user-name characters) and update the constant and the "UNCHECKED until T-06" wording in `docs/packaging.md` accordingly. That edit was outside the scope of the change that added this job.
+
+The script refuses to install into a non-empty `<config>/plugins`, so running it locally against a real setup is safe; use a temp `CLAUDE_CONFIG_DIR`.
+
+## Reproducing a job locally
+
+From a clean clone (`git clone --depth 1` mimics the runner):
+
+```
+bash .github/scripts/check-checkout.sh
+bash .github/scripts/run-unit-tests.sh
+node scripts/build-dist.mjs --out dist
+node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
+CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/check-install-parity.mjs \
+  --dist dist --repo "$PWD" --sha "$(git rev-parse HEAD)"
+CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/measure-install-paths.mjs \
+  --repo "$PWD" --sha "$(git rev-parse HEAD)"
+gitleaks git --redact --no-banner --verbose --exit-code 1 .
+```
+
+## Security properties
+
+- `permissions: contents: read` at the top, no job overrides it, no token is written anywhere. `actions/checkout` runs with `persist-credentials: false`.
+- No `pull_request_target`, no `workflow_run`. Workflow files only use `${{ }}` for trusted values (`github.sha`, `runner.temp`, `matrix.os`, `env`, `inputs`) and never inside a `run:` script; scripts read environment variables.
+- Every third-party action is pinned to a commit SHA; the CLI, Node and gitleaks are exact versions, and the two downloaded artefacts (CLI tarballs, gitleaks) are verified before they run.
+- Secret scan: the gitleaks action needs a licence for organisation repositories, so the job downloads the release binary instead. Findings are redacted in the log (`--redact`). A false positive is handled with a `.gitleaksignore` entry (fingerprint from the log), reviewed like code.
+- `DISABLE_AUTOUPDATER`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` are set for the CLI, so the version cannot change mid-run and nothing is sent.
+
+## Known risks of the first run
+
+These could not be tried before the first run on GitHub:
+
+- Windows runs of the unit tests, `build-dist` and `check-install-parity` have not been executed on Windows by this change. The usual suspects are file modes in fixtures, `tar` and `git` path handling in the parity script, and the `claude.exe` path.
+- `oldest-client` (2.1.215) was not run locally. If it fails on the catalog schema (`git-subdir`), record the exact message here and decide whether the oldest supported client changes or the catalog does.
+- Whether `claude plugin install` from a local `file://` git source needs network access beyond `localhost` on a clean runner is confirmed by the first green `install-parity` run only.
