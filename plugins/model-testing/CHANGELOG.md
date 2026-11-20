@@ -4,6 +4,7 @@
 - Renamed from tosca-companion (trademark-free name; no functional change). The plugin is now `model-testing`, the skill is `model-testing` (was `tosca`) and the command is `/model-testing:model-testing` (was `/tosca-companion:tosca`).
 - Contains the `model-testing` skill 2.1.3 (rename only; see its CHANGELOG).
 - Added `NOTICE.txt` (non-affiliation and trademark attribution) and repository and homepage metadata; the owner and author string is now "Devran". The Tricentis mcp-skills notice and licence text stay in the skill and are referenced from the plugin `NOTICE.txt`.
+- Documentation: the skill's INSTALL.md is rewritten for the channels of this repository (marketplace, plugin ZIP, skill ZIP upload); the README says the skill is identical to the skill ZIP built from the same commit; the NOTICE files name Anthropic's legal entity (Anthropic, PBC); the skill heading matches the new name. No functional change.
 
 ## 1.0.3 LTS - 2026-11-19
 - Contains the `tosca` skill 2.1.2 (documentation-only patch: claude.ai menu paths; see its CHANGELOG). No installer or plugin change.

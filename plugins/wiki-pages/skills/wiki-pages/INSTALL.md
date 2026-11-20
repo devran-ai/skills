@@ -1,26 +1,40 @@
 # wiki-pages 1.2.2 LTS
 
-This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README at https://github.com/devran-ai/skills.
-
 Writes, updates and independently reviews professional Confluence pages, Dutch (nl-NL) by default or in another language on request, from brief to publication-ready text, with review findings tracked by ID (CF-001 and up).
 
-## Before you install
-If you have older `confluence-content-*` skills (creator, reviewer, orchestrator), or the skill `confluence-content` (renamed to `wiki-pages`), remove them first: a different name does not replace them, and both would answer the same requests.
+Status: the marketplace and the release assets become available with the first promoted release of https://github.com/devran-ai/skills. Until then, the steps below describe the intended channels. The commands come from Claude Code's documentation and have not been run against this repository yet.
+
+## Upgrading from an earlier private distribution
+Remove the older `confluence-content-*` skills (creator, reviewer, orchestrator) and the skill `confluence-content` (renamed to `wiki-pages`) first: a different name does not replace them, and both would answer the same requests. See https://github.com/devran-ai/skills/blob/main/docs/migration.md for the full steps and the old-to-new name table.
 
 ## Install
-- **claude.ai or Claude Desktop:** turn on code execution (Settings > Capabilities, "Code execution and file creation"), then upload this zip on the skills page (Customize > Skills, then "+", "+ Create skill" and "Upload a skill"). Each person uploads it to their own account. To update, upload the new zip and check that only one skill with this name is listed.
-- **Team or Enterprise:** an owner may need to allow skills first (Organization settings > Plugins & skills, Policy tab). If skill sharing is on, the maintainer can share the skill instead; recipients then get updates automatically.
-- **Claude Code:** skills you enable on claude.ai load in Claude Code when you sign in with the same account (Claude Code 2.1.273 or later; not with an API key or a third-party cloud provider). Or install locally: macOS/Linux `unzip wiki-pages-v1.2.2-lts.zip -d ~/.claude/skills/`; Windows PowerShell `Expand-Archive wiki-pages-v1.2.2-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"` (or the project's `.claude/skills/` for one project). This creates the `wiki-pages/` folder; then start a new session. Use one route, not both: two copies drift apart.
-- The Claude API is separate: skills uploaded on claude.ai are not available there.
+Use one route only. Two routes load the skill twice, and the copies drift apart.
+
+- **Claude Code, from the marketplace (recommended):**
+  1. Add the marketplace once: `claude plugin marketplace add devran-ai/skills`.
+  2. Install the plugin: `claude plugin install wiki-pages@devran`.
+  3. Run `/reload-plugins` in an open session, or start a new one.
+  Update with `claude plugin update wiki-pages@devran`. Remove with `claude plugin uninstall wiki-pages@devran`.
+- **Claude Code, from the plugin ZIP:** download `wiki-pages-<plugin version>.zip` and `SHA256SUMS.txt` from the GitHub release and verify the checksum (macOS, Linux: `grep -F " <file>" SHA256SUMS.txt | shasum -a 256 -c -`; Windows PowerShell: `Get-FileHash -Algorithm SHA256 <file>`, then compare the value with `SHA256SUMS.txt`). Extract the ZIP and start Claude Code with `claude --plugin-dir <folder>/wiki-pages`. This loads the plugin for one session only and nothing updates it. See https://github.com/devran-ai/skills/blob/main/docs/installation.md.
+- **claude.ai or Claude Desktop chat** (menu paths follow Anthropic's Help Center article "Use skills in Claude", checked 2026-11-20):
+  1. Turn on code execution: Settings > Capabilities, "Code execution and file creation" (called "Create and edit files" in the updated Settings layout).
+  2. Open Customize > Skills.
+  3. Select "+", then "+ Create skill", then "Upload a skill".
+  4. Upload `wiki-pages-v1.2.2-lts.zip`.
+  5. Switch the skill on.
+  Each person uploads it to their own account. To update, upload the new ZIP and check that only one skill with this name is listed.
+- **Team or Enterprise:** an owner enables code execution and skills in Organization settings > Plugins & skills (Policy tab). If skill sharing is on, the maintainer can share the skill instead.
+- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip wiki-pages-v1.2.2-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive wiki-pages-v1.2.2-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `wiki-pages/` folder; then start a new session.
+- The Claude API has its own mechanism for skills. It is not covered here and not yet verified for this skill.
 
 ## Use
-Start a request with `/wiki-pages` (for example `/wiki-pages help`) so that Claude uses the skill; a plain request may not load it. `/wiki-pages help` shows what it can do here; no setup is needed after upload.
+Start a request with `/wiki-pages:wiki-pages` (plugin) or `/wiki-pages` (skill copy), for example `/wiki-pages:wiki-pages help`, so that Claude uses the skill; a plain request may not load it. `help` shows what it can do here; no setup is needed after installation.
 
 ## Requirements
 Drafting and review work anywhere. Publishing needs a Confluence connector or API access and your explicit consent; without one you get paste-ready text and a conversion list. On Confluence Cloud, the Atlassian Rovo MCP server is the usual connector; Data Center gets paste-ready content or REST.
 
 ## Language
-Pages, placeholders and replacement text are written in Dutch (nl-NL) by default. Once the skill is loaded, a page language you name in the request is used right away. Whether Claude loads the skill on its own (automatic discovery) depends on its description, which covers pages in any requested language; to be sure it is used, start with `/wiki-pages`. Replies, briefs, handover notes, status reports and review reports are in English unless you explicitly ask for another language.
+Pages, placeholders and replacement text are written in Dutch (nl-NL) by default. Once the skill is loaded, a page language you name in the request is used right away. Whether Claude loads the skill on its own (automatic discovery) depends on its description, which covers pages in any requested language; to be sure it is used, start with the command above. Replies, briefs, handover notes, status reports and review reports are in English unless you explicitly ask for another language.
 
 ## Support
 LTS line 1.2.x, supported for 12 months from 2026-11-17. Patch releases carry security and correctness fixes only, each with a CHANGELOG entry; a published version is never rebuilt.

@@ -3,7 +3,8 @@
 ## 1.3.2 LTS - 2026-11-20
 - NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.
-- INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.
+- `metadata.reviewed` is now 2026-11-20. No behaviour change.
+- INSTALL.md rewritten for the channels of this repository (marketplace, plugin ZIP, skill ZIP upload where offered); the instructions for the earlier private installer packages are removed, and a short upgrade note points to `docs/migration.md`. The unsupported claim about the 1.2.x line is removed.
 
 ## 1.3.1 LTS - 2026-11-19
 - Documentation: the 1.3.x support window now states its start date (12 months from 2026-11-19) instead of "from its release date". No behaviour change.

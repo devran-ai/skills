@@ -9,7 +9,7 @@ Install from the `devran` marketplace: `claude plugin marketplace add devran-ai/
 Start requests with `/author-voice:author-voice`, for example `/author-voice:author-voice help`.
 
 ## Contents
-- `skills/author-voice/`: the `author-voice` skill, identical to the published skill zip of the same version.
+- `skills/author-voice/`: the `author-voice` skill, identical to the skill ZIP built from the same commit.
 - `agents/post-reviewer.md`: the independent reviewer used by the skill's review mode.
 
 ## Data
@@ -18,4 +18,4 @@ The plugin stores nothing by itself. The skill keeps the day's platform-check no
 Maintenance window (best effort): LTS line skill 2.0.x, 12 months from 2026-11-18; plugin 2.0.2. Patch releases carry fixes only.
 
 ## Licence and attribution
-Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic; other platform and product names mentioned are trademarks of their respective owners. The names are used only to describe compatibility.
+Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Anthropic, PBC, and not affiliated with the platforms named in its channel guides (LinkedIn, X, Instagram, YouTube, TikTok, Threads, Facebook, Reddit, Bluesky, Medium and others); their names are trademarks of their respective owners. Claude and Claude Code are trademarks of Anthropic, PBC; other platform and product names mentioned are trademarks of their respective owners. The names are used only to describe compatibility.

@@ -4,11 +4,11 @@ Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
-Independent project: not affiliated with, endorsed by or sponsored by Anthropic or Tricentis GmbH.
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic, PBC, or Tricentis GmbH.
 Product and company names are used only to describe compatibility with those products.
 
 Trademarks:
-- Claude and Claude Code are trademarks of Anthropic.
+- Claude and Claude Code are trademarks of Anthropic, PBC.
 - Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
 - All other trademarks are the property of their respective owners.
 

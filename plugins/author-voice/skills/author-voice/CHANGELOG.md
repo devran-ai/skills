@@ -3,7 +3,8 @@
 ## 2.0.2 LTS - 2026-11-20
 - NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.
-- INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.
+- `metadata.reviewed` is now 2026-11-20. No behaviour change.
+- INSTALL.md rewritten for the channels of this repository (marketplace, plugin ZIP, skill ZIP upload where offered); the instructions for the earlier private installer packages are removed, and a short upgrade note points to `docs/migration.md`. The statement about the 1.4.0 line is removed.
 
 ## 2.0.1 LTS - 2026-11-19
 - Documentation: claude.ai menu paths updated to Anthropic's Help Center (checked 2026-11-19): upload with Customize > Skills, "+", "+ Create skill", "Upload a skill"; code execution is "Code execution and file creation"; on Team and Enterprise an owner enables it in Organization settings > Plugins & skills, Policy tab. No behaviour change.

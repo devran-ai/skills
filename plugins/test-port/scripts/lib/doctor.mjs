@@ -129,7 +129,7 @@ export async function doctor() {
 export function doctorMarkdown(d) {
   const yes = (b) => (b ? "ok" : "needs action");
   const L = ["# Environment check", "", "| Item | Result |", "|---|---|",
-    `| OS | ${d.os} |`, `| Node | ${d.node} (${yes(d.nodeOk)}) |`, `| npm / git | ${d.npm ?? "missing"} / ${d.git ?? "missing"} |`, `| Claude Code CLI on PATH | ${d.claude ?? "no (needed only by the plugin installer)"} |`,
+    `| OS | ${d.os} |`, `| Node | ${d.node} (${yes(d.nodeOk)}) |`, `| npm / git | ${d.npm ?? "missing"} / ${d.git ?? "missing"} |`, `| Claude Code CLI on PATH | ${d.claude ?? "no (informational; not required by the migration tooling)"} |`,
     `| npm registry | ${d.npmRegistry.registry}, ${d.npmRegistry.reachable ? "reachable" : "not reachable"} |`, `| Proxy variables set | ${d.proxyVariablesSet.join(", ") || "none"} |`,
     `| Browsers | downloaded: ${d.browsers.downloaded.join(", ") || "none"}; installed channels: ${d.browsers.installedChannels.join(", ") || "none"} |`,
     `| Commander | ${d.commander.how}${d.commander.ports.length ? `: ports ${d.commander.ports.join(", ")}` : ""} |`,

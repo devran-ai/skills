@@ -6,10 +6,10 @@ compatibility: Works anywhere for drafting and review. Publishing needs a Conflu
 metadata:
   version: "1.2.2"
   release: "LTS"
-  reviewed: "2026-11-17"
+  reviewed: "2026-11-20"
 ---
 
-# Confluence content
+# Wiki pages
 
 One entry point for professional Confluence pages, Dutch (nl-NL) by default: write, update, review independently, and run the chain from brief to publication.
 

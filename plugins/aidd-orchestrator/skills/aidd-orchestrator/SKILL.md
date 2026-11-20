@@ -8,7 +8,7 @@ compatibility: Claude Code only (subagents, git worktrees, shell). Per-call suba
 metadata:
   version: "1.3.2"
   release: "LTS"
-  reviewed: "2026-11-19"
+  reviewed: "2026-11-20"
 ---
 
 # AIDD Orchestrator

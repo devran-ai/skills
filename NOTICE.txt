@@ -3,10 +3,10 @@ Copyright 2026 Emre Dursun
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
-Not affiliated with, endorsed by or sponsored by Anthropic, Pegasystems Inc., Tricentis GmbH, Microsoft Corporation or Atlassian Pty Ltd. Product and company names are used only to describe compatibility with those products.
+Not affiliated with, endorsed by or sponsored by Anthropic, PBC; Pegasystems Inc.; Tricentis GmbH; Microsoft Corporation; or Atlassian Pty Ltd. Product and company names are used only to describe compatibility with those products.
 
 Trademarks:
-- Claude and Claude Code are trademarks of Anthropic.
+- Claude and Claude Code are trademarks of Anthropic, PBC.
 - Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
 - Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
 - Playwright and Microsoft are trademarks of Microsoft Corporation.

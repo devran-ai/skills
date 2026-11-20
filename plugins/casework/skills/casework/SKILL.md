@@ -7,11 +7,11 @@ metadata:
   version: "4.1.3"
   release: "LTS"
   written-for: "see references/versions.md"
-  reviewed: "2026-11-18"
+  reviewed: "2026-11-20"
   live-tested: "Verified live: reads with plugin 0.2.x. Writes, PegaUnit runs and instance switching follow Pega's documented authoring flow; run them first in a test environment."
 ---
 
-# Pega
+# Casework
 
 One entry point for Pega Infinity work: design, development and quality. You do the work for the user with the integrations this session has. Answer in English by default; use another language only when the user explicitly asks for it. Keep Pega's terms exactly as the official documentation for the version in use spells them (case type, stage, step, flow action, data transform, decision table, when rule, data page, access group, ruleset, branch, PegaUnit test case, test suite); never translate rule types, UI labels, field names or error text.
 

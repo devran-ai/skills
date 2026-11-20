@@ -1,6 +1,6 @@
 # Baseline of imported plugins
 
-This document records what each plugin under `plugins/` was imported from, so the import can be re-verified with `scripts/manifest.mjs`. The shipped release packages are the baseline; the plugin trees were byte-identical to them at import, except for the intended differences listed below. T-07 then renamed them (section "Rename to trademark-free names" at the end), so a comparison with the old ZIPs now shows those changes too.
+This document records what each plugin under `plugins/` was imported from, so the import can be re-verified with `scripts/manifest.mjs`. The shipped release packages are the baseline; the plugin trees were byte-identical to them at import, except for the intended differences listed below. The plugins were then renamed (section "Rename to trademark-free names" below), so a comparison with the old ZIPs now shows those changes too.
 
 The companion and migration plugin trees contain only the inner plugin folder. The old `qa-*` marketplace wrapper and its `guides/` folder from the release ZIPs are not imported.
 
@@ -30,16 +30,16 @@ node scripts/manifest.mjs --compare <unzipped-inner-plugin-dir> plugins/<plugin>
 
 ## Intended differences from the shipped trees
 
-Until T-07, only `tosca-to-playwright` differed from its shipped tree:
+Before the rename, only `tosca-to-playwright` differed from its shipped tree:
 
 1. `templates/pega/tests/framework/fixtures/.gitkeep` (empty file added). Git cannot store an empty directory, and the shipped tree contains one at `templates/pega/tests/framework/fixtures/`.
 2. `scripts/lib/bdd.mjs`: in the comment on line 17, the lab-specific property-name example is replaced by `"APP_DateOfBirth"`. Privacy: the original example used a lab-specific property prefix. Comment only; no code change.
 
-Until T-07, the two wrapper plugins (`aidd-orchestrator`, `confluence-content`) kept their skills byte-identical to the shipped skill ZIPs. See the rename section below for what T-07 changed.
+Before the rename, the two wrapper plugins (`aidd-orchestrator`, `confluence-content`) kept their skills byte-identical to the shipped skill ZIPs. See the rename section below for what the rename changed.
 
-## Rename to trademark-free names (T-07, 2026-11-20)
+## Rename to trademark-free names (2026-11-20)
 
-The names in the tables above are the names as shipped and imported (history). T-07 renamed the plugins and skills so that no plugin, skill, folder or command name contains a third-party mark. The plugin folder and the plugin `name` are equal (enforced by `scripts/lib/common.mjs`).
+The names in the tables above are the names as shipped and imported (history). The rename changed the plugins and skills so that no plugin, skill, folder or command name contains a third-party mark. The plugin folder and the plugin `name` are equal (enforced by `scripts/lib/common.mjs`).
 
 | Imported as (plugin / skill) | Now (plugin = folder / skill folder and `name`) | Plugin version | Skill version | Command |
 |---|---|---|---|---|
@@ -50,8 +50,12 @@ The names in the tables above are the names as shipped and imported (history). T
 | author-voice-companion 2.0.1 / author-voice 2.0.1 | author-voice / author-voice (unchanged) | 2.0.2 | 2.0.2 | `/author-voice:author-voice` |
 | aidd-orchestrator (wrapper 1.0.0) / aidd-orchestrator 1.3.1 | aidd-orchestrator / aidd-orchestrator (both unchanged) | 1.0.1 | 1.3.2 | `/aidd-orchestrator:aidd-orchestrator` |
 
-Besides the rename, T-07 added `NOTICE.txt` to the repository root and to every plugin root, changed the author string to "Devran", and added `repository` and `homepage` to every `plugin.json`. The skill `NOTICE.txt` files say "Maintained by Devran" (this is why the author-voice and aidd-orchestrator skills get a patch version although their behaviour is unchanged). Inside `test-port`, the plugin name in generated file headers and the CLI banner is now `test-port`. Because of these changes the plugin trees no longer match the shipped ZIPs byte for byte; the SHA-256 values above identify what was imported, not what is built now.
+Besides the rename, the same change added `NOTICE.txt` to the repository root and to every plugin root, changed the author string to "Devran", and added `repository` and `homepage` to every `plugin.json`. The skill `NOTICE.txt` files say "Maintained by Devran" (this is why the author-voice and aidd-orchestrator skills get a patch version although their behaviour is unchanged). Inside `test-port`, the plugin name in generated file headers and the CLI banner is now `test-port`. Because of these changes the plugin trees no longer match the shipped ZIPs byte for byte; the SHA-256 values above identify what was imported, not what is built now.
 
-### Owner exception: descriptive internal paths
+### Exception: descriptive internal paths
 
-Internal template and generated-project paths such as `plugins/test-port/templates/pega/`, `src/pega/` and `src/tosca/` keep their descriptive names (owner decision, 2026-11-20). Renaming them would change the layout of already generated projects. They are paths inside templates and generated code, not product, plugin, skill, agent or command names, so the naming rule of the rename does not apply to them. The same holds for the vendor-term identifiers inside those projects (for example the `tosca:check` npm scripts).
+Internal template and generated-project paths such as `plugins/test-port/templates/pega/`, `src/pega/` and `src/tosca/` keep their descriptive names. Renaming them would change the layout of already generated projects. They are paths inside templates and generated code, not product, plugin, skill, agent or command names, so the naming rule of the rename does not apply to them. The same holds for the vendor-term identifiers inside those projects (for example the `tosca:check` npm scripts).
+
+### Exception: internal identifiers of `test-port`
+
+The CLI name `t2p` (`plugins/test-port/scripts/t2p.mjs` and the `t2p <command>` calls in the skill and the generated projects), the `T2P_*` environment variables (for example `T2P_SECRET_STEP_PASSWORD`, `T2P_MUTANT` and `T2P_SHARD`) and the `.t2p-new` files that regeneration writes next to edited files are internal identifiers. They are kept for compatibility with projects that were already generated with the plugin, which refer to them. They are not product, plugin, skill, agent or command names: the plugin is `test-port` and its command is `/test-port:migrate`.

@@ -4,6 +4,7 @@
 - Renamed from pega-companion (trademark-free name; no functional change). The plugin is now `casework`, the skill is `casework` (was `pega`) and the command is `/casework:casework` (was `/pega-companion:pega`).
 - Contains the `casework` skill 4.1.3 (rename only; see its CHANGELOG).
 - Added `NOTICE.txt` (non-affiliation and trademark attribution) and repository and homepage metadata; the owner and author string is now "Devran".
+- Documentation: the skill's INSTALL.md is rewritten for the channels of this repository (marketplace, plugin ZIP, skill ZIP upload); the README says the skill is identical to the skill ZIP built from the same commit; the NOTICE files name Anthropic's legal entity (Anthropic, PBC); the skill heading matches the new name. No functional change.
 
 ## 1.0.4 LTS - 2026-11-19
 - Contains the `pega` skill 4.1.2 (documentation-only patch: claude.ai menu paths; see its CHANGELOG). No installer or plugin change.
