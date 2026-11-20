@@ -47,7 +47,9 @@ if (process.cwd() !== ROOT) process.chdir(ROOT);
 // also after a timeout. T2P_KEEP=1 keeps it for inspection.
 const TMPROOT = mkdtempSync(join(realpathSync(tmpdir()), "plugin-tests-"));
 const TMPENV = { TMPDIR: TMPROOT, TEMP: TMPROOT, TMP: TMPROOT };
-const finish = (code) => { if (process.env.T2P_KEEP !== "1") cleanWork(TMPROOT); process.exit(code); };
+// After SIGINT/SIGTERM the run ends with 130/143, whichever path reaches finish() first.
+let stopCode = null;
+const finish = (code) => { if (process.env.T2P_KEEP !== "1") cleanWork(TMPROOT); process.exit(stopCode ?? code); };
 
 // The one running child. It leads its own process group (POSIX), and everything below it stays in that group.
 let current = null;
@@ -81,8 +83,9 @@ function run(cmd, cmdArgs, { cwd = ROOT, env = {}, timeoutMs, shell = false }) {
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
     console.error(`${sig} received: stopping the test process group`);
+    stopCode ??= sig === "SIGINT" ? 130 : 143;
     stopTree(current, false);
-    setTimeout(() => { stopTree(current, true); finish(sig === "SIGINT" ? 130 : 143); }, GRACE_MS).unref();
+    setTimeout(() => { stopTree(current, true); finish(stopCode); }, GRACE_MS).unref();
   });
 }
 const group = (title, fn) => { if (process.env.GITHUB_ACTIONS) console.log(`::group::${title}`); return fn().finally(() => { if (process.env.GITHUB_ACTIONS) console.log("::endgroup::"); }); };

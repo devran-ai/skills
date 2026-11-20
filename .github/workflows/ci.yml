@@ -28,7 +28,8 @@ env:
   GITLEAKS_VERSION: 8.30.1
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
   # Pull requests run only the light plugin tests. Set to '1' to run the Playwright suites on pull requests too
-  # (the Linux leg then takes about 30 to 40 minutes longer; see docs/ci.md, "Plugin tests").
+  # (the Linux leg then takes about 30 to 40 minutes longer; see docs/ci.md, "Plugin tests"), and raise the job
+  # limit of `checks` as its comment says.
   PLUGIN_TESTS_FULL_ON_PR: '0'
 
 jobs:
@@ -36,9 +37,11 @@ jobs:
   checks:
     name: checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # The Linux leg can run the Playwright suites of test-port (see the "Plugin tests" step): install and run need
-    # 89 minutes at most (tests/plugin-limits.mjs), the step limit is 100, this limit 115. macOS and Windows keep 20.
-    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 115 || 20 }}
+    # The Linux leg runs the Playwright suites of test-port on push and manual runs (see the "Plugin tests" step):
+    # install and run need 89 minutes at most (tests/plugin-limits.mjs), the step limit is 100, this limit 115.
+    # Pull requests and macOS/Windows keep 20. The env context is not available here, so when PLUGIN_TESTS_FULL_ON_PR
+    # is set to '1', also change "github.event_name != 'pull_request'" below to "true".
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && 115 || 20 }}
     strategy:
       fail-fast: false
       matrix:
