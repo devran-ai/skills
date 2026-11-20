@@ -51,3 +51,7 @@ The names in the tables above are the names as shipped and imported (history). T
 | aidd-orchestrator (wrapper 1.0.0) / aidd-orchestrator 1.3.1 | aidd-orchestrator / aidd-orchestrator (both unchanged) | 1.0.1 | 1.3.2 | `/aidd-orchestrator:aidd-orchestrator` |
 
 Besides the rename, T-07 added `NOTICE.txt` to the repository root and to every plugin root, changed the author string to "Devran", and added `repository` and `homepage` to every `plugin.json`. The skill `NOTICE.txt` files say "Maintained by Devran" (this is why the author-voice and aidd-orchestrator skills get a patch version although their behaviour is unchanged). Inside `test-port`, the plugin name in generated file headers and the CLI banner is now `test-port`. Because of these changes the plugin trees no longer match the shipped ZIPs byte for byte; the SHA-256 values above identify what was imported, not what is built now.
+
+### Owner exception: descriptive internal paths
+
+Internal template and generated-project paths such as `plugins/test-port/templates/pega/`, `src/pega/` and `src/tosca/` keep their descriptive names (owner decision, 2026-11-20). Renaming them would change the layout of already generated projects. They are paths inside templates and generated code, not product, plugin, skill, agent or command names, so the naming rule of the rename does not apply to them. The same holds for the vendor-term identifiers inside those projects (for example the `tosca:check` npm scripts).

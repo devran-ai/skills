@@ -1,5 +1,7 @@
 # wiki-pages 1.2.2 LTS
 
+This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README.
+
 Writes, updates and independently reviews professional Confluence pages, Dutch (nl-NL) by default or in another language on request, from brief to publication-ready text, with review findings tracked by ID (CF-001 and up).
 
 ## Before you install

@@ -2,6 +2,7 @@
 
 ## 1.3.2 LTS - 2026-11-20
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.
+- INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.
 
 ## 1.3.1 LTS - 2026-11-19
 - Documentation: the 1.3.x support window now states its start date (12 months from 2026-11-19) instead of "from its release date". No behaviour change.

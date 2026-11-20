@@ -2,6 +2,7 @@
 
 ## 2.0.2 LTS - 2026-11-20
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.
+- INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.
 
 ## 2.0.1 LTS - 2026-11-19
 - Documentation: claude.ai menu paths updated to Anthropic's Help Center (checked 2026-11-19): upload with Customize > Skills, "+", "+ Create skill", "Upload a skill"; code execution is "Code execution and file creation"; on Team and Enterprise an owner enables it in Organization settings > Plugins & skills, Policy tab. No behaviour change.

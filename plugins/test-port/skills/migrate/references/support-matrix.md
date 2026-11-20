@@ -1,4 +1,4 @@
-# Support matrix (1.0.x LTS; evidence from the 1.0.0 code, unchanged in 1.0.1; 1.0.2 changes only the plugin name in generated header comments)
+# Support matrix (1.0.x LTS; evidence from the 1.0.0 code, unchanged in 1.0.1; 1.0.2 changes only the generator header text: regenerating a project proven with an earlier version reopens L3 to L5, see the 1.0.2 upgrade note in CHANGELOG.md)
 
 "Supported" means a combination that has run, with its evidence. Everything else is **to verify**: it is expected to work but has not run yet. Prove it at the site before relying on it.
 
