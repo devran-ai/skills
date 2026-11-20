@@ -1,6 +1,6 @@
 # wiki-pages 1.2.2 LTS
 
-This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README.
+This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README at https://github.com/devran-ai/skills.
 
 Writes, updates and independently reviews professional Confluence pages, Dutch (nl-NL) by default or in another language on request, from brief to publication-ready text, with review findings tracked by ID (CF-001 and up).
 

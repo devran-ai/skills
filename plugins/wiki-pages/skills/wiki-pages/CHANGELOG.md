@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.2.2 LTS - 2026-11-20
+- NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Renamed from `confluence-content` (trademark-free name; no functional change): SKILL.md `name` is `wiki-pages`, the command is `/wiki-pages` and the zip is `wiki-pages-v1.2.2-lts.zip`. A skill uploaded under the old name is not replaced: remove the earlier `confluence-content` skill first.
 - Attribution: `NOTICE.txt` names Devran as maintainer.
 - INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.

@@ -1,6 +1,6 @@
 # model-testing 2.1.3 LTS
 
-This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README.
+This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README at https://github.com/devran-ai/skills.
 
 Tricentis Tosca Commander agent: does authorised Tosca work itself through the Tosca MCP server, TCShell, TCAPI and, where the session has it, computer use: reads and explains workspaces, runs tests and analyses their logs, builds and fixes TestCases, TCPs and ExecutionLists, and saves.
 

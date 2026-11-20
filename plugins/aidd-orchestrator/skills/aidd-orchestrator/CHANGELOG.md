@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.3.2 LTS - 2026-11-20
+- NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.
 - INSTALL.md: a first line says that it describes the earlier private installer packages; the full rewrite follows.
 

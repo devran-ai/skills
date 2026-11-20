@@ -3,3 +3,11 @@ Copyright 2026 Emre Dursun
 Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic or Atlassian Pty Ltd.
+Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- Confluence and Atlassian are trademarks or registered trademarks of Atlassian Pty Ltd.
+- All other trademarks are the property of their respective owners.

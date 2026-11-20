@@ -24,7 +24,7 @@ Docs: `CHANGELOG.md`, `skills/migrate/references/support-matrix.md` (proven comb
 
 ## Status (1.0.0 LTS, 2026-11-17; 1.0.1 changes no code; 1.0.2 changes only generator header text, see the upgrade note)
 
-**Upgrade note (1.0.2).** The generator header changed from `tosca-to-playwright` to `test-port` in every generated file. Regenerating a project proven with an earlier version rewrites that header; the proof hash changes, so L3 to L5 reopen and must be re-proven; files you edited receive `.t2p-new` copies that differ only in that header; the generated test behaviour is unchanged. Details: `CHANGELOG.md`. The evidence below was gathered with 1.0.0 code and counts for a project only while its generated code is unchanged.
+**Upgrade note (1.0.2).** The generator header changed from `tosca-to-playwright` to `test-port` in every generated file. Regenerating a project proven with an earlier version rewrites that header; the proof hash changes, so L3 to L5 reopen and must be re-proven; files you edited receive `.t2p-new` copies: the newly generated version, which differs from the earlier generated version only in that header (your edited file is left as it is). Details: `CHANGELOG.md`. The evidence below was gathered with 1.0.0 code and counts for a project only while its generated code is unchanged.
 
 "PLR" below is the maintainer's reference lab application: a fictional Personal Loan Request app on a Pega Infinity 26.1 lab, tested with Tosca Commander 2026.1.2. It is not a client. The evidence is in the support matrix (`skills/migrate/references/support-matrix.md`).
 

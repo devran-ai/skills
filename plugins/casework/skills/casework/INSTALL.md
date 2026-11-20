@@ -1,6 +1,6 @@
 # casework 4.1.3 LTS
 
-This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README.
+This file describes the earlier private installer packages; for this repository's marketplace and release ZIPs see the repository README at https://github.com/devran-ai/skills.
 
 One skill for Pega Infinity design, development and quality: case design and user stories, rule defects and fixes, PegaUnit, Application Tests, DX API tests and result analysis.
 
