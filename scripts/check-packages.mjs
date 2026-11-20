@@ -11,7 +11,7 @@ import './lib/require-node.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { git, parseArgs, run } from './lib/common.mjs';
+import { extractTar, git, parseArgs } from './lib/common.mjs';
 import { EXPECTED_FAIL, RULE_IDS, UsageError, applyExpectedFailures, runAllRules } from './lib/checks.mjs';
 
 function exportCommit(repo, rev, tmp) {
@@ -19,9 +19,7 @@ function exportCommit(repo, rev, tmp) {
   const tarFile = join(tmp, 'export.tar');
   git(repo, ['archive', '--format=tar', '-o', tarFile, sha, 'plugins/']);
   const dir = join(tmp, 'tree');
-  run('mkdir', ['-p', dir]);
-  const x = run('tar', ['-xf', tarFile, '-C', dir]);
-  if (x.status !== 0) throw new Error(`tar extract failed: ${x.stderr.trim()}`);
+  extractTar(tarFile, dir);
   return { dir, sha };
 }
 

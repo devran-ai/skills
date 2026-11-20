@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildFromTree } from './lib/build.mjs';
-import { git, parseArgs, run } from './lib/common.mjs';
+import { extractTar, git, parseArgs } from './lib/common.mjs';
 
 function main() {
   const args = parseArgs(process.argv.slice(2), {
@@ -23,9 +23,7 @@ function main() {
     const tarFile = join(tmp, 'export.tar');
     git(repo, ['archive', '--format=tar', '-o', tarFile, sha, 'plugins/']);
     const exportDir = join(tmp, 'tree');
-    run('mkdir', ['-p', exportDir]);
-    const x = run('tar', ['-xf', tarFile, '-C', exportDir]);
-    if (x.status !== 0) throw new Error(`tar extract failed: ${x.stderr.trim()}`);
+    extractTar(tarFile, exportDir);
     const out = resolve(args.out);
     const results = buildFromTree(exportDir, out, { mtime });
     console.log(`commit ${sha}`);
