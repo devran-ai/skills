@@ -4,7 +4,7 @@ Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
-Independent project: not affiliated with, endorsed by or sponsored by Anthropic or Pegasystems Inc..
+Independent project: not affiliated with, endorsed by or sponsored by Anthropic or Pegasystems Inc.
 Product and company names are used only to describe compatibility with those products.
 
 Trademarks:
