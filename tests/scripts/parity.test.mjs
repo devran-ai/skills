@@ -51,7 +51,7 @@ test('any other extra, missing or changed file is a difference', () => {
     put(actual, 'extra.txt', 'x');
     const r = compareTrees(expected, actual);
     assert.equal(r.status, 'different');
-    assert.match(r.diff, /\+f 644 [0-9a-f]{64} extra\.txt/);
+    assert.match(r.diff, /\+f (644|-) [0-9a-f]{64} extra\.txt/); // mode is '-' on Windows (not compared there)
   });
   pair(({ expected, actual }) => {
     put(actual, 'skills/a/SKILL.md', 'changed\n');

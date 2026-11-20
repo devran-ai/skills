@@ -27,7 +27,7 @@ test('empty directory is listed, root is not', () => {
   assert.deepEqual(lines(run(d).out), ['d - - empty']);
 });
 
-test('exec bit gives 755, otherwise 644; --no-mode gives -', () => {
+test('exec bit gives 755, otherwise 644; --no-mode gives -', { skip: process.platform === 'win32' && 'Windows has no exec bit' }, () => {
   const d = tmp();
   writeFileSync(join(d, 'x.sh'), 'x'); chmodSync(join(d, 'x.sh'), 0o755);
   writeFileSync(join(d, 'y.txt'), 'y'); chmodSync(join(d, 'y.txt'), 0o644);
@@ -35,7 +35,7 @@ test('exec bit gives 755, otherwise 644; --no-mode gives -', () => {
   assert.deepEqual(lines(run(d, '--no-mode').out), [`f - ${sha('x')} x.sh`, `f - ${sha('y')} y.txt`]);
 });
 
-test('symlinks, including dangling, are hashed from the target string', () => {
+test('symlinks, including dangling, are hashed from the target string', { skip: process.platform === 'win32' && 'Windows stores symlink targets with backslashes and needs extra privileges' }, () => {
   const d = tmp();
   symlinkSync('nowhere/target', join(d, 'dangling'));
   assert.deepEqual(lines(run(d).out), [`l - ${sha('nowhere/target')} dangling`]);
@@ -93,7 +93,7 @@ test('missing dir and file-as-dir exit 2', () => {
   assert.equal(run('--compare', a).code, 2);
 });
 
-test('newline in a path exits 2', () => {
+test('newline in a path exits 2', { skip: process.platform === 'win32' && 'NTFS does not allow a newline in a file name' }, () => {
   const d = tmp();
   writeFileSync(join(d, 'a\nb'), 'x');
   const r = run(d);
@@ -188,7 +188,7 @@ test('writeAllSync retries on EAGAIN, then continues; gives up after maxRetries'
   assert.throws(() => writeAllSync(1, 'x', { write: other, wait: () => {} }), { code: 'EIO' });
 });
 
-test('an excluded path containing a newline does not abort; a non-excluded one still does', () => {
+test('an excluded path containing a newline does not abort; a non-excluded one still does', { skip: process.platform === 'win32' && 'NTFS does not allow a newline in a file name' }, () => {
   const d = tmp();
   writeFileSync(join(d, 'a\nb'), 'x'); writeFileSync(join(d, 'keep'), 'k');
   const r = run(d, '--exclude', 'a\nb');

@@ -64,7 +64,7 @@ test('extractZip writes files with the exec bit and rejects path traversal', () 
   try {
     extractZip(writeZip(entries(), { mtime: FIXED_DATE }), dir);
     assert.equal(readFileSync(join(dir, 'root/ünï.txt'), 'utf8'), 'utf8\n');
-    assert.ok(statSync(join(dir, 'root/sub/run.sh')).mode & 0o100);
+    if (process.platform !== 'win32') assert.ok(statSync(join(dir, 'root/sub/run.sh')).mode & 0o100); // no exec bit on Windows
     assert.ok(!(statSync(join(dir, 'root/z.txt')).mode & 0o100));
     const evil = writeZip([{ name: '../escape.txt', data: Buffer.from('x') }], { mtime: FIXED_DATE });
     assert.throws(() => extractZip(evil, join(dir, 'out')), /unsafe path/);

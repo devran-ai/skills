@@ -94,6 +94,10 @@ node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
 
 **Remove the flag in T-07**, in the same change that adds `NOTICE.txt` to the plugins: the run fails until you do. The flag is repeatable (`--expect-fail a --expect-fail b`); use it only for a failure that has an owner and a planned fix, and name that fix in the workflow comment.
 
+## Windows and POSIX-only behaviour
+
+Windows has no exec bit, stores symlink targets with backslashes, and does not allow a newline in a file name. The unit tests for those behaviours skip on Windows (the skip reason is printed), and the exec-bit assertions in the build and ZIP tests run only on macOS and Linux. Install parity on Windows compares without modes (`--no-mode`), as specified. Release ZIPs must therefore be built on Linux (the release workflow, T-10), so that exec bits are recorded.
+
 ## What stays UNCHECKED in CI
 
 | Item | Why | Where it shows |
