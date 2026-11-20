@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Checks the plugin tree at a commit and the built ZIPs. Exits non-zero on any FAIL.
+// Checks the plugin tree and marketplace catalog at a commit, and the built ZIPs in dist. Exits non-zero on any FAIL.
 // Usage: node scripts/check-packages.mjs [--dist <dir>] [--commit <rev>] [--repo <dir>] [--tree <dir>]
-//   --tree <dir> checks a directory that contains plugins/ instead of exporting a commit.
+//   --tree <dir> checks a directory that contains plugins/ (and .claude-plugin/marketplace.json) instead of
+//   exporting a commit. --tree together with --commit is a usage error (exit 2): the two name different sources.
 //   --expect-fail <rule-id> (repeatable) lists a rule that is known to FAIL. Its FAIL is reported as
 //   EXPECTED FAIL and does not fail the run; if the rule does not FAIL, the run fails so the flag is removed.
 //   Any other FAIL still exits 1. An unknown rule id exits 2.
@@ -11,13 +12,15 @@ import './lib/require-node.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { extractTar, git, parseArgs } from './lib/common.mjs';
-import { EXPECTED_FAIL, RULE_IDS, UsageError, applyExpectedFailures, runAllRules } from './lib/checks.mjs';
+import { extractTar, git, parseArgs, run } from './lib/common.mjs';
+import { CATALOG_PATH, EXPECTED_FAIL, RULE_IDS, UsageError, applyExpectedFailures, runAllRules } from './lib/checks.mjs';
 
 function exportCommit(repo, rev, tmp) {
   const sha = git(repo, ['rev-parse', '--verify', `${rev}^{commit}`]).stdout.trim();
   const tarFile = join(tmp, 'export.tar');
-  git(repo, ['archive', '--format=tar', '-o', tarFile, sha, 'plugins/']);
+  // The catalog is exported only when the commit has it; its absence is a FAIL of the catalog rule, not a git error.
+  const hasCatalog = run('git', ['-C', repo, 'cat-file', '-e', `${sha}:${CATALOG_PATH}`]).status === 0;
+  git(repo, ['archive', '--format=tar', '-o', tarFile, sha, 'plugins/', ...(hasCatalog ? [CATALOG_PATH] : [])]);
   const dir = join(tmp, 'tree');
   extractTar(tarFile, dir);
   return { dir, sha };
@@ -25,17 +28,18 @@ function exportCommit(repo, rev, tmp) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2), {
-    dist: { default: 'dist' }, commit: { default: 'HEAD' }, repo: { default: '.' }, tree: { default: null },
+    dist: { default: 'dist' }, commit: { default: null }, repo: { default: '.' }, tree: { default: null },
     'expect-fail': { multi: true },
   });
   const unknown = args['expect-fail'].filter((id) => !RULE_IDS.includes(id));
   if (unknown.length) throw new UsageError(`unknown rule for --expect-fail: ${unknown.join(', ')} (known rules: ${RULE_IDS.join(', ')})`);
+  if (args.tree && args.commit !== null) throw new UsageError('--tree and --commit cannot be combined: --tree checks a directory, --commit exports a commit');
   const tmp = mkdtempSync(join(tmpdir(), 'devran-check-'));
   try {
     let treeRoot = args.tree ? resolve(args.tree) : null;
     let label = `tree ${treeRoot}`;
     if (!treeRoot) {
-      const ex = exportCommit(resolve(args.repo), args.commit, tmp);
+      const ex = exportCommit(resolve(args.repo), args.commit ?? 'HEAD', tmp);
       treeRoot = ex.dir;
       label = `commit ${ex.sha}`;
     }

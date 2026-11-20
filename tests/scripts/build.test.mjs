@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, symlinkSync } from 'node:fs';
+import { readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
+import { commitAll, discover, git, run, tagPlugin } from '../../scripts/lib/common.mjs';
 import { nodeVersionOk } from '../../scripts/lib/require-node.mjs';
 import { readZip } from '../../scripts/lib/zip.mjs';
 import { FIXED_DATE, cleanup, makeTree, put, tempDir } from './fixtures.mjs';
@@ -106,11 +109,15 @@ test('refuses an --out dir holding foreign files, and replaces stale build outpu
   });
 });
 
-test('refuses symlinks and a missing upload-capable skill', () => {
-  withBuild(({ dir, tree, out }) => {
+// Creating a symlink on Windows needs Developer Mode or an elevated process (EPERM otherwise).
+test('refuses symlinks', { skip: process.platform === 'win32' ? 'symlink creation needs Developer Mode on Windows (EPERM)' : false }, () => {
+  withBuild(({ tree, out }) => {
     symlinkSync('README.md', join(tree, 'plugins', 'alpha-companion', 'link.md'));
     assert.throws(() => buildFromTree(tree, out, { mtime: FIXED_DATE }), /symlinks are not supported/);
   });
+});
+
+test('refuses a missing upload-capable skill', () => {
   withBuild(({ tree, out }) => {
     cleanup(join(tree, 'plugins', 'beta-content', 'skills', 'author-voice'));
     assert.throws(() => buildFromTree(tree, out, { mtime: FIXED_DATE }), /author-voice.*found 0 times/);
@@ -125,4 +132,67 @@ test('Node version gate: 22.2.0 (zlib.crc32) or later', () => {
   assert.equal(nodeVersionOk('22.0.0'), false);
   assert.equal(nodeVersionOk('20.19.0'), false);
   assert.equal(typeof (process.versions.node && nodeVersionOk(process.versions.node)), 'boolean');
+});
+
+const SCRIPTS = fileURLToPath(new URL('../../scripts', import.meta.url));
+const node = (script, args, env = {}) => spawnSync(process.execPath, [join(SCRIPTS, script), ...args], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, ...env } });
+
+test('build-dist exit codes: 2 for a usage error, 1 for a build or git error, 0 on success', () => {
+  const dir = tempDir();
+  try {
+    const repo = makeTree(join(dir, 'repo'));
+    git(repo, ['init', '-q'], { timeout: 30_000 });
+    commitAll(repo, 'fixture');
+    for (const bad of [['--bogus'], ['--out'], ['--commit']]) {
+      const r = node('build-dist.mjs', bad);
+      assert.equal(r.status, 2, `${bad.join(' ')}: ${r.stderr}`);
+      assert.match(r.stderr, /^error: /);
+    }
+    const noCommit = node('build-dist.mjs', ['--repo', repo, '--commit', 'no-such-rev', '--out', join(dir, 'o1')]);
+    assert.equal(noCommit.status, 1, noCommit.stderr);
+    const ok = node('build-dist.mjs', ['--repo', repo, '--out', join(dir, 'o2')]);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.ok(readdirSync(join(dir, 'o2')).includes('SHA256SUMS.txt'));
+  } finally { cleanup(dir); }
+});
+
+test('every script entry point starts with the Node version guard (exit 2 on an old Node, also manifest.mjs)', () => {
+  for (const f of readdirSync(SCRIPTS).filter((n) => n.endsWith('.mjs'))) {
+    const imports = readFileSync(join(SCRIPTS, f), 'utf8').split('\n').filter((l) => /^import /.test(l));
+    assert.match(imports[0], /^import '\.\/lib\/require-node\.mjs';/, `${f}: first import is the guard`);
+  }
+});
+
+test('commitAll and tagPlugin ignore a global git config that signs commits and tags', () => {
+  const dir = tempDir();
+  const saved = { g: process.env.GIT_CONFIG_GLOBAL, s: process.env.GIT_CONFIG_NOSYSTEM };
+  try {
+    const hostile = join(dir, 'gitconfig');
+    writeFileSync(hostile, '[commit]\n\tgpgsign = true\n[tag]\n\tgpgSign = true\n[gpg]\n\tprogram = /nonexistent/gpg\n');
+    process.env.GIT_CONFIG_GLOBAL = hostile;
+    process.env.GIT_CONFIG_NOSYSTEM = '1';
+    const repo = makeTree(join(dir, 'repo'));
+    git(repo, ['init', '-q'], { timeout: 30_000 });
+    // Control: a plain commit under this config does fail, so the test is meaningful.
+    git(repo, ['add', '.'], { timeout: 30_000 });
+    const plain = spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'x'], { encoding: 'utf8', timeout: 30_000 });
+    assert.notEqual(plain.status, 0, 'the hostile config must break an unguarded commit');
+    const sha = commitAll(repo, 'fixture');
+    assert.match(sha, /^[0-9a-f]{40}$/);
+    tagPlugin(repo, { name: 'alpha-companion', version: '1.2.3' }, sha, 'tester');
+    assert.equal(git(repo, ['rev-parse', 'refs/tags/alpha-companion--v1.2.3^{commit}']).stdout.trim(), sha);
+    assert.equal(git(repo, ['cat-file', '-t', 'refs/tags/alpha-companion--v1.2.3']).stdout.trim(), 'tag', 'annotated tag');
+  } finally {
+    for (const [k, v] of [['GIT_CONFIG_GLOBAL', saved.g], ['GIT_CONFIG_NOSYSTEM', saved.s]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    cleanup(dir);
+  }
+});
+
+test('discover and run return only the fields their callers use (no dead fields)', () => {
+  withBuild(({ tree }) => {
+    const { plugins, skills } = discover(tree);
+    assert.deepEqual(Object.keys(skills[0]).sort(), ['path', 'plugin', 'skill', 'version']);
+    assert.deepEqual(Object.keys(plugins[0]).sort(), ['dir', 'manifest', 'name', 'path', 'version']);
+  });
+  assert.deepEqual(Object.keys(run(process.execPath, ['-e', '0'])).sort(), ['error', 'signal', 'status', 'stderr', 'stdout', 'timedOut']);
 });
