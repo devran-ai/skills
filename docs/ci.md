@@ -8,22 +8,22 @@ Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Clau
 
 | Job | Runs on | Proves |
 |---|---|---|
-| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins; every unit test file passes (one process per file); `build-dist` works; `check-packages` passes (all rules, no expected failure) |
+| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins and for the marketplace catalog (`plugin validate . --strict`); every unit test file passes (one process per file); `build-dist` works; `check-packages` passes (all rules, no expected failure): tree, catalog entries, and a complete `dist/` whose `SHA256SUMS.txt` matches every ZIP |
 | `windows-autocrlf` | Windows | With `core.autocrlf=true` and `core.longpaths=true` set before checkout, `.gitattributes` still yields LF in the working tree (`git ls-files --eol` has no `crlf`/`mixed`, no CR byte under `plugins/`), and the unit tests pass |
 | `install-parity` | ubuntu, macOS, Windows | `check-install-parity.mjs` installs every plugin from a throwaway catalog into an empty config dir; installed trees equal the ZIPs; `gitCommitSha` equals the commit; the caller's own config is unchanged |
-| `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`) |
-| `oldest-client` | ubuntu | Validate and install parity on the oldest Claude Code version known to be in use (2.1.215) |
+| `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`); fails when an installed plugin left no `cache\devran\<plugin>` directory to measure |
+| `oldest-client` | ubuntu | Validate (plugins and catalog) and install parity on the oldest Claude Code version known to be in use (2.1.215) |
 | `secret-scan` | ubuntu | `gitleaks git` finds no secret in the full history |
 
 `install-parity` and `windows-path-budget` use `github.sha`: the commit that was checked out. On a pull request that is the merge commit, which is what would land on `main`. The PR head commit is not used because a shallow merge checkout does not contain it, and building one commit while installing another would test nothing. `build-dist`, `check-packages` and the install all use that one commit.
 
 Windows jobs set `core.longpaths=true` before checkout, because without it a long path can be dropped silently. `check-checkout.sh` fails the job when any tracked file is missing from the working tree or the working tree differs from the commit.
 
-## Cost (private repository)
+## Cost while the repository is private
 
-GitHub bills private-repository minutes with multipliers: Linux 1x, Windows 2x, macOS 10x. Each job is rounded up to whole minutes.
+While the repository is private, GitHub bills Actions minutes with multipliers: Linux 1x, Windows 2x, macOS 10x. Each job is rounded up to whole minutes.
 
-Measured on the 4th pull-request run: every job took 16 to 50 seconds, so each job bills 1 minute. One full run is therefore about **32 billed minutes**:
+Measured on the 4th pull-request run (before the catalog validation steps were added, which cost a few seconds per job): every job took 16 to 50 seconds, so each job bills 1 minute. One full run is therefore about **32 billed minutes**:
 
 | Runner | Jobs | Billed minutes |
 |---|---|---|
@@ -80,24 +80,24 @@ Then change `CLAUDE_VERSION` (or `CLAUDE_OLDEST_VERSION`), delete the old direct
 
 ## Allow-list for a known failure: `--expect-fail` (currently unused)
 
-`check-packages` accepts `--expect-fail <rule>` for a failure that has an owner and a planned fix. It was used once, for `notice-in-zips`, until the plugin roots got their `NOTICE.txt` (T-07); the workflow no longer passes it, and CI runs plain `node scripts/check-packages.mjs --dist dist`. The implementation and its tests stay, so a future temporary failure can be declared the same way:
+`check-packages` accepts `--expect-fail <rule>` for a failure with a fix already planned. It was used once, for `notice-in-zips`, until the plugin roots got their `NOTICE.txt`; the workflow no longer passes it, and CI runs plain `node scripts/check-packages.mjs --dist dist`. The implementation and its tests stay, so a future temporary failure can be declared the same way:
 
 - The listed rule fails: its line reads `EXPECTED FAIL`, the offending paths are still printed, the summary counts it separately, exit 0.
 - Any other rule fails: exit 1.
 - The listed rule does not fail (PASS or UNCHECKED): exit 1 with `remove --expect-fail <rule>`. A stale flag cannot outlive the failure it covers.
 - A name that is not a rule: exit 2 before any check runs.
 
-The flag is repeatable (`--expect-fail a --expect-fail b`). Use it only for a failure that has an owner and a planned fix, and name that fix in the workflow comment.
+The flag is repeatable (`--expect-fail a --expect-fail b`). Use it only for a failure with a planned fix, and name that fix in the workflow comment.
 
 ## Windows and POSIX-only behaviour
 
-Windows has no exec bit, stores symlink targets with backslashes, and does not allow a newline in a file name. The unit tests for those behaviours skip on Windows (the skip reason is printed), and the exec-bit assertions in the build and ZIP tests run only on macOS and Linux. Install parity on Windows compares without modes (`--no-mode`), as specified. Release ZIPs must therefore be built on Linux (the release workflow, T-10), so that exec bits are recorded.
+Windows has no exec bit, stores symlink targets with backslashes, and does not allow a newline in a file name. The unit tests for those behaviours skip on Windows (the skip reason is printed), and the exec-bit assertions in the build and ZIP tests run only on macOS and Linux. Install parity on Windows compares without modes (`--no-mode`), as specified. Release ZIPs must therefore be built on Linux (by the release workflow), so that exec bits are recorded.
 
 ## What stays UNCHECKED in CI
 
 | Item | Why | Where it shows |
 |---|---|---|
-| `privacy-terms` rule | The term list is never in the repository or in CI, so `PRIVACY_TERMS_FILE` is unset. A repository secret was considered and left out: `check-packages` prints the matched term on a finding, and masking of a multi-line secret in logs is not guaranteed. The owner runs it locally with `.privacy-terms.local` before a release | `UNCHECKED privacy-terms` in the `checks` log |
+| `privacy-terms` rule | The term list is never in the repository or in CI, so `PRIVACY_TERMS_FILE` is unset. A repository secret was considered and left out: `check-packages` prints the matched term on a finding, and masking of a multi-line secret in logs is not guaranteed. Run it locally with `.privacy-terms.local` before a release | `UNCHECKED privacy-terms` in the `checks` log |
 | `casework` load | The plugin depends on `infinity-authoring@Pega`, which CI does not install and cannot fetch. Install and file parity are checked; the plugin does not load | `UNCHECKED casework@devran ... load` in the `install-parity` log and job summary |
 | Exec bit on Windows | The install parity compares file modes on macOS and Linux only (`scripts/lib/parity.mjs`) | By design |
 | Real marketplace clone | Install parity uses a local catalog. A GitHub-hosted marketplace also clones the whole repository under `plugins\marketplaces\devran`; its path length is estimated, not measured (below) | Row `estimate: marketplaces/devran` in the path-budget summary |
@@ -115,7 +115,7 @@ Reading the table:
 - **Verdict**: FAIL when longest path plus 40 reaches 260 (measured), or when the normalised length plus 40 does. The job then fails and names the longest entry.
 - The `estimate:` row is the longest path of a GitHub-added marketplace clone (`plugins\marketplaces\devran\plugins\<plugin>\...`), computed from the file list because a directory catalog does not create it.
 
-After the first Windows run, compare the measured prefix with `WINDOWS_PATH_PREFIX_TEMPLATE` in `scripts/lib/checks.mjs` (currently an estimate of 20 user-name characters) and update the constant and the "UNCHECKED until T-06" wording in `docs/packaging.md` accordingly. That edit was outside the scope of the change that added this job.
+The measured values are printed in the `windows-path-budget` job summary and are the source of truth; no measured number is kept in these docs. The estimate in `check-packages` (`WINDOWS_PATH_PREFIX_TEMPLATE`, a 20-character user name) is deliberately longer than the runner's, and both checks use the same limit (260) and margin (40): `scripts/lib/pathmeasure.mjs` imports them from `scripts/lib/checks.mjs`. The job also fails when a plugin that installed with exit 0 has no `cache\devran\<plugin>` group, and when `marketplace add` fails (exit 1, not an input error).
 
 The script installs into the default config dir only inside GitHub Actions (`GITHUB_ACTIONS=true`, a throwaway runner). Anywhere else it refuses when `CLAUDE_CONFIG_DIR` is unset. It also refuses a non-empty `<config>/plugins`, but it cannot tell whether a set `CLAUDE_CONFIG_DIR` is your real config dir: locally, always point it to a dedicated, newly created temp dir.
 
@@ -143,10 +143,12 @@ gitleaks git --redact --no-banner --verbose --exit-code 1 .
 - Secret scan: the gitleaks action needs a licence for organisation repositories, so the job downloads the release binary instead. Findings are redacted in the log (`--redact`). A false positive is handled with a `.gitleaksignore` entry (fingerprint from the log), reviewed like code.
 - `DISABLE_AUTOUPDATER`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` are set for the CLI, so the version cannot change mid-run and nothing is sent.
 
-## Known risks of the first run
+## What the first runs showed
 
-These could not be tried before the first run on GitHub:
+The workflow was written before it could run on GitHub. The first runs found three problems, all fixed, and the final run had all 10 jobs green:
 
-- Windows runs of the unit tests, `build-dist` and `check-install-parity` have not been executed on Windows by this change. The usual suspects are file modes in fixtures, `tar` and `git` path handling in the parity script, and the `claude.exe` path.
-- `oldest-client` (2.1.215) was not run locally. If it fails on the catalog schema (`git-subdir`), record the exact message here and decide whether the oldest supported client changes or the catalog does.
-- Whether `claude plugin install` from a local `file://` git source needs network access beyond `localhost` on a clean runner is confirmed by the first green `install-parity` run only.
+- **`tar` on Windows read a drive letter as a host.** Git for Windows' GNU `tar` treats `C:\...` as `host:path`, so extracting an archive by absolute path failed. `extractTar` in `scripts/lib/common.mjs` now sends the archive on stdin and runs `tar` inside the destination directory, so no absolute path reaches it.
+- **A `grep` pattern for CR was mangled by Git Bash,** so it matched every file. The check is now a Node byte check (`.github/scripts/find-cr.mjs`), and the `no-cr` rule of `check-packages` works on bytes too.
+- **Some test assertions only hold on POSIX** (exec bit, symlinks, a newline in a file name, shebang stubs). They are skipped on Windows and the skip reason is printed.
+
+`oldest-client` (2.1.215) and the `install-parity` jobs passed, so the `git-subdir` catalog and an install from a local `file://` git source both work on a clean runner. The catalog validation steps and the `dist-complete`, `dist-checksums` and `catalog-entries` rules were added after these runs; their first CI results are not recorded here yet.
