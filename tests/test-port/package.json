@@ -1,0 +1,11 @@
+{
+  "name": "test-port-tests",
+  "private": true,
+  "description": "Dev dependencies for the test-port suites (real Playwright runs against local fixture apps). Not shipped.",
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "24.19.2",
+    "playwright-bdd": "9.2.1",
+    "typescript": "6.0.3"
+  }
+}
