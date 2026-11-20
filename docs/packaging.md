@@ -114,25 +114,21 @@ The repository root holds the marketplace catalog `devran`: six entries, each wi
 
 ## Tag experiment: `claude plugin tag --dry-run` without `version`
 
-Run in a throwaway clone (never in the real repo): the catalog entry for `tosca-companion` has a `git-subdir` source and no `version` field.
+Run in a throwaway clone of the committed repository (never in the real repo), Claude Code 2.1.326: the catalog entry for `model-testing` has a `git-subdir` source and no `version` field (this is the real `.claude-plugin/marketplace.json`).
 
 ```
-claude plugin validate .                      -> exit 0 (one warning: no marketplace description)
-cd plugins/tosca-companion
-claude plugin tag --dry-run                   -> exit 1  (catalog file was uncommitted)
-  Uncommitted changes affecting this release - commit them first ... (or use --force)
-git add/commit the catalog in the clone
-claude plugin tag --dry-run                   -> exit 0
-  Plugin:  tosca-companion
-  Version: 1.0.3 (from plugin.json)
-  Marketplace entry: plugins[0] in <clone>/.claude-plugin/marketplace.json
-  Tag:     tosca-companion--v1.0.3
-  Dry run - would create tag tosca-companion--v1.0.3 at HEAD
-    git tag -a tosca-companion--v1.0.3 -m "tosca-companion 1.0.3"
-    git push origin refs/tags/tosca-companion--v1.0.3
+claude plugin validate . --strict             -> exit 0
+claude plugin tag --dry-run plugins/model-testing   -> exit 0
+  Plugin:  model-testing
+  Version: 1.0.4 (from plugin.json)
+  Marketplace entry: plugins[1] in <clone>/.claude-plugin/marketplace.json
+  Tag:     model-testing--v1.0.4
+  Dry run - would create tag model-testing--v1.0.4 at HEAD in <clone>
+    git -C <clone> tag -a model-testing--v1.0.4 -m "model-testing 1.0.4"
+    git -C <clone> push origin refs/tags/model-testing--v1.0.4
 ```
 
-`claude plugin tag` works with a catalog that has no `version` field: it reads the version from `plugin.json`, finds the enclosing marketplace entry, and requires a clean working tree (`--force` skips that). The same command also works from the clone root as `claude plugin tag --dry-run plugins/tosca-companion` and for `aidd-orchestrator` (no catalog entry there, so no entry line is printed). No tag was created (`git tag` stayed empty). Because the tool derives `{name}--v{version}` itself, no fallback is needed. If a later Claude Code version stops working without `version`, the fallback is `git tag -a <plugin>--v<version>` plus a CI check that the tag version equals `plugin.json`.
+`claude plugin tag` works with a catalog that has no `version` field: it reads the version from `plugin.json`, finds the enclosing marketplace entry, and requires a clean working tree (`--force` skips that; an uncommitted catalog edit stops it). No tag was created (`git tag` stayed empty). Because the tool derives `{name}--v{version}` itself, no fallback is needed. If a later Claude Code version stops working without `version`, the fallback is `git tag -a <plugin>--v<version>` plus a CI check that the tag version equals `plugin.json`.
 
 ## Tests
 
