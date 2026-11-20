@@ -1,0 +1,5 @@
+author-voice skill
+Copyright 2026 Emre Dursun
+Maintained by Devran.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).

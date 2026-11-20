@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// Part of the casework skill. Read-only. Prints no configuration value except the guide folder name.
+// Usage: node check_effective_config.mjs [--base-url https://host.example] [--project <dir>]
+// File check, in this precedence: the INFINITY_RULES_MCP_CONFIG_FILE file, then a project-level
+// .infinity-rules-mcp/config.json in the project folder (--project, default the current folder; it wins over
+// the user file), then the user file config.json in the plugin home, then the /plugin screen value; blank values
+// and unreadable files are skipped. The plugin home is INFINITY_AUTHORING_HOME when set, else ~/.infinity-rules-mcp;
+// the user file and the log are both read from it. Without --base-url it reports sources only and exits 0
+// unless a file is invalid.
+// Process evidence: the server logs its resolved configuration at each start, in a log shared by all sessions.
+import { readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+
+const arg = (n) => {
+  const i = process.argv.indexOf(n);
+  if (i < 0) return undefined;
+  const v = process.argv[i + 1];
+  if (v === undefined || v.startsWith("--")) { console.error(`check_effective_config: ${n} needs a value`); process.exit(2); }
+  return v;
+};
+const wanted = arg("--base-url");
+const projectDir = arg("--project") || process.cwd();
+const blank = (v) => v === undefined || v === null || String(v).trim() === "";
+// One normal form: scheme and host in lower case, default port dropped, trailing slashes dropped. A path stays and differs.
+function norm(v) {
+  if (typeof v !== "string") return null;
+  try {
+    const u = new URL(v.trim());
+    if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.search || u.hash) return null;
+    return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, "")}`;
+  } catch { return null; }
+}
+const compare = (value) => { const a = norm(wanted), b = norm(value); return a === null || b === null ? "no-match" : a === b ? "match" : "no-match"; };
+const out = {};
+
+const overridePath = process.env.INFINITY_RULES_MCP_CONFIG_FILE;
+const home = process.env.INFINITY_AUTHORING_HOME || join(homedir(), ".infinity-rules-mcp");
+const defaultPath = join(home, "config.json");
+function load(path) {
+  if (blank(path)) return { state: "none" };
+  try {
+    const data = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+    if (data === null || typeof data !== "object" || Array.isArray(data)) return { state: "invalid", path };
+    return { state: "ok", path, data, mtime: statSync(path).mtimeMs };
+  } catch (e) {
+    return { state: e.code === "ENOENT" ? "missing" : "invalid", path };
+  }
+}
+const projectPath = join(resolve(projectDir), ".infinity-rules-mcp", "config.json");
+const over = load(overridePath), def = load(defaultPath);
+const proj = projectPath === defaultPath ? { state: "none" } : load(projectPath);
+out.override_file = over.state;
+out.project_file = proj.state;
+out.default_file = def.state;
+const files = [over, proj, def].filter((f) => f.state === "ok");
+const effective = (key) => { for (const f of files) if (!blank(f.data[key])) return { value: f.data[key], file: f }; return null; };
+
+const url = effective("pega_base_url");
+out.base_url_source = url ? (url.file === over ? "override file" : url.file === proj ? "project file" : "default file") : "not in a file";
+out.base_url = !wanted ? "no --base-url given" : !url ? "not-in-file" : compare(url.value);
+
+const folder = effective("pega_infinity_version");
+out.guide_folder = folder ? String(folder.value).trim() : "not in a file (PEGA_INFINITY_VERSION, else the server uses 26-1)";
+out.guide_overrides_in_files = ["pega_skills_path", "pega_custom_skills_paths"].filter((k) => effective(k)).join(", ") || "none";
+out.guide_overrides_in_this_shell = ["PEGA_SKILLS_PATH", "PEGA_CUSTOM_SKILLS_PATHS", "INFINITY_AUTHORING_HOME", "PEGA_INFINITY_VERSION", "PEGA_BASE_URL"].filter((k) => !blank(process.env[k])).join(", ") || "none";
+
+// Latest server start on this machine, from the log.
+function latestStart() {
+  let lines;
+  try { lines = readFileSync(join(home, "logs", "infinity-rules-mcp.log"), "utf8").split("\n"); } catch { return null; }
+  let i = -1;
+  for (let k = lines.length - 1; k >= 0; k--) if (lines[k].includes("Pega configuration resolved:")) { i = k; break; }
+  if (i < 0) return null;
+  // Log time stamps look like 2026-11-17 10:00:00.123 or 2026-11-17 10:00:00,123 (local time).
+  const t = lines[i].match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:[.,](\d{1,3}))?/);
+  const when = t ? Date.parse(`${t[1]}T${t[2]}.${(t[3] || "0").padEnd(3, "0")}`) : NaN;
+  const block = {};
+  for (const l of lines.slice(i + 1, i + 20)) {
+    const m = l.match(/PegaConfigLogger -\s+([\w.-]+)\s+=\s+(.*)$/);
+    if (m) block[m[1]] = m[2].trim();
+  }
+  return { when, block };
+}
+const start = latestStart();
+if (!start) out.latest_server_start = "not-found";
+else {
+  const newest = Math.max(0, ...files.map((f) => f.mtime));
+  const b = start.block;
+  const unset = (v) => v === undefined || /^<.*>$/.test(v);
+  const usable = !Number.isNaN(start.when);
+  out.latest_server_start = !usable ? "time-unreadable" : newest && start.when < newest ? "before-last-config-edit" : "after-last-config-edit";
+  // A start whose time cannot be read cannot be ordered against config edits: its values are not usable evidence.
+  out.latest_start_base_url = !usable ? "not-usable" : wanted && !unset(b["base-url"]) ? compare(b["base-url"].split(/\s/)[0]) : "not-found";
+  out.latest_start_guide_folder = unset(b["infinity-version"]) ? "not-found" : b["infinity-version"].split(/\s/)[0];
+  out.latest_start_custom_guides = unset(b["skills.custom-paths"]) ? "none" : "set";
+  out.latest_start_guides_cached = !unset(b["skills.path"]) && /dependencies/.test(b["skills.path"]) ? "yes" : "no";
+}
+out.process_tie = "not proven: the log is shared by all sessions; reload in this session just before this check";
+
+for (const [k, v] of Object.entries(out)) console.log(`${k}: ${v}`);
+const ok = !wanted || out.base_url === "match" || out.base_url === "not-in-file";
+const stop = !ok || over.state === "invalid" || proj.state === "invalid" || def.state === "invalid" || out.latest_start_base_url === "no-match" || out.latest_server_start === "before-last-config-edit";
+process.exit(stop ? 1 : 0);

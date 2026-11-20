@@ -25,9 +25,9 @@ test('builds plugin ZIPs and skill ZIPs for upload-capable skills only', () => {
       'alpha-companion-1.2.3.zip',
       'author-voice-v2.0.1-lts.zip',
       'beta-content-0.1.0.zip',
-      'confluence-content-v1.2.1-lts.zip',
-      'pega-v3.0.0-lts.zip',
-      'tosca-v2.0.0-lts.zip',
+      'casework-v3.0.0-lts.zip',
+      'model-testing-v2.0.0-lts.zip',
+      'wiki-pages-v1.2.1-lts.zip',
     ]);
     assert.ok(!readdirSync(out).some((n) => n.startsWith('aidd-orchestrator-v')), 'no aidd-orchestrator skill ZIP');
   });
@@ -40,7 +40,7 @@ test('plugin ZIP layout: root folder, explicit directories, LICENSE and NOTICE a
     const entries = readZip(readFileSync(join(out, 'alpha-companion-1.2.3.zip')));
     const names = entries.map((e) => e.name);
     assert.equal(names[0], 'alpha-companion/');
-    for (const n of ['alpha-companion/LICENSE.txt', 'alpha-companion/NOTICE.txt', 'alpha-companion/.claude-plugin/', 'alpha-companion/.claude-plugin/plugin.json', 'alpha-companion/skills/tosca/references/']) {
+    for (const n of ['alpha-companion/LICENSE.txt', 'alpha-companion/NOTICE.txt', 'alpha-companion/.claude-plugin/', 'alpha-companion/.claude-plugin/plugin.json', 'alpha-companion/skills/model-testing/references/']) {
       assert.ok(names.includes(n), `missing ${n}`);
     }
     assert.ok(names.every((n) => n.startsWith('alpha-companion/')), 'everything under the root folder');
@@ -52,8 +52,8 @@ test('plugin ZIP layout: root folder, explicit directories, LICENSE and NOTICE a
 test('skill ZIP root is the skill folder with the skill contents', () => {
   withBuild(({ tree, out }) => {
     buildFromTree(tree, out, { mtime: FIXED_DATE });
-    const names = readZip(readFileSync(join(out, 'tosca-v2.0.0-lts.zip'))).map((e) => e.name);
-    assert.deepEqual(names, ['tosca/', 'tosca/LICENSE.txt', 'tosca/NOTICE.txt', 'tosca/SKILL.md', 'tosca/references/', 'tosca/references/a.md']);
+    const names = readZip(readFileSync(join(out, 'model-testing-v2.0.0-lts.zip'))).map((e) => e.name);
+    assert.deepEqual(names, ['model-testing/', 'model-testing/LICENSE.txt', 'model-testing/NOTICE.txt', 'model-testing/SKILL.md', 'model-testing/references/', 'model-testing/references/a.md']);
   });
 });
 

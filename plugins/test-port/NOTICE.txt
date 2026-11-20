@@ -1,0 +1,13 @@
+test-port (Claude Code plugin, part of Devran skills)
+Copyright 2026 Emre Dursun
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Not affiliated with, endorsed by or sponsored by Anthropic, Tricentis GmbH, Pegasystems Inc. or Microsoft Corporation. Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
+- Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.
+- Playwright and Microsoft are trademarks of Microsoft Corporation.
+- All other trademarks are the property of their respective owners.

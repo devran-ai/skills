@@ -46,7 +46,7 @@ export function measureTree(root) {
  * Group record for the marketplace clone that `marketplace add <github repo>` makes under
  * <root>/marketplaces/<marketplace>/ (the whole repo, so plugin files sit at plugins/<plugin>/<rel>).
  * It cannot be measured from a directory catalog, so it is computed from the repo's file list.
- * `files` are repo-relative POSIX paths (e.g. "plugins/tosca-companion/README.md").
+ * `files` are repo-relative POSIX paths (e.g. "plugins/model-testing/README.md").
  */
 export function estimateMarketplaceClone(root, marketplace, files) {
   const prefix = join(root, 'marketplaces', marketplace) + sep;

@@ -89,9 +89,8 @@ jobs:
         run: node scripts/build-dist.mjs --out dist
 
       - name: Package checks
-        # notice-in-zips is the one EXPECTED failure until T-07 adds NOTICE.txt to the plugins.
-        # Remove --expect-fail then (docs/ci.md). Privacy terms stay UNCHECKED: the term list is never in CI.
-        run: node scripts/check-packages.mjs --dist dist --expect-fail notice-in-zips
+        # Privacy terms stay UNCHECKED: the term list is never in CI.
+        run: node scripts/check-packages.mjs --dist dist
 
       - name: Checksums of the built ZIPs (compare between operating systems by eye)
         if: always()

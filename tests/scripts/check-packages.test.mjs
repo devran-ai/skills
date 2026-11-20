@@ -35,17 +35,17 @@ test('a clean synthetic package passes every rule except privacy (UNCHECKED with
 test('skill-frontmatter: extra key in an upload-capable skill fails (tree and ZIP); aidd keys are exempt', () => {
   scenario(({ tree, ctx }) => {
     assert.equal(ruleSkillFrontmatter(ctx).status, 'PASS'); // aidd has argument-hint but is not upload-capable
-    put(tree, 'plugins/alpha-companion/skills/tosca/SKILL.md', skillMd('tosca', '2.0.0', 'argument-hint: "x"\n'));
+    put(tree, 'plugins/alpha-companion/skills/model-testing/SKILL.md', skillMd('model-testing', '2.0.0', 'argument-hint: "x"\n'));
     const r = ruleSkillFrontmatter({ treeRoot: tree, distDir: null });
     assert.equal(r.status, 'FAIL');
-    assert.ok(r.details.some((d) => d.includes('plugins/alpha-companion/skills/tosca/SKILL.md') && d.includes('argument-hint')));
+    assert.ok(r.details.some((d) => d.includes('plugins/alpha-companion/skills/model-testing/SKILL.md') && d.includes('argument-hint')));
   });
   scenario(({ tree, dir, dist, ctx }) => {
-    put(tree, 'plugins/alpha-companion/skills/tosca/SKILL.md', skillMd('tosca', '2.0.0', 'bogus: 1\n'));
+    put(tree, 'plugins/alpha-companion/skills/model-testing/SKILL.md', skillMd('model-testing', '2.0.0', 'bogus: 1\n'));
     buildFromTree(tree, dist, { mtime: FIXED_DATE });
     // Tree now fails too; check that the ZIP is reported separately.
     const r = ruleSkillFrontmatter(ctx);
-    assert.ok(r.details.some((d) => d.startsWith('tosca-v2.0.0-lts.zip!tosca/SKILL.md')));
+    assert.ok(r.details.some((d) => d.startsWith('model-testing-v2.0.0-lts.zip!model-testing/SKILL.md')));
   });
 });
 
@@ -194,9 +194,9 @@ test('the checks never modify the ZIPs they inspect', () => {
 });
 
 test('expectedRoot derives the root folder from the ZIP name', () => {
-  assert.equal(expectedRoot('tosca-v2.1.2-lts.zip'), 'tosca');
+  assert.equal(expectedRoot('model-testing-v2.1.2-lts.zip'), 'model-testing');
   assert.equal(expectedRoot('author-voice-v2.0.1-lts.zip'), 'author-voice');
-  assert.equal(expectedRoot('tosca-companion-1.0.3.zip'), 'tosca-companion');
+  assert.equal(expectedRoot('model-testing-1.0.4.zip'), 'model-testing');
   assert.equal(expectedRoot('aidd-orchestrator-1.0.0.zip'), 'aidd-orchestrator');
   assert.equal(expectedRoot('renamed.zip'), null);
 });

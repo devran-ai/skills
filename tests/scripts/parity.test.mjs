@@ -305,8 +305,8 @@ test('parsePluginList keeps the full multi-line error text', () => {
 });
 
 test('skillZipFor builds the exact name from the installed skill version', () => {
-  assert.equal(skillZipFor('tosca', '2.1.2'), 'tosca-v2.1.2-lts.zip');
-  assert.notEqual(skillZipFor('tosca', '2.1.2'), 'tosca-v2.1.20-lts.zip');
+  assert.equal(skillZipFor('model-testing', '2.1.2'), 'model-testing-v2.1.2-lts.zip');
+  assert.notEqual(skillZipFor('model-testing', '2.1.2'), 'model-testing-v2.1.20-lts.zip');
 });
 
 // CLI-level tests with a stub claude binary; they stop before anything is installed.
@@ -375,10 +375,10 @@ test('classifyLoad: the accepted hint is pinned to the declared dependency id', 
 });
 
 test('skillZipDecision: a missing exact skill ZIP and a SKILL.md without metadata.version are FAIL', () => {
-  const md = '---\nname: tosca\ndescription: d\nmetadata:\n  version: "2.1.2"\n---\n';
-  assert.deepEqual(skillZipDecision('tosca', md, ['tosca-v2.1.2-lts.zip']), { zip: 'tosca-v2.1.2-lts.zip', problem: null });
-  const wrongVersion = skillZipDecision('tosca', md, ['tosca-v2.1.1-lts.zip', 'tosca-v2.1.20-lts.zip']);
-  assert.match(wrongVersion.problem, /missing skill ZIP tosca-v2.1.2-lts.zip/);
-  assert.match(skillZipDecision('tosca', '---\nname: tosca\n---\n', ['tosca-v2.1.2-lts.zip']).problem, /no metadata.version/);
-  assert.match(skillZipDecision('tosca', null, []).problem, /no metadata.version/);
+  const md = '---\nname: model-testing\ndescription: d\nmetadata:\n  version: "2.1.2"\n---\n';
+  assert.deepEqual(skillZipDecision('model-testing', md, ['model-testing-v2.1.2-lts.zip']), { zip: 'model-testing-v2.1.2-lts.zip', problem: null });
+  const wrongVersion = skillZipDecision('model-testing', md, ['model-testing-v2.1.1-lts.zip', 'model-testing-v2.1.20-lts.zip']);
+  assert.match(wrongVersion.problem, /missing skill ZIP model-testing-v2.1.2-lts.zip/);
+  assert.match(skillZipDecision('model-testing', '---\nname: model-testing\n---\n', ['model-testing-v2.1.2-lts.zip']).problem, /no metadata.version/);
+  assert.match(skillZipDecision('model-testing', null, []).problem, /no metadata.version/);
 });

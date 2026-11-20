@@ -1,9 +1,0 @@
-{
-  "name": "author-voice-companion",
-  "displayName": "Author Voice Companion",
-  "version": "2.0.1",
-  "description": "The author-voice skill 2.0.1 for Claude Code, with an independent read-only post reviewer agent. Drafts and reviews content in your own voice; never publishes.",
-  "author": { "name": "Quality Playbook" },
-  "license": "Apache-2.0",
-  "keywords": ["writing", "linkedin", "blog", "social", "review"]
-}

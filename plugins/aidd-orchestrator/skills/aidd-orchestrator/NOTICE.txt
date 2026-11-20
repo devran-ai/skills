@@ -1,5 +1,5 @@
 aidd-orchestrator skill
 Copyright 2026 Emre Dursun
-Maintained by Quality Playbook.
+Maintained by Devran.
 
 Licensed under the Apache License, Version 2.0 (see LICENSE.txt).

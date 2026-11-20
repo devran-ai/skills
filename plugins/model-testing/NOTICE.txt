@@ -1,0 +1,29 @@
+model-testing (Claude Code plugin, part of Devran skills)
+Copyright 2026 Emre Dursun
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Not affiliated with, endorsed by or sponsored by Anthropic or Tricentis GmbH. Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- Tricentis and Tosca are trademarks or registered trademarks of Tricentis GmbH.
+- All other trademarks are the property of their respective owners.
+
+Third-party material:
+- This plugin includes material adapted from Tricentis mcp-skills
+  (https://github.com/Tricentis/mcp-skills, commit dec0d1a), licensed under the
+  Apache License, Version 2.0. The adapted files carry a change notice; see
+  skills/model-testing/references/third-party-notice.md and the license text in
+  skills/model-testing/references/LICENSE-tricentis-mcp-skills.txt.
+  Upstream NOTICE, reproduced unchanged:
+
+  ----
+  Tricentis MCP Skills
+
+  This repository is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+  Copyright 2026 Tricentis
+
+  "Tricentis MCP Skills" © Tricentis. Licensed under Apache License 2.0.
+  ----

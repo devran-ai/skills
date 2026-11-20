@@ -6,7 +6,7 @@ disable-model-invocation: true
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Claude Code only (subagents, git worktrees, shell). Per-call subagent model and effort need Claude Code 2.1.292 or later. Not for claude.ai or the Claude API - uploads there reject this skill.
 metadata:
-  version: "1.3.1"
+  version: "1.3.2"
   release: "LTS"
   reviewed: "2026-11-19"
 ---

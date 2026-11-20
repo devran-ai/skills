@@ -1,0 +1,10 @@
+aidd-orchestrator (Claude Code plugin, part of Devran skills)
+Copyright 2026 Emre Dursun
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Not affiliated with, endorsed by or sponsored by Anthropic. Product and company names are used only to describe compatibility with those products.
+
+Trademarks:
+- Claude and Claude Code are trademarks of Anthropic.
+- All other trademarks are the property of their respective owners.

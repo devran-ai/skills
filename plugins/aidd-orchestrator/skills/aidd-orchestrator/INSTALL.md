@@ -1,4 +1,4 @@
-# aidd-orchestrator 1.3.1 LTS
+# aidd-orchestrator 1.3.2 LTS
 
 Turns one Claude Code session into the orchestrator for one directory. It clarifies each task, writes acceptance criteria, scores difficulty and risk, and takes the cheapest route that can do the work (the session itself, one subagent, parallel subagents, or a side session only when needed), with model and effort chosen before hand-over. Delegated and non-trivial changes are gated on tests plus an independent review. It never merges, pushes or deletes without your yes.
 
@@ -11,8 +11,8 @@ Turns one Claude Code session into the orchestrator for one directory. It clarif
 ## Install
 This is a Claude Code skill. Do not upload it to claude.ai: claude.ai rejects its Claude Code-only settings.
 
-- **All projects, macOS or Linux:** `unzip aidd-orchestrator-v1.3.1-lts.zip -d ~/.claude/skills/`
-- **All projects, Windows (PowerShell):** `Expand-Archive aidd-orchestrator-v1.3.1-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`
+- **All projects, macOS or Linux:** `unzip aidd-orchestrator-v1.3.2-lts.zip -d ~/.claude/skills/`
+- **All projects, Windows (PowerShell):** `Expand-Archive aidd-orchestrator-v1.3.2-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`
 - **One project:** extract into the project's `.claude/skills/` folder instead.
 - Each command creates the `aidd-orchestrator/` folder. Start a new session afterwards.
 - **Update:** remove the old `aidd-orchestrator/` folder, then extract the new zip. Use one location, not both: two copies drift apart.

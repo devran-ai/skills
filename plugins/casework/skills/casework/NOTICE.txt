@@ -1,0 +1,9 @@
+casework skill
+Copyright 2026 Emre Dursun
+Maintained by Devran.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Not affiliated with or endorsed by Pegasystems. This skill contains no Pegasystems code
+or runtime guide text; it refers to product names and documented facts only. Pega, Pega Infinity and
+related names are trademarks of Pegasystems Inc.

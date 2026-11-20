@@ -1,0 +1,11 @@
+{
+  "name": "author-voice",
+  "displayName": "Author Voice",
+  "version": "2.0.2",
+  "description": "The author-voice skill 2.0.2 for Claude Code, with an independent read-only post reviewer agent. Drafts and reviews content in your own voice; never publishes.",
+  "author": { "name": "Devran" },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/devran-ai/skills",
+  "homepage": "https://github.com/devran-ai/skills",
+  "keywords": ["writing", "linkedin", "blog", "social", "review"]
+}

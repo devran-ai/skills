@@ -39,13 +39,13 @@ export function makeTree(root, { notice = true } = {}) {
     put(root, `${base}/NOTICE.txt`, 'notice\n');
   };
   plugin('alpha-companion', '1.2.3');
-  skill('alpha-companion', 'tosca', '2.0.0');
-  put(root, 'plugins/alpha-companion/skills/tosca/references/a.md', 'a\n');
-  skill('alpha-companion', 'pega', '3.0.0');
+  skill('alpha-companion', 'model-testing', '2.0.0');
+  put(root, 'plugins/alpha-companion/skills/model-testing/references/a.md', 'a\n');
+  skill('alpha-companion', 'casework', '3.0.0');
   put(root, 'plugins/alpha-companion/scripts/run.sh', '#!/bin/sh\necho hi\n', 0o755);
   plugin('beta-content', '0.1.0');
   skill('beta-content', 'author-voice', '2.0.1');
-  skill('beta-content', 'confluence-content', '1.2.1');
+  skill('beta-content', 'wiki-pages', '1.2.1');
   plugin('aidd-orchestrator', '1.0.0');
   skill('aidd-orchestrator', 'aidd-orchestrator', '1.3.1', 'argument-hint: "[setup]"\ndisable-model-invocation: true\n');
   return root;

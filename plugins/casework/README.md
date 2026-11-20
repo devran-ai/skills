@@ -1,0 +1,17 @@
+# casework
+
+Claude Code plugin for application work on Pega Platform™ and Pega Infinity™: it ships the `casework` skill (version 4.1.3). Claude designs, builds and tests applications itself through Pega's Infinity Authoring plugin (`infinity-authoring`), which must be installed and configured first. Your Pega access and Claude Code's permission prompts are the controls; the plugin adds no hooks, MCP servers or settings.
+
+## Install
+Install from the `devran` marketplace: `claude plugin marketplace add devran-ai/skills`, then `claude plugin install casework@devran`. The catalog becomes installable with the first promoted release; until then nothing is released. Install Pega's own `infinity-authoring` plugin first, then restart Claude.
+
+## Use
+Start requests with `/casework:casework`, for example `/casework:casework help`.
+
+## Contents
+- `skills/casework/`: the `casework` skill, identical to the published skill zip of the same version.
+
+Maintenance window: LTS line 1.0.x, 12 months from 2026-11-17, best effort; patch releases carry fixes only.
+
+## Licence and attribution
+Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Pegasystems Inc. or Anthropic. Pega, Pegasystems, Pega Platform and Pega Infinity are trademarks or registered trademarks of Pegasystems Inc.; Claude and Claude Code are trademarks of Anthropic. The names are used only to describe compatibility.

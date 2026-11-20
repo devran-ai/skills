@@ -12,7 +12,7 @@ const SCRIPT = fileURLToPath(new URL('../../scripts/measure-install-paths.mjs', 
 function plugins(dir) {
   const root = join(dir, 'plugins');
   put(root, 'cache/devran/alpha/1.0.0/README.md');
-  put(root, 'cache/devran/alpha/1.0.0/skills/tosca/references/a-long-file-name.md');
+  put(root, 'cache/devran/alpha/1.0.0/skills/model-testing/references/a-long-file-name.md');
   put(root, 'cache/devran/beta/2.0.0/x.md');
   put(root, 'installed_plugins.json', '{}');
   mkdirSync(join(root, 'marketplaces', 'devran'), { recursive: true });
@@ -37,7 +37,7 @@ test('measureTree: one record per group with entry count, prefix length and the 
     const groups = measureTree(root);
     assert.deepEqual(groups.map((g) => g.group), ['cache/devran/alpha', 'cache/devran/beta', 'installed_plugins.json', 'marketplaces/devran']);
     const alpha = groups.find((g) => g.group === 'cache/devran/alpha');
-    const rel = 'cache/devran/alpha/1.0.0/skills/tosca/references/a-long-file-name.md';
+    const rel = 'cache/devran/alpha/1.0.0/skills/model-testing/references/a-long-file-name.md';
     assert.equal(alpha.longest.rel, rel);
     assert.equal(alpha.longest.len, join(root, ...rel.split('/')).length);
     assert.equal(alpha.prefix, join(root, 'cache', 'devran', 'alpha', '1.0.0').length + 1);
