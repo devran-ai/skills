@@ -45,7 +45,7 @@ function main() {
     }
     const distDir = resolve(args.dist);
     console.log(`checking ${label}; dist ${distDir}`);
-    const all = runAllRules({ treeRoot, distDir, env: process.env });
+    const all = runAllRules({ treeRoot, distDir, env: process.env, repo: resolve(args.repo) });
     const { results, problems } = applyExpectedFailures(all, args['expect-fail']);
     for (const r of results) {
       console.log(`${r.status.padEnd(EXPECTED_FAIL.length)} ${r.id}: ${r.title}`);
