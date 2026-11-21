@@ -103,7 +103,7 @@ Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the c
 ## Versioning and long-term support
 
 - **Semantic versions per plugin.** Each plugin and each skill has its own version. A change to a skill always produces a new version of the plugin that ships it.
-- **Immutable releases.** A fix always gets a new version; published release assets are never replaced, and release tags (`<plugin>--v<version>`) are never moved or deleted.
+- **Immutable releases.** A fix always gets a new version; published release assets are never replaced, and a tag under a published release (`<plugin>--v<version>`) is never moved or deleted.
 - **Pinned catalog.** Catalog entries point to a release tag. Pinning each entry to the exact commit the release was built from is planned for the first promotion.
 - **Long-term support (LTS).** Each release line below has a 12-month maintenance window from its start date. LTS is a best-effort maintenance window for security and bug fixes, not a contractual support commitment. The start dates are those of the original release lines and continue unchanged in this repository. The environments each plugin is maintained for are listed in its README.
 

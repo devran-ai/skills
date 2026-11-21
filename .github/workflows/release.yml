@@ -218,12 +218,21 @@ jobs:
           TAG: ${{ github.ref_name }}
           TITLE: ${{ needs.build.outputs.title }}
           IS_TEST: ${{ needs.build.outputs.is_test }}
+          BUILD_SHA: ${{ needs.build.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Right before creating: with the write token a draft is visible too.
           found="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isDraft --jq '.[] | select(.tagName == env.TAG) | "\(.tagName) draft=\(.isDraft)"')"
           [ -z "$found" ] || { echo "FAIL: a release already exists for $TAG ($found). Nothing was created." >&2; exit 1; }
+          # The remote tag must still point to the commit that was built (an annotated tag is dereferenced to its commit).
+          out="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '"\(.object.type) \(.object.sha)"')"
+          for _ in 1 2 3; do
+            type="${out%% *}"; obj="${out##* }"
+            [ "$type" = "tag" ] || break
+            out="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$obj" --jq '"\(.object.type) \(.object.sha)"')"
+          done
+          [ "$type" = "commit" ] && [ "$obj" = "$BUILD_SHA" ] || { echo "FAIL: tag $TAG points to $type $obj, the build used commit $BUILD_SHA. Nothing was created." >&2; exit 1; }
           cd "$RUNNER_TEMP/release"
           mapfile -t assets < <(awk '{print $2}' SHA256SUMS.txt)
           args=(--repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TITLE" --notes-file release-notes.md)
@@ -232,7 +241,7 @@ jobs:
           echo "draft release: $url"
           # The draft must hold exactly the planned files.
           mapfile -t want < <(printf '%s\n' "${assets[@]}" SHA256SUMS.txt | LC_ALL=C sort)
-          mapfile -t got < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.tag_name == env.TAG and .draft == true) | .assets[].name' | LC_ALL=C sort)
+          mapfile -t got < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG and .draft == true) | .assets[].name' | LC_ALL=C sort)
           [ "${want[*]}" = "${got[*]}" ] || { echo "FAIL: the draft holds [${got[*]}], expected [${want[*]}]" >&2; exit 1; }
           echo "RELEASE_URL=$url" >> "$GITHUB_ENV"
 

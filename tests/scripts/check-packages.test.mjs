@@ -578,7 +578,7 @@ test('catalog-entries: the entry names must equal the plugins/ names (missing, e
   });
 });
 
-test('catalog-entries: source kind, url, path and ref (tag of the plugin.json version) are each checked', () => {
+test('catalog-entries: source kind, url, path and a missing ref are each checked', () => {
   const broken = (mutate) => {
     let details;
     scenario(({ tree, ctx }) => {
@@ -593,9 +593,32 @@ test('catalog-entries: source kind, url, path and ref (tag of the plugin.json ve
   assert.match(broken((e) => { e.source.source = 'github'; }), /source is not a git-subdir object/);
   assert.match(broken((e) => { e.source.url = 'https://github.com/other/skills.git'; }), /source\.url is "https:\/\/github\.com\/other\/skills\.git"/);
   assert.match(broken((e) => { e.source.path = 'plugins/other'; }), /source\.path is "plugins\/other", expected plugins\/alpha-companion/);
-  // The ref follows the plugin.json version: a version bump without a ref bump fails.
-  assert.match(broken((e) => { e.source.ref = 'alpha-companion--v1.2.2'; }), /source\.ref is "alpha-companion--v1\.2\.2", expected alpha-companion--v1\.2\.3/);
   assert.match(broken((e) => { delete e.source.ref; }), /source\.ref is undefined/);
+});
+
+test('catalog-entries: the ref may name an equal or lower version than plugin.json (numeric compare), never a higher one', () => {
+  const refStatus = (ref) => {
+    let r;
+    scenario(({ tree, ctx }) => {
+      putCatalog(tree, [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']], (c) => { c.plugins[0].source.ref = ref; return c; });
+      r = ruleCatalogEntries(ctx);
+    });
+    return r;
+  };
+  for (const ok of ['alpha-companion--v1.2.3', 'alpha-companion--v1.2.2', 'alpha-companion--v1.1.9', 'alpha-companion--v0.9.99', 'alpha-companion--v1.0.0']) {
+    assert.equal(refStatus(ok).status, 'PASS', ok);
+  }
+  // 1.2.10 is higher than 1.2.3 numerically (a string compare would say lower).
+  for (const bad of ['alpha-companion--v1.2.4', 'alpha-companion--v1.2.10', 'alpha-companion--v1.3.0', 'alpha-companion--v2.0.0']) {
+    const r = refStatus(bad);
+    assert.equal(r.status, 'FAIL', bad);
+    assert.match(r.details.join('\n'), /is above the plugin\.json version 1\.2\.3/);
+  }
+  for (const bad of ['alpha-companion--v1.2.3-test.1', 'alpha-companion--v1.2.2-test.1', 'alpha-companion--v1.2', 'alpha-companion--v01.2.3', 'alpha-companion-v1.2.3', 'beta-content--v1.2.3', 'v1.2.3', 'alpha-companion--v1.2.3 ', '']) {
+    const r = refStatus(bad);
+    assert.equal(r.status, 'FAIL', JSON.stringify(bad));
+    assert.match(r.details.join('\n'), /expected alpha-companion--v<major>\.<minor>\.<patch> \(no test suffix\)/);
+  }
 });
 
 test('catalog-entries: a version field and a sha that is not 40 hex characters fail', () => {
