@@ -47,7 +47,7 @@ The earlier distribution was a skill only. If you extracted it into `~/.claude/s
 
 A skill uploaded under the old name is not replaced by the new one.
 
-1. Open the skills page (Customize > Skills).
+1. Open the skills page (Plugins > Your plugins).
 2. Remove the skill that has the old name (`pega`, `tosca`, `confluence-content`).
 3. Upload the new skill ZIP as in [installation.md](installation.md#claudeai-and-claude-desktop).
 4. Check that only one skill for the task is listed.

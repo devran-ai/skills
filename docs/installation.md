@@ -103,21 +103,21 @@ Skill ZIPs exist for `casework`, `model-testing`, `wiki-pages` and `author-voice
 
 ### claude.ai and Claude Desktop
 
-The menu paths below follow Anthropic's Help Center article "Use skills in Claude" (checked 2026-11-20). Anthropic may rename menus.
+Steps 1 and 2 follow Anthropic's Help Center article "Use skills in Claude" (checked 2026-11-20). Steps 3 to 7 are the screens observed on claude.ai on 2026-11-21 ([compatibility.md](compatibility.md#claudeai)); the former Customize > Skills link now opens the Plugins page. Anthropic may rename menus.
 
 1. Turn on code execution. On an individual plan: Settings > Capabilities, switch on "Code execution and file creation" (the article says it is called "Create and edit files" in the updated Settings layout).
 2. On Team and Enterprise, an owner enables code execution and skills in Organization settings > Plugins & skills, Policy tab.
-3. Open Customize > Skills.
-4. Select "+", then "+ Create skill", then "Upload a skill".
-5. Select the skill ZIP.
-6. Switch the skill on.
+3. Open Plugins, then Your plugins.
+4. Select Add, then Upload plugin.
+5. Select the skill ZIP. The page shows a preview with the skill name and description.
+6. Select Upload. The page confirms "<name> is added and ready to use". If a skill with the same name is already in your account, it asks "Replace existing plugin?"; replace it only when it is an older version of the same skill.
 7. Check that only one skill with this name is listed.
 
 Each person uploads to their own account. Custom skills are not visible to colleagues until shared; sharing needs the sharing toggles under Organization settings > Plugins & skills > Policy on Team and Enterprise.
 
 For `author-voice`, also turn on web search, which the platform check uses. Without it, drafts use the built-in facts and say so.
 
-To update, upload the new ZIP and check again that only one skill with this name is listed. A skill uploaded under a former name is not replaced; remove it first ([migration.md](migration.md)).
+To update, upload the new ZIP (or use Upload new version in the skill's menu) and check again that only one skill with this name is listed. Delete in the same menu removes a skill. A skill uploaded under a former name is not replaced; remove it first ([migration.md](migration.md)).
 
 ### Claude Code, local copy
 
@@ -178,6 +178,6 @@ Without it, git on Windows can drop a long path silently; the CI jobs set it bef
 
 - Plugin: `claude plugin uninstall <plugin>@devran` (add `--scope project` or `--scope local` if you installed there). This also deletes the plugin's data directory unless you pass `--keep-data`.
 - Marketplace: `claude plugin marketplace remove devran`. This uninstalls every plugin installed from it.
-- Skill ZIP in claude.ai: remove the skill on the skills page (Customize > Skills).
+- Skill ZIP in claude.ai: on Plugins > Your plugins, open the skill, then its menu, then Delete.
 - Skill ZIP in Claude Code: delete the `<skill>/` folder under `~/.claude/skills/` or the project's `.claude/skills/`.
 - `aidd-orchestrator`: files that its setup created in a project (`docs/tasks/`, `.claude/agents/`) stay until you delete them.

@@ -107,7 +107,7 @@ If the checksum of a ZIP does not equal its line in `SHA256SUMS.txt` ([installat
 The same skill is installed twice (for example as a plugin and as an uploaded or local skill copy), or an earlier skill with another name is still installed.
 
 1. Run `claude plugin list` and list the skills in `~/.claude/skills/` and the project's `.claude/skills/`.
-2. For uploaded skills, open Customize > Skills and check that each skill is listed once.
+2. For uploaded skills, open Plugins > Your plugins and check that each skill is listed once.
 3. Keep one route per skill and remove the rest. For earlier names, see [migration.md](migration.md).
 
 Claude Code loads a plugin skill and a skill from a skills folder side by side, because plugin skills are namespaced as `/<plugin>:<skill>`.
