@@ -80,6 +80,7 @@ Properties: `concurrency` is per tag and never cancels a run; every job has a `t
 | Date (UTC) | Test tag | Commit | Result | Billed minutes | Visibility | Attestation |
 |---|---|---|---|---|---|---|
 | 2026-11-21 | `wiki-pages--v1.0.0-test.1` | `a2f8e90` | success: one draft, prerelease, titled `wiki-pages 1.0.0 (test 1) (not attested)`, notes starting with the not-attested and test-release warnings, holding `wiki-pages-1.0.0.zip`, `wiki-pages-v1.2.2-lts.zip` and `SHA256SUMS.txt`; the downloaded files passed `shasum -a 256 -c` and were byte-identical to a local macOS build of the same commit | about 2 (jobs of 28 s and 10 s) | private | skipped (repository not public) |
+| 2026-11-21 | six test tags at `fee5057` (`aidd-orchestrator--v1.0.1-test.1`, `author-voice--v2.0.2-test.1`, `casework--v1.0.6-test.1`, `model-testing--v1.0.4-test.1`, `test-port--v1.0.3-test.1`, `wiki-pages--v1.0.0-test.2`) | `fee5057` | six complete drafts (right assets, `shasum -a 256 -c` OK, byte-identical to a local macOS build); five runs green, the casework run red only at the post-create asset check, which read the release list 0.4 s after the create call and saw no assets (the draft itself was complete). The check now retries (up to 6 reads, 5 s apart). First runs under the GitHub-owned-only, SHA-pinned actions policy | about 2 per tag | private | skipped (repository not public) |
 
 The draft was deleted first, then the test tag, as in [maintenance.md](maintenance.md#2-dry-run-with-a-test-tag) step 8.
 
