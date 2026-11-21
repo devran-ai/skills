@@ -145,7 +145,7 @@ Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) 
 - validation and install parity on the oldest Claude Code client in use (2.1.215, Linux);
 - a secret scan of the full history with a pinned, checksum-verified gitleaks.
 
-Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no CI step calls a model or uses a secret. A separate [release workflow](.github/workflows/release.yml) runs only when a release tag is pushed: it builds one plugin from the tag commit, checks it, and creates a draft release with the ZIPs, `SHA256SUMS.txt` and an attestation; it never publishes. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md), [docs/maintenance.md](docs/maintenance.md) (release, promotion, yank, LTS backport, company snapshot) and [docs/baseline.md](docs/baseline.md).
+Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no CI step calls a model or uses a secret. A separate [release workflow](.github/workflows/release.yml) runs only when a release tag is pushed: it builds one plugin from the tag commit, checks it, and creates a draft release with the ZIPs and `SHA256SUMS.txt` (and, once the repository is public, an attestation; a draft built while it is private is marked not attested and is never published); it never publishes. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md), [docs/maintenance.md](docs/maintenance.md) (release, promotion, yank, LTS backport, company snapshot) and [docs/baseline.md](docs/baseline.md).
 
 ## Repository layout
 

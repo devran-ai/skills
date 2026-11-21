@@ -7,8 +7,9 @@ How releases are made, promoted, withdrawn and backported. Each procedure is a c
 - A tag under a published release is never moved or deleted, and a published release is never deleted. A fix always gets a new version. Only a tag that never produced a published release (a failed run, a test tag) may be deleted, by the owner.
 - Published assets are never replaced. The assets of a release are its ZIPs and `SHA256SUMS.txt`; ZIPs are never committed to the repository.
 - The catalog never references a draft release, a missing asset or a prerelease. Test tags (`...-test.<n>`) are never in the catalog.
-- **Owner gates.** Each of these needs the owner's explicit yes, given for that action: pushing a release tag, publishing a draft release, merging a promotion pull request, yanking a version, creating an LTS branch, pushing a snapshot tag. An agent or a script never does one of them on its own.
+- **Owner gates.** Each of these needs the owner's explicit yes, given for that action: pushing a release tag, publishing a draft release, merging a promotion pull request, yanking a version, creating an LTS branch, pushing a snapshot tag, deleting a draft or an unpublished tag, re-running a release. An agent or a script never does one of them on its own.
 - The release workflow only creates a draft. It cannot publish.
+- A draft is never published without an attestation (see the attestation rule below).
 
 ## What the release workflow does
 
@@ -28,7 +29,13 @@ How releases are made, promoted, withdrawn and backported. Each procedure is a c
 
 **Assets of one release.** The plugin ZIP (`<plugin>-<version>.zip`), the skill ZIP of every upload-capable skill the plugin ships (`<skill>-v<skill version>-lts.zip`; `casework`, `model-testing`, `author-voice`, `wiki-pages`) and `SHA256SUMS.txt`. `aidd-orchestrator` and the `test-port` skill have no skill ZIP.
 
-**Open point: attestation on a private repository.** The `actions/attest` documentation says that artifact attestations in private or internal repositories need a GitHub Enterprise Cloud plan. This organisation is on the Free plan and the repository is private. The attest step is required, so on this plan it is expected to fail and no draft is created. The first dry run decides. If it fails for this reason, the options are to make the repository public or to change the plan; do not remove the step without recording the decision here. Once an attestation exists, anyone with access can check an asset:
+**Attestation: only while the repository is public (owner decision).** The `actions/attest` documentation says that artifact attestations in private or internal repositories need a GitHub Enterprise Cloud plan; this organisation is on the Free plan and the repository is private. So the `publish` job reads the repository visibility from the API at run time (not from the event payload: a re-run reuses the original event, which would still say "private").
+
+- Public: the assets are attested (one attestation covering all assets) and the step is required; a failure stops the release. The job summary lists the `gh attestation verify <file> --repo devran-ai/skills` commands.
+- Not public: no attestation is made. The first lines of the draft's release notes say "Not attested: built while the repository was private. Do not publish this draft; rebuild it after the repository is public", and the job summary says the attestation was skipped and why.
+- **Rule: a draft is never published without an attestation.** A draft with the not-attested warning is never published; see procedure 7 to rebuild it. Until the repository is public, a draft is useful only to check the build.
+
+Once an attestation exists, anyone with access can check an asset:
 
 ```
 gh attestation verify <file> --repo devran-ai/skills
@@ -55,8 +62,8 @@ Needs the owner's yes at steps 6 and 13.
 9. Watch the run: `gh run list --workflow release.yml --limit 3`, then `gh run watch <run-id>`.
 10. Open the draft release. Check the title, the notes (they must equal the CHANGELOG section), the asset list and `SHA256SUMS.txt`.
 11. Download the assets into a new empty folder. Run `shasum -a 256 -c SHA256SUMS.txt` (macOS) or `sha256sum -c SHA256SUMS.txt` (Linux).
-12. For each asset run `gh attestation verify <file> --repo devran-ai/skills`. The release has one attestation that covers all assets, and the command must pass for every file.
-13. Ask the owner for the yes to publish. Publish with `gh release edit <tag> --draft=false --latest=false --repo devran-ai/skills` (the repository has one release per plugin, so no release is "latest").
+12. Read the first line of the draft's notes. If it says "Not attested", stop: do not publish this draft; use procedure 7 after the repository is public. Otherwise run `gh attestation verify <file> --repo devran-ai/skills` for each asset; the release has one attestation that covers all assets, and the command must pass for every file.
+13. Ask the owner for the yes to publish (only for an attested draft). Publish with `gh release edit <tag> --draft=false --latest=false --repo devran-ai/skills` (the repository has one release per plugin, so no release is "latest").
 14. Continue with procedure 3 (promotion). Except for the first-release exception above, users keep getting the previously promoted version until the promotion pull request is merged, because the catalog `ref` still names the old tag.
 
 **If the run fails.** Nothing is published. Read the failing step; the plan step names the reason for a tag or changelog problem. A draft that was created but is incomplete is deleted by the owner: `gh release delete <tag> --repo devran-ai/skills` (without `--cleanup-tag`). A tag that never produced a published release may be deleted by the owner (`git push origin :refs/tags/<tag>` and `git tag -d <tag>`) and created again on the fixed commit, after the fix went through a pull request. A version that was published is never reused.
@@ -70,8 +77,8 @@ Rehearses procedure 1 without a real release. The workflow file is taken from th
 3. Ask the owner for the yes to push the test tag.
 4. Run `git tag -a <plugin>--v<version>-test.1 -m "dry run" "$(git rev-parse origin/main)"` and `git push origin refs/tags/<plugin>--v<version>-test.1`.
 5. Watch the run as in procedure 1, step 9.
-6. Check the result. A complete dry run leaves one draft, marked prerelease, titled `<plugin> <version> (test 1)`, whose notes start with "Test release, do not publish", holding the plugin ZIP, the skill ZIPs and `SHA256SUMS.txt`, and an attestation that covers all of them (verify as in procedure 1, step 12).
-7. Record the outcome (including whether the attest step worked on this plan) in [ci.md](ci.md#release-workflow).
+6. Check the result. A complete dry run leaves one draft, marked prerelease, titled `<plugin> <version> (test 1)`, whose notes start with "Test release, do not publish", holding the plugin ZIP, the skill ZIPs and `SHA256SUMS.txt`, and, when the repository is public, an attestation that covers all of them (verify as in procedure 1, step 12). While the repository is private the draft carries the not-attested warning instead; that is the expected result.
+7. Record the outcome (the repository visibility at the time, and whether the attestation step ran) in [ci.md](ci.md#release-workflow).
 8. Clean up, by the owner: `gh release delete <plugin>--v<version>-test.1 --repo devran-ai/skills --yes`, then `git push origin :refs/tags/<plugin>--v<version>-test.1`, then `git tag -d <plugin>--v<version>-test.1`. The draft is deleted first, so the tag never sits under a published release. A test release is never published.
 9. Optional, to prove the stops: push a second test tag whose number is new but whose version differs from `plugin.json`; the `plan` step must fail. Push a tag on a commit that is not on `main`; the guard must fail. Delete these tags the same way.
 
@@ -80,7 +87,7 @@ Rehearses procedure 1 without a real release. The workflow file is taken from th
 Makes a published release installable. Needs the owner's yes at step 12. Always a pull request, never a push to `main`.
 
 1. Check that the release is published and not a prerelease: `gh release view <tag> --repo devran-ai/skills --json isDraft,isPrerelease,assets`. `isDraft` and `isPrerelease` must be `false`.
-2. Download the assets into a new empty folder and verify `SHA256SUMS.txt` and each attestation as in procedure 1, steps 11 and 12.
+2. Download the assets into a new empty folder and verify `SHA256SUMS.txt` and each attestation as in procedure 1, steps 11 and 12. A release published without an attestation is not promoted.
 3. Read the commit the tag points to: `git rev-list -n 1 <tag>`. It must equal the `sha` in the build run's summary.
 4. Create a branch `chore/promote-<plugin>-<version>` from `main`.
 5. In `.claude-plugin/marketplace.json` set, for the plugin's entry, `source.ref` to the tag and add `source.sha` with the 40-character commit. Do not add a `version` field.
@@ -174,3 +181,17 @@ A frozen, reviewed state of the whole marketplace for a company that does not fo
 6. Send the company the add command: `claude plugin marketplace add devran-ai/skills#snapshot-<yyyy>-<mm>-<dd>`. The catalog at that tag pins every plugin to a tag and a commit, so the company gets exactly the promoted releases.
 7. Tell the company to leave auto-update off for the marketplace. Claude Code leaves it off by default and a user turns it on under Marketplaces in `/plugin`; an administrator can set `autoUpdate` in managed settings. To move to a newer snapshot the company removes the marketplace and adds the new snapshot.
 8. A snapshot tag is never moved or deleted. Claude Code does not allow two marketplaces with the same name, so a company holds one snapshot of `devran` at a time. A later snapshot has a new date.
+
+## 7. Rebuild a not-attested draft after the repository is public
+
+For a draft built while the repository was private (its notes start with "Not attested"). Every step is owner-gated: the owner does it or gives the explicit yes first. The tag has never been under a published release, so it may be deleted.
+
+1. Check that the repository is public.
+2. The owner deletes the unpublished, unattested draft: `gh release delete <tag> --repo devran-ai/skills --yes` (without `--cleanup-tag`). Check that `gh release list --repo devran-ai/skills --limit 1000` no longer shows the tag.
+3. The owner re-runs the release workflow for the same tag: on GitHub, Actions, the run for that tag, "Re-run all jobs". The re-run builds the same tag commit with the workflow file of that commit, and reads the visibility again, so it attests.
+4. Re-runs are only possible for a limited time (GitHub's documentation gives 30 days after the first run). If "Re-run all jobs" is not offered, the owner deletes the unpublished tag (`git push origin :refs/tags/<tag>` and `git tag -d <tag>`) and pushes it again at the same commit (`git push origin refs/tags/<tag>` after `git tag -a <tag> -m "<plugin> <version>" <sha>`); the sha must equal the one in the first run's summary. Do this only when no release for the tag was ever published.
+5. Watch the run as in procedure 1, step 9. The new draft must not start with the "Not attested" warning.
+6. Continue with procedure 1 from step 10 (check, verify the attestations, publish with the owner's yes).
+
+Cost: each rebuild is one more `build` and `publish` run (two Ubuntu jobs, [ci.md](ci.md#release-workflow)).
+

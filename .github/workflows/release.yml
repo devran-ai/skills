@@ -173,9 +173,9 @@ jobs:
             if [ -f "$RUNNER_TEMP/parity.log" ]; then echo '```'; grep -E '^(PASS|FAIL|UNCHECKED|summary)' "$RUNNER_TEMP/parity.log" || true; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Write access only here: attests the assets and creates the DRAFT release. Never publishes.
+  # Write access only here: attests the assets (only while the repository is public) and creates the DRAFT release. Never publishes.
   publish:
-    name: attest and create the draft release
+    name: attest (public repository only) and create the draft release
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -204,9 +204,39 @@ jobs:
           mapfile -t planned < <(printf '%s\n' "$ASSETS" | tr ' ' '\n' | LC_ALL=C sort)
           [ "${listed[*]}" = "${planned[*]}" ] || { echo "FAIL: SHA256SUMS.txt lists [${listed[*]}], the plan has [${planned[*]}]" >&2; exit 1; }
 
+      - name: Repository visibility decides whether the assets are attested
+        # Read from the API at run time, not from the event payload: a re-run of this workflow reuses the original
+        # event, so the payload would still say "private" after the repository became public.
+        id: vis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          visibility="$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)"
+          case "$visibility" in
+            public) attest=true ;;
+            private|internal) attest=false ;;
+            *) echo "FAIL: unexpected repository visibility: $visibility" >&2; exit 1 ;;
+          esac
+          echo "repository visibility: $visibility; attest: $attest"
+          { echo "visibility=$visibility"; echo "attest=$attest"; } >> "$GITHUB_OUTPUT"
+
+      - name: Mark the draft as not attested (repository is not public)
+        if: steps.vis.outputs.attest != 'true'
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/release/release-notes.md"
+          {
+            echo "**Not attested: built while the repository was private. Do not publish this draft; rebuild it after the repository is public (docs/maintenance.md).**"
+            echo
+            cat "$notes"
+          } > "$notes.new"
+          mv "$notes.new" "$notes"
+
       - name: Attest the release assets (SLSA build provenance)
-        # Required, not optional. Artifact attestations in a private repository may need a GitHub Enterprise Cloud
-        # plan (the action's README); if the plan does not allow it this step fails and no release is created.
+        # Only while the repository is public (owner decision). Then it is required: a failure stops the release.
+        # Artifact attestations in a private repository need a GitHub Enterprise Cloud plan (the action's README).
+        if: steps.vis.outputs.attest == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
@@ -248,6 +278,8 @@ jobs:
       - name: Draft release result in the job summary
         env:
           TAG: ${{ github.ref_name }}
+          ATTESTED: ${{ steps.vis.outputs.attest }}
+          VISIBILITY: ${{ steps.vis.outputs.visibility }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/release"
@@ -260,9 +292,13 @@ jobs:
             echo '```'
             cat SHA256SUMS.txt
             echo '```'
-            echo "Verify an asset after download (needs the GitHub CLI and access to the repository):"
-            echo '```'
-            awk -v repo="$GITHUB_REPOSITORY" '{printf "gh attestation verify %s --repo %s\n", $2, repo}' SHA256SUMS.txt
-            echo "gh attestation verify SHA256SUMS.txt --repo $GITHUB_REPOSITORY"
-            echo '```'
+            if [ "$ATTESTED" = "true" ]; then
+              echo "Verify an asset after download (needs the GitHub CLI and access to the repository):"
+              echo '```'
+              awk -v repo="$GITHUB_REPOSITORY" '{printf "gh attestation verify %s --repo %s\n", $2, repo}' SHA256SUMS.txt
+              echo "gh attestation verify SHA256SUMS.txt --repo $GITHUB_REPOSITORY"
+              echo '```'
+            else
+              echo "**Attestation skipped:** the repository visibility is ${VISIBILITY}; assets are attested only while the repository is public. The draft notes start with a not-attested warning. Do not publish this draft; rebuild it after the repository is public (docs/maintenance.md)."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
