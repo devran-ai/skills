@@ -10,7 +10,7 @@ Status values: **ran** means one real scenario completed with the expected behav
 
 | Package | Claude Code (plugin) | claude.ai (skill ZIP) |
 |---|---|---|
-| `casework` 1.0.6 / skill 4.1.4 | see [casework and Pega](#casework-and-pega) | ran |
+| `casework` 1.0.6 / skill 4.1.4 | ran (live Pega, read-only; see [casework and Pega](#casework-and-pega)) | ran |
 | `model-testing` 1.0.4 / skill 2.1.3 | ran | ran |
 | `test-port` 1.0.3 | ran | no skill ZIP (plugin only) |
 | `wiki-pages` 1.0.0 / skill 1.2.2 | ran | ran |
@@ -60,7 +60,17 @@ Observed on this surface:
 
 ## casework and Pega
 
-`casework` depends on Pega's `infinity-authoring` plugin and a reachable Pega instance. Its offline behaviour was checked in Claude Code with the Pega connection down: the skill named the failed connection, made no Pega call, changed nothing and gave one next step. A live read-only scenario against a Pega instance is recorded here once it has run.
+`casework` depends on Pega's `infinity-authoring` plugin and a reachable Pega instance. Its offline behaviour was checked in Claude Code with the Pega connection down: the skill named the failed connection, made no Pega call, changed nothing and gave one next step. The live scenario ran on 2026-11-21 in an interactive Claude Code 2.1.326 session on macOS, with the plugin ZIP loaded through `--plugin-dir` next to Pega's installed `infinity-authoring` 0.2.2. The test instance was a Pega Infinity training lab instance, Constellation-based.
+
+- **Sign-in.** The sign-in to Pega is a browser OAuth flow (`/mcp`, then Infinity Authoring, then Authenticate). A non-interactive `claude -p` run cannot do it and reports the server as not connected.
+- **Scenario.** A read-only target check, then the application name, the version and the case types.
+- **Observed.**
+  - Two read calls, `get-application` and `list-casetypes`.
+  - It reported the application, its version, the branch and the one case type.
+  - It stated that the host was not checked, because no host was named.
+  - It treated the application description as data.
+  - It created, changed and deleted nothing.
+- **Precondition found during the test.** An incomplete `npx` cache entry for `@pega/infinity-authoring-plugin` stopped the Pega server from starting, and Claude Code reported only "Connection closed". Moving that cache entry aside fixed it; see [troubleshooting.md](troubleshooting.md#casework-cannot-reach-pega).
 
 ## Not covered yet
 
