@@ -275,14 +275,14 @@ jobs:
           # The draft must hold exactly the planned files.
           mapfile -t want < <(printf '%s\n' "${assets[@]}" SHA256SUMS.txt | LC_ALL=C sort)
           # The release list can lag a moment behind the create call (one dry run saw no assets 0.4 s after it),
-          # so read it up to 6 times, 5 s apart, before calling the draft incomplete.
+          # so read it up to 6 times, 5 s apart, before calling the draft incomplete. Only assets in state "uploaded" count.
           for attempt in 1 2 3 4 5 6; do
-            mapfile -t got < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG and .draft == true) | .assets[].name' | LC_ALL=C sort)
+            mapfile -t got < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG and .draft == true) | .assets[] | select(.state == "uploaded") | .name' | LC_ALL=C sort)
             [ "${want[*]}" = "${got[*]}" ] && break
             echo "attempt $attempt: the draft lists [${got[*]}], expected [${want[*]}]"
             [ "$attempt" = 6 ] || sleep 5
           done
-          [ "${want[*]}" = "${got[*]}" ] || { echo "FAIL: the draft holds [${got[*]}], expected [${want[*]}]" >&2; exit 1; }
+          [ "${want[*]}" = "${got[*]}" ] || { echo "FAIL: the draft holds [${got[*]}] (uploaded assets; empty also when the API read failed, see errors above), expected [${want[*]}]" >&2; exit 1; }
           echo "RELEASE_URL=$url" >> "$GITHUB_ENV"
 
       - name: Draft release result in the job summary
