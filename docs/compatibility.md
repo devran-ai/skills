@@ -91,7 +91,7 @@ End-to-end distribution test, run on 2026-11-21 while the repository was still p
 | Update | 2.1.326, macOS | A throwaway catalog branch pointed `wiki-pages` at a patch branch (`1.0.2-e2e.1`). `plugin marketplace update` plus `plugin update` moved the install from 1.0.1 to 1.0.2-e2e.1 at the patch commit. |
 | Rollback through a pull request | 2.1.326, macOS | A PR into the throwaway catalog branch restored the `ref`. After the merge, `plugin update` moved the install back to 1.0.1 at the tag commit. |
 | Snapshot pin | 2.1.326, macOS | `marketplace add devran-ai/skills#<commit>` recorded that commit as the marketplace `ref` and installed from it. |
-| `sha` and `ref` disagree (wrong `sha`, or a moved tag) | 2.1.326, macOS | The client installs the commit named by `sha`, without an error. The tag is not checked against it. |
+| `sha` differs from the commit of the `ref` tag | 2.1.326, macOS | The client installs the commit named by `sha`, without an error. The tag is not checked against it. |
 
 What this means:
 
