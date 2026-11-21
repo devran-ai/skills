@@ -71,11 +71,17 @@ Nothing is cached, so no cache needs a token or storage.
 
 Properties: `concurrency` is per tag and never cancels a run; every job has a `timeout-minutes` (20 and 10); no `${{ }}` value is expanded inside a `run:` script (tag, title and asset names go through `env:`); the Node and Claude Code CLI pins are the same as in `ci.yml`; no model is called and the only credential is the job's `GITHUB_TOKEN`. A draft release may be invisible to the read-only token, so the `publish` job repeats the "no release exists" check with its write token right before it creates the release.
 
-**Cost.** One Ubuntu job (`build`, 1x) and one short Ubuntu job (`publish`, 1x) per tag, each rounded up to whole minutes. Not measured yet: the dry run records the real figure here. A dry run costs the same as a release.
+**Cost.** One Ubuntu job (`build`, 1x) and one short Ubuntu job (`publish`, 1x) per tag, each rounded up to whole minutes. Measured in the first dry run: `build` 28 s and `publish` 10 s, so about 2 billed minutes per tag (each job rounded up to a whole minute; the run's timing API reported 0 ms billable). A dry run costs the same as a release.
 
 **Attestation.** Only while the repository is public (owner decision); then the step is required and a failure stops the release. The `actions/attest` documentation states that attestations in private repositories need a GitHub Enterprise Cloud plan, and this organisation is on the Free plan, so drafts built while the repository is private carry a "Not attested" warning in their notes and are never published; they are rebuilt after the repository is public ([maintenance.md](maintenance.md#7-rebuild-a-not-attested-draft-after-the-repository-is-public)). The visibility is read from the API at run time because a re-run reuses the original event payload.
 
-**Dry-run record.** Not run yet. After the first dry run, write here: the date, the test tag, the run result, the billed minutes and the repository visibility and whether the attestation step ran.
+**Dry-run record.** One row per dry run.
+
+| Date (UTC) | Test tag | Commit | Result | Billed minutes | Visibility | Attestation |
+|---|---|---|---|---|---|---|
+| 2026-11-21 | `wiki-pages--v1.0.0-test.1` | `a2f8e90` | success: one draft, prerelease, titled `wiki-pages 1.0.0 (test 1) (not attested)`, notes starting with the not-attested and test-release warnings, holding `wiki-pages-1.0.0.zip`, `wiki-pages-v1.2.2-lts.zip` and `SHA256SUMS.txt`; the downloaded files passed `shasum -a 256 -c` and were byte-identical to a local macOS build of the same commit | about 2 (jobs of 28 s and 10 s) | private | skipped (repository not public) |
+
+The draft was deleted first, then the test tag, as in [maintenance.md](maintenance.md#2-dry-run-with-a-test-tag) step 8.
 
 **Local reproduction.** `node scripts/release-plan.mjs --tag <tag> --commit HEAD --notes <file>` prints the plan; the build and check steps are the ones under [Reproducing a job locally](#reproducing-a-job-locally). The Bash steps of the workflow use `mapfile` (Bash 4 or later); the macOS system Bash is 3.2, so run them on Linux.
 
