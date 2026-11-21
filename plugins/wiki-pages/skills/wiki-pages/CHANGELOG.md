@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.3 LTS - 2026-11-21
+- Documentation: claude.ai upload steps updated to the Plugins page (observed 2026-11-21). No behaviour change.
+
 ## 1.2.2 LTS - 2026-11-20
 - NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Renamed from `confluence-content` (trademark-free name; no functional change): SKILL.md `name` is `wiki-pages`, the command is `/wiki-pages` and the zip is `wiki-pages-v1.2.2-lts.zip`. A skill uploaded under the old name is not replaced: remove the earlier `confluence-content` skill first.

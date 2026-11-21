@@ -1,8 +1,8 @@
 {
   "name": "casework",
   "displayName": "Casework",
-  "version": "1.0.6",
-  "description": "The casework skill 4.1.4 for Claude Code: Claude designs, builds and tests applications on Pega Platform and Pega Infinity itself, through Pega's Infinity Authoring plugin (infinity-authoring), which it needs. Independent project; not affiliated with Pegasystems Inc.",
+  "version": "1.0.7",
+  "description": "The casework skill 4.1.5 for Claude Code: Claude designs, builds and tests applications on Pega Platform and Pega Infinity itself, through Pega's Infinity Authoring plugin (infinity-authoring), which it needs. Independent project; not affiliated with Pegasystems Inc.",
   "author": { "name": "Devran" },
   "license": "Apache-2.0",
   "repository": "https://github.com/devran-ai/skills",

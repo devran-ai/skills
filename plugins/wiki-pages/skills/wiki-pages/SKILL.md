@@ -4,7 +4,7 @@ description: Writes, updates and reviews Confluence and wiki pages (runbooks, ho
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Works anywhere for drafting and review. Publishing needs a Confluence connector or API access and the requester's explicit consent; an independent review uses a subagent where the host offers one.
 metadata:
-  version: "1.2.2"
+  version: "1.2.3"
   release: "LTS"
   reviewed: "2026-11-20"
 ---

@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.1.5 LTS - 2026-11-21
+- Documentation: claude.ai upload steps updated to the Plugins page (observed 2026-11-21). No behaviour change.
+
 ## 4.1.4 LTS - 2026-11-20
 - Fixed: `scripts/check_effective_config.mjs` did not read a server log with Windows line endings (CRLF). The latest server start was then reported as `latest_start_base_url: not-found` even when the running server used the expected URL. Lines are now split on LF or CRLF. No other behaviour change.
 

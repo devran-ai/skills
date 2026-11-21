@@ -4,7 +4,7 @@ description: Designs, builds and tests Pega Infinity apps - case design, stories
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Design, advice and analysis of pasted rules, logs or results work anywhere. Live authoring and test runs need Claude Code (or the Code tab in Claude Desktop) with the Pega Infinity Authoring plugin.
 metadata:
-  version: "4.1.4"
+  version: "4.1.5"
   release: "LTS"
   written-for: "see references/versions.md"
   reviewed: "2026-11-20"

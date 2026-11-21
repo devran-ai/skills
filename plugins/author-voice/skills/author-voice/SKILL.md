@@ -4,7 +4,7 @@ description: Writes, reviews and plans posts, articles and comment replies under
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Works in claude.ai, Claude Desktop and Claude Code. The platform check needs web search; the lint script needs code execution. Without them the answer says which step did not run.
 metadata:
-  version: "2.0.2"
+  version: "2.0.3"
   release: "LTS"
   reviewed: "2026-11-20"
 ---

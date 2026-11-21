@@ -1,5 +1,8 @@
 # Changelog: model-testing
 
+## 1.0.5 LTS - 2026-11-21
+- Contains the `model-testing` skill 2.1.4 (documentation: claude.ai upload steps updated to the Plugins page, observed 2026-11-21). No plugin change.
+
 ## 1.0.4 LTS - 2026-11-20
 - Renamed from tosca-companion (trademark-free name; no functional change). The plugin is now `model-testing`, the skill is `model-testing` (was `tosca`) and the command is `/model-testing:model-testing` (was `/tosca-companion:tosca`).
 - Contains the `model-testing` skill 2.1.3 (rename only; see its CHANGELOG).

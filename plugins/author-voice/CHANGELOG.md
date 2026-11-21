@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.3 LTS - 2026-11-21
+- Contains the `author-voice` skill 2.0.3 (documentation: claude.ai upload steps updated to the Plugins page, observed 2026-11-21). No plugin change.
+
 ## 2.0.2 LTS - 2026-11-20
 - Renamed from author-voice-companion (trademark-free name; no functional change). The plugin is now `author-voice` and the command is `/author-voice:author-voice` (was `/author-voice-companion:author-voice`); the skill name is unchanged.
 - Contains the `author-voice` skill 2.0.2 (attribution line only; see its CHANGELOG).
