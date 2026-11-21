@@ -1,5 +1,8 @@
 # Changelog: casework
 
+## 1.0.7 LTS - 2026-11-21
+- Contains the `casework` skill 4.1.5 (documentation: claude.ai upload steps updated to the Plugins page, observed 2026-11-21). No plugin change.
+
 ## 1.0.6 LTS - 2026-11-20
 - Contains the `casework` skill 4.1.4 (bug fix: `check_effective_config.mjs` reads Windows CRLF logs; see its CHANGELOG). No plugin change.
 

@@ -4,7 +4,7 @@ description: Explains failed Tricentis Tosca Commander runs, errors and pasted l
 license: Apache-2.0 (LICENSE.txt); includes Tricentis mcp-skills material (Apache-2.0), see references/third-party-notice.md
 compatibility: Analysis of pasted logs, errors and exports works anywhere. Live work needs Claude on the Windows machine with Tricentis Tosca Commander; the MCP path needs client Patch 1 or later; TCShell and TCAPI need Claude Code there.
 metadata:
-  version: "2.1.3"
+  version: "2.1.4"
   release: "LTS"
   written-for: "see references/versions.md"
   reviewed: "2026-11-20"

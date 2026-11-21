@@ -9,12 +9,12 @@
     {
       "name": "casework",
       "description": "Designs, builds and tests applications on Pega Platform and Pega Infinity through Pega's Infinity Authoring plugin. Independent; not affiliated with Pegasystems Inc.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.6" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.7" }
     },
     {
       "name": "model-testing",
       "description": "Works with Tricentis Tosca: failure analysis, TestCases, TCPs and ExecutionLists through Tosca Commander. Independent; not affiliated with Tricentis GmbH.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/model-testing", "ref": "model-testing--v1.0.4" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/model-testing", "ref": "model-testing--v1.0.5" }
     },
     {
       "name": "test-port",
@@ -24,12 +24,12 @@
     {
       "name": "wiki-pages",
       "description": "Writes, updates and reviews pages for Confluence and other wikis. Independent; not affiliated with Atlassian Pty Ltd.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/wiki-pages", "ref": "wiki-pages--v1.0.0" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/wiki-pages", "ref": "wiki-pages--v1.0.1" }
     },
     {
       "name": "author-voice",
       "description": "Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer. Never publishes.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/author-voice", "ref": "author-voice--v2.0.2" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/author-voice", "ref": "author-voice--v2.0.3" }
     },
     {
       "name": "aidd-orchestrator",

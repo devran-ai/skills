@@ -1,4 +1,4 @@
-# author-voice 2.0.2 LTS
+# author-voice 2.0.3 LTS
 
 Plans, writes, adapts and reviews content in your own voice for eleven channels, and drafts replies to comments on your own posts. Before writing it checks the platform's official sources for changes. It never publishes.
 
@@ -16,15 +16,14 @@ Use one route only. Two routes load the skill twice, and the copies drift apart.
   3. Run `/reload-plugins` in an open session, or start a new one.
   Update with `claude plugin update author-voice@devran`. Remove with `claude plugin uninstall author-voice@devran`.
 - **Claude Code, from the plugin ZIP:** download `author-voice-<plugin version>.zip` and `SHA256SUMS.txt` from the GitHub release and verify the checksum (macOS, Linux: `grep -F " <file>" SHA256SUMS.txt | shasum -a 256 -c -`; Windows PowerShell: `Get-FileHash -Algorithm SHA256 <file>`, then compare the value with `SHA256SUMS.txt`). Extract the ZIP and start Claude Code with `claude --plugin-dir <folder>/author-voice`. This loads the plugin for one session only and nothing updates it. See https://github.com/devran-ai/skills/blob/main/docs/installation.md.
-- **claude.ai or Claude Desktop chat** (menu paths follow Anthropic's Help Center article "Use skills in Claude", checked 2026-11-20):
+- **claude.ai or Claude Desktop chat** (step 1 follows Anthropic's Help Center article "Use skills in Claude", checked 2026-11-20; steps 2 to 5 are the upload screens observed on claude.ai on 2026-11-21; Anthropic may rename menus):
   1. Turn on code execution: Settings > Capabilities, "Code execution and file creation" (called "Create and edit files" in the updated Settings layout). Also turn on web search, which the platform check uses.
-  2. Open Customize > Skills.
-  3. Select "+", then "+ Create skill", then "Upload a skill".
-  4. Upload `author-voice-v2.0.2-lts.zip`.
-  5. Switch the skill on.
-  Each person uploads it to their own account. To update, upload the new ZIP and check that only one skill with this name is listed.
+  2. Open Plugins, then Your plugins.
+  3. Select Add, then Upload plugin.
+  4. Upload `author-voice-v2.0.3-lts.zip` and select Upload. The page confirms "author-voice is added and ready to use". If the account already has a skill with this name, it asks "Replace existing plugin?": replace only an older version of the same skill.
+  Each person uploads it to their own account. To update, upload the new ZIP (or use Upload new version in the skill's menu) and check that only one skill with this name is listed.
 - **Team or Enterprise:** an owner enables code execution and skills in Organization settings > Plugins & skills (Policy tab). Web search is off until an owner turns it on. If skill sharing is on, the maintainer can share the skill instead.
-- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip author-voice-v2.0.2-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive author-voice-v2.0.2-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `author-voice/` folder; then start a new session.
+- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip author-voice-v2.0.3-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive author-voice-v2.0.3-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `author-voice/` folder; then start a new session.
 - The Claude API has its own mechanism for skills. It is not covered here and not yet verified for this skill.
 
 ## Use
