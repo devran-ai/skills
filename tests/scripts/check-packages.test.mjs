@@ -543,15 +543,57 @@ test('dist-checksums: a missing or empty SHA256SUMS.txt fails; a one-space separ
 
 // Catalog.
 
-test('catalog-entries: passes for a catalog that matches the plugins; a sha of 40 hex is allowed', () => {
-  scenario(({ tree, ctx }) => {
-    assert.equal(ruleCatalogEntries(ctx).status, 'PASS');
-    putCatalog(tree, [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']], (c) => {
-      c.plugins[0].source.sha = 'a'.repeat(40);
-      return c;
-    });
-    assert.equal(ruleCatalogEntries(ctx).status, 'PASS');
+test('catalog-entries: passes for a catalog that matches the plugins; with no sha no git repository is needed', () => {
+  scenario(({ ctx }) => {
+    assert.equal(ruleCatalogEntries({ ...ctx, repo: join(ctx.treeRoot, 'no-such-repo') }).status, 'PASS');
   });
+});
+
+/** A git repo holding the fixture tree, with the tag of alpha-companion on the first commit and a second commit on top. */
+function taggedRepo(dir) {
+  const repo = makeTree(join(dir, 'repo'));
+  git(repo, ['init', '-q'], { timeout: 30_000 });
+  const tagged = commitAll(repo, 'release');
+  git(repo, ['tag', 'alpha-companion--v1.2.3'], { timeout: 30_000 });
+  put(repo, 'extra.txt', 'later\n');
+  const later = commitAll(repo, 'later');
+  return { repo, tagged, later };
+}
+const withSha = (repo, sha) => putCatalog(repo, [['alpha-companion', '1.2.3'], ['beta-content', '0.1.0'], ['aidd-orchestrator', '1.0.0']], (c) => {
+  c.plugins[0].source.sha = sha;
+  return c;
+});
+
+test('catalog-entries: a sha equal to the commit of the ref tag passes', () => {
+  const dir = tempDir();
+  try {
+    const { repo, tagged } = taggedRepo(dir);
+    withSha(repo, tagged);
+    assert.equal(ruleCatalogEntries({ treeRoot: repo, repo }).status, 'PASS');
+  } finally { cleanup(dir); }
+});
+
+test('catalog-entries: a sha of another commit fails and names the sha and the tag commit', () => {
+  const dir = tempDir();
+  try {
+    const { repo, tagged, later } = taggedRepo(dir);
+    withSha(repo, later);
+    const r = ruleCatalogEntries({ treeRoot: repo, repo });
+    assert.equal(r.status, 'FAIL');
+    assert.deepEqual(r.details, [`catalog entry alpha-companion: source.sha ${later} differs from the commit ${tagged} that tag alpha-companion--v1.2.3 points to`]);
+  } finally { cleanup(dir); }
+});
+
+test('catalog-entries: a sha with a tag that is missing in the repository fails and says to fetch the tags', () => {
+  const dir = tempDir();
+  try {
+    const { repo, tagged } = taggedRepo(dir);
+    git(repo, ['tag', '-d', 'alpha-companion--v1.2.3'], { timeout: 30_000 });
+    withSha(repo, tagged);
+    const r = ruleCatalogEntries({ treeRoot: repo, repo });
+    assert.equal(r.status, 'FAIL');
+    assert.match(r.details.join('\n'), /tag alpha-companion--v1\.2\.3 is missing in the repository .*fetch the tags/);
+  } finally { cleanup(dir); }
 });
 
 test('catalog-entries: a missing catalog, invalid JSON and a wrong marketplace name fail', () => {

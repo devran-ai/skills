@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readZip } from './zip.mjs';
 import {
-  CLAUDE_CODE_ONLY_SKILLS, MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, UsageError, discover, parseFrontmatter, pluginZipName, skillZipName, walkFiles,
+  CLAUDE_CODE_ONLY_SKILLS, MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, UsageError, discover, parseFrontmatter, pluginZipName, run, skillZipName, walkFiles,
 } from './common.mjs';
 
 export { UsageError };
@@ -197,8 +197,8 @@ const compareSemver = (a, b) => {
 };
 
 /** The marketplace catalog lists exactly the plugins of the tree, each as a git-subdir entry pinned by tag. */
-export function ruleCatalogEntries({ treeRoot }) {
-  const title = `catalog ${CATALOG_PATH}: one entry per plugin, git-subdir at ${CATALOG_REPO_URL}, path plugins/<name>, ref <name>--v<x.y.z> not above the plugin.json version (no test suffix), no version field, sha absent or 40 hex`;
+export function ruleCatalogEntries({ treeRoot, repo = '.' }) {
+  const title = `catalog ${CATALOG_PATH}: one entry per plugin, git-subdir at ${CATALOG_REPO_URL}, path plugins/<name>, ref <name>--v<x.y.z> not above the plugin.json version (no test suffix), no version field, sha absent or 40 hex and equal to the commit that refs/tags/<ref> points to in the repository`;
   const file = join(treeRoot, ...CATALOG_PATH.split('/'));
   if (!existsSync(file)) return result('catalog-entries', title, 'FAIL', [`${CATALOG_PATH}: missing`]);
   let catalog;
@@ -229,7 +229,16 @@ export function ruleCatalogEntries({ treeRoot }) {
       if (!refMatch) details.push(`${at}: source.ref is ${JSON.stringify(s.ref)}, expected ${p.name}--v<major>.<minor>.<patch> (no test suffix)`);
       else if (!/^\d+\.\d+\.\d+$/.test(p.version)) details.push(`${at}: plugin.json version ${p.version} has a prerelease or build part; the ref cannot be compared`);
       else if (compareSemver(refMatch[1], p.version) > 0) details.push(`${at}: source.ref ${s.ref} is above the plugin.json version ${p.version}`);
-      if (s.sha !== undefined && !(typeof s.sha === 'string' && GIT_SHA.test(s.sha))) details.push(`${at}: source.sha is not 40 hex characters`);
+      if (s.sha !== undefined) {
+        if (!(typeof s.sha === 'string' && GIT_SHA.test(s.sha))) details.push(`${at}: source.sha is not 40 hex characters`);
+        else if (refMatch) {
+          // The client installs the sha, not the tag, so the two must name the same commit.
+          const r = run('git', ['-C', repo, 'rev-parse', '--verify', '--quiet', `refs/tags/${s.ref}^{commit}`]);
+          const tagSha = r.status === 0 ? r.stdout.trim() : null;
+          if (!tagSha) details.push(`${at}: tag ${s.ref} is missing in the repository ${repo}, so source.sha cannot be checked (fetch the tags, for example git fetch --tags)`);
+          else if (tagSha !== s.sha) details.push(`${at}: source.sha ${s.sha} differs from the commit ${tagSha} that tag ${s.ref} points to`);
+        }
+      }
     }
     if ('version' in e) details.push(`${at}: has a version field (the version comes from plugin.json)`);
   }
