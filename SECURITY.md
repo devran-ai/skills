@@ -15,7 +15,7 @@ Each release line below has a 12-month maintenance window from its start date. T
 | `author-voice` | skill 2.0.x | 2026-11-18 |
 | `aidd-orchestrator` | skill 1.3.x | 2026-11-19 |
 
-Fixes are released as new versions. A published version is never rebuilt and release tags are never moved.
+Fixes are released as new versions. A published version is never rebuilt and a tag under a published release is never moved.
 
 ## Report a vulnerability
 

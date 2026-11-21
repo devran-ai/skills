@@ -9,6 +9,7 @@ Release assets are built from one commit with Node (>= 22.2, standard library on
 | `scripts/check-install-parity.mjs` | Install from a local catalog into an empty config dir and compare with the ZIPs |
 | `scripts/measure-install-paths.mjs` | Install every plugin into the default config dir of a throwaway runner and measure the real path lengths (Windows path budget, docs/ci.md) |
 | `scripts/manifest.mjs` | Tree manifest and compare (used by the parity check) |
+| `scripts/release-plan.mjs` | Plan the release of one plugin tag: parse the tag, check the version, list the assets, write the release notes (see Release below) |
 
 `scripts/manifest.mjs` exits 0 (equal or printed), 1 (trees differ, `--compare`) or 2 (usage or input error, including an `--exclude` that normalises to the empty path). Its output is written completely, also through a non-blocking pipe. In `--compare` mode its `excluded:` and `warning: exclude matched nothing:` messages end with ` [<root>]` naming the root they refer to.
 
@@ -50,7 +51,7 @@ Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit co
 | `notice-in-zips` | `NOTICE.txt` at the expected root folder of every ZIP |
 | `dist-complete` | `--dist` holds exactly one plugin ZIP per plugin (`<plugin>-<version>.zip`) and one skill ZIP per upload-capable skill (`<skill>-v<version>-lts.zip`) at the versions in the tree, plus `SHA256SUMS.txt`. A missing file is `missing <name>`, any other file is `unexpected <name>`. A missing `--dist` directory is FAIL |
 | `dist-checksums` | Every `SHA256SUMS.txt` line is `<64 lowercase hex>  <ZIP name>`, names each ZIP once, and matches the SHA-256 of that file's bytes; every ZIP in `--dist` is listed. A missing or empty `SHA256SUMS.txt` is FAIL |
-| `catalog-entries` | `.claude-plugin/marketplace.json` has the marketplace name `devran` and exactly one entry per `plugins/<name>` folder; each entry's `source` is `git-subdir` with `url` `https://github.com/devran-ai/skills.git`, `path` `plugins/<name>` and `ref` `<name>--v<version from plugin.json>`; no `version` field on the entry; `source.sha` absent or 40 lowercase hex characters |
+| `catalog-entries` | `.claude-plugin/marketplace.json` has the marketplace name `devran` and exactly one entry per `plugins/<name>` folder; each entry's `source` is `git-subdir` with `url` `https://github.com/devran-ai/skills.git`, `path` `plugins/<name>` and `ref` `<name>--v<major>.<minor>.<patch>` (never a test suffix) whose version is equal to or lower than the `plugin.json` version (numeric compare); no `version` field on the entry; `source.sha` absent or 40 lowercase hex characters |
 | `no-cr` | No CR byte in any text file under `plugins/` (tree and ZIP contents). A file is binary when a NUL byte occurs in its first 8 KiB; binary files are skipped and every skipped path is listed in the rule note |
 | `path-budget` | Estimated Windows install path (20-character user name) + 40 < 260 for every file |
 | `privacy-terms` | No term from `PRIVACY_TERMS_FILE` in tree, paths or ZIPs (files decoded as UTF-8, NFC and NFD forms compared, plus a raw-byte scan for the term's UTF-8 bytes, so non-ASCII terms match; literals also match the Turkish dotted and dotless I, e.g. `İstanbul` finds `ISTANBUL`); prints `file:line:term` or `file:line:re:pattern`, never the line. Unset: `UNCHECKED privacy terms: no term file`, not a failure |
@@ -117,9 +118,9 @@ Only `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list
 The repository root holds the marketplace catalog `devran`: six entries, each with `name`, `description` and `source` = `{"source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/<name>", "ref": "<name>--v<version>"}`. There is no `version` field (the version comes from `plugin.json`) and, deliberately, no `sha` yet. `allowCrossMarketplaceDependenciesOn: ["Pega"]` covers the `infinity-authoring` dependency of `casework`.
 
 - **Not installable yet.** The `ref` tags (`casework--v1.0.6`, ...) do not exist until the first release is built and tagged. Until then `claude plugin marketplace add devran-ai/skills` followed by an install cannot resolve them. This is expected.
-- **The promotion PR adds the `sha`.** After the release is built and checked, the promotion step adds a 40-character `sha` to every entry (the commit the tag points to) so that the installed code is pinned, and the tags are created with `claude plugin tag`. The catalog's refs are updated only through that PR.
+- **The promotion PR adds the `sha`.** After the release is built and checked, the promotion step adds a 40-character `sha` to every entry (the commit the tag points to) so that the installed code is pinned. The tags are pushed by hand and built by the release workflow ([maintenance.md](maintenance.md)); the promotion procedure is there too. The catalog's refs are updated only through that PR.
 - **Validation.** `claude plugin validate . --strict` (from the repository root) checks the catalog; it exits 0 with Claude Code 2.1.326 and runs in the `checks` and `oldest-client` CI jobs. The `catalog-entries` rule of `check-packages` checks what the CLI cannot: that the entries match the `plugins/` folders and their `plugin.json` versions. `check-install-parity.mjs` does not read this file: it writes its own throwaway catalog with a `file://` clone and pinned `sha`.
-- **Versions.** When a plugin version changes, change its `ref` in the same commit (the tag name is `<name>--v<version>`); `catalog-entries` fails otherwise.
+- **Versions.** The `ref` names a published tag, except in the first-release exception of each plugin ([maintenance.md](maintenance.md)); it may lag behind `plugin.json` and is never higher (`catalog-entries` fails on a higher version, on a test tag and on any other pattern). A version-bump pull request leaves the `ref` alone. Only the promotion pull request, after the owner published the release, moves the `ref` to the new tag and adds the `sha`; a yank moves it back to an older tag ([maintenance.md](maintenance.md)).
 
 ## Tag experiment: `claude plugin tag --dry-run` without `version`
 
@@ -139,6 +140,18 @@ claude plugin tag --dry-run plugins/model-testing   -> exit 0
 
 `claude plugin tag` works with a catalog that has no `version` field: it reads the version from `plugin.json`, finds the enclosing marketplace entry, and requires a clean working tree (`--force` skips that; an uncommitted catalog edit stops it). No tag was created (`git tag` stayed empty). Because the tool derives `{name}--v{version}` itself, no fallback is needed. If a later Claude Code version stops working without `version`, the fallback is `git tag -a <plugin>--v<version>` plus a CI check that the tag version equals `plugin.json`.
 
+## Release
+
+A release is one plugin at one version, built by `.github/workflows/release.yml` when a tag `<plugin>--v<version>` is pushed. `scripts/release-plan.mjs` is the tag logic:
+
+```
+node scripts/release-plan.mjs --tag <plugin>--v<version>[-test.<n>] [--repo <dir>] [--commit <rev>] [--notes <file>] [--github-output <file>]
+```
+
+It reads the files at the commit (default: the tag), never the working tree. It checks that the plugin exists, that the tag's version equals `plugin.json`, and that `CHANGELOG.md` has a non-empty section `## <version> ...`. It prints the plan as JSON (tag, plugin, version, `is_test`, commit, title, asset names): the plugin ZIP plus the ZIP of each upload-capable skill the plugin ships, named exactly as `build-dist` names them. `--notes` writes the CHANGELOG section as release notes; for a test tag the notes start with "Test release, do not publish". `--github-output` appends the plan as `key=value` lines for a workflow step. Exit codes: 0 planned, 1 a release check failed, 2 usage error (including a malformed tag).
+
+The procedures around it (release, dry run with a test tag, promotion pull request, yank, LTS backport, company snapshot) and the format of `release/catalog.json` are in [maintenance.md](maintenance.md); the workflow is described in [ci.md](ci.md#release-workflow). Release ZIPs are workflow outputs and release assets only; they are never committed.
+
 ## Tests
 
 Unit tests use `node:test` with synthetic fixtures under temp dirs; they never run a real install and never start the test runner from a test. Tests that need a symlink, a shebang script or the exec bit skip on Windows and print the reason. Run one file at a time with a timeout:
@@ -150,6 +163,7 @@ timeout 240 node --test tests/scripts/check-packages.test.mjs
 timeout 240 node --test tests/scripts/parity.test.mjs
 timeout 240 node --test tests/scripts/manifest.test.mjs
 timeout 240 node --test tests/scripts/pathmeasure.test.mjs
+timeout 240 node --test tests/scripts/release-plan.test.mjs
 ```
 
 CI runs the same files one process each (`.github/scripts/run-unit-tests.sh`).

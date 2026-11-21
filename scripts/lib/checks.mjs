@@ -188,9 +188,17 @@ export function ruleDistChecksums({ distDir }) {
 
 const GIT_SHA = /^[0-9a-f]{40}$/;
 
+/** Numeric semver compare of two x.y.z strings: negative, 0 or positive. */
+const compareSemver = (a, b) => {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+};
+
 /** The marketplace catalog lists exactly the plugins of the tree, each as a git-subdir entry pinned by tag. */
 export function ruleCatalogEntries({ treeRoot }) {
-  const title = `catalog ${CATALOG_PATH}: one entry per plugin, git-subdir at ${CATALOG_REPO_URL}, path plugins/<name>, ref <name>--v<plugin.json version>, no version field, sha absent or 40 hex`;
+  const title = `catalog ${CATALOG_PATH}: one entry per plugin, git-subdir at ${CATALOG_REPO_URL}, path plugins/<name>, ref <name>--v<x.y.z> not above the plugin.json version (no test suffix), no version field, sha absent or 40 hex`;
   const file = join(treeRoot, ...CATALOG_PATH.split('/'));
   if (!existsSync(file)) return result('catalog-entries', title, 'FAIL', [`${CATALOG_PATH}: missing`]);
   let catalog;
@@ -216,7 +224,11 @@ export function ruleCatalogEntries({ treeRoot }) {
     else {
       if (s.url !== CATALOG_REPO_URL) details.push(`${at}: source.url is ${JSON.stringify(s.url)}, expected ${CATALOG_REPO_URL}`);
       if (s.path !== `plugins/${p.name}`) details.push(`${at}: source.path is ${JSON.stringify(s.path)}, expected plugins/${p.name}`);
-      if (s.ref !== `${p.name}--v${p.version}`) details.push(`${at}: source.ref is ${JSON.stringify(s.ref)}, expected ${p.name}--v${p.version} (plugin.json version)`);
+      const refVersion = typeof s.ref === 'string' && s.ref.startsWith(`${p.name}--v`) ? s.ref.slice(p.name.length + 3) : null;
+      const refMatch = refVersion !== null && /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(refVersion) ? [s.ref, refVersion] : null;
+      if (!refMatch) details.push(`${at}: source.ref is ${JSON.stringify(s.ref)}, expected ${p.name}--v<major>.<minor>.<patch> (no test suffix)`);
+      else if (!/^\d+\.\d+\.\d+$/.test(p.version)) details.push(`${at}: plugin.json version ${p.version} has a prerelease or build part; the ref cannot be compared`);
+      else if (compareSemver(refMatch[1], p.version) > 0) details.push(`${at}: source.ref ${s.ref} is above the plugin.json version ${p.version}`);
       if (s.sha !== undefined && !(typeof s.sha === 'string' && GIT_SHA.test(s.sha))) details.push(`${at}: source.sha is not 40 hex characters`);
     }
     if ('version' in e) details.push(`${at}: has a version field (the version comes from plugin.json)`);

@@ -103,7 +103,7 @@ Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the c
 ## Versioning and long-term support
 
 - **Semantic versions per plugin.** Each plugin and each skill has its own version. A change to a skill always produces a new version of the plugin that ships it.
-- **Immutable releases.** A fix always gets a new version; published release assets are never replaced, and release tags (`<plugin>--v<version>`) are never moved or deleted.
+- **Immutable releases.** A fix always gets a new version; published release assets are never replaced, and a tag under a published release (`<plugin>--v<version>`) is never moved or deleted.
 - **Pinned catalog.** Catalog entries point to a release tag. Pinning each entry to the exact commit the release was built from is planned for the first promotion.
 - **Long-term support (LTS).** Each release line below has a 12-month maintenance window from its start date. LTS is a best-effort maintenance window for security and bug fixes, not a contractual support commitment. The start dates are those of the original release lines and continue unchanged in this repository. The environments each plugin is maintained for are listed in its README.
 
@@ -145,7 +145,7 @@ Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) 
 - validation and install parity on the oldest Claude Code client in use (2.1.215, Linux);
 - a secret scan of the full history with a pinned, checksum-verified gitleaks.
 
-Workflow actions are pinned to commit SHAs, permissions are read-only, and no CI step calls a model or uses a secret. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md) and [docs/baseline.md](docs/baseline.md).
+Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no CI step calls a model or uses a secret. A separate [release workflow](.github/workflows/release.yml) runs only when a release tag is pushed: it builds one plugin from the tag commit, checks it, and creates a draft release with the ZIPs and `SHA256SUMS.txt` (and, once the repository is public, an attestation; a draft built while it is private is marked not attested and is never published); it never publishes. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md), [docs/maintenance.md](docs/maintenance.md) (release, promotion, yank, LTS backport, company snapshot) and [docs/baseline.md](docs/baseline.md).
 
 ## Repository layout
 
@@ -153,10 +153,10 @@ Workflow actions are pinned to commit SHAs, permissions are read-only, and no CI
 .claude-plugin/marketplace.json   marketplace catalog (devran)
 plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, agents/, scripts/, templates/,
                                   README.md, CHANGELOG.md, LICENSE.txt, NOTICE.txt
-scripts/                          build, package checks, install parity, path measurement (Node.js 22.2+, no dependencies)
+scripts/                          build, package checks, install parity, path measurement, release planning (Node.js 22.2+, no dependencies)
 tests/scripts/                    unit tests for the tooling (node:test)
-docs/                             installation, migration, troubleshooting, baseline, packaging and CI documentation
-.github/                          CI workflow, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
+docs/                             installation, migration, troubleshooting, baseline, packaging, CI and maintenance documentation
+.github/                          CI and release workflows, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
 SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
 ```
 
