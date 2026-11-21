@@ -60,7 +60,7 @@ function main() {
   try {
     // 1. Throwaway clone of the repo; tags <plugin>--v<version> point at --sha inside the clone only.
     const clone = join(base, 'clone');
-    git(repo, ['clone', '--quiet', '--no-hardlinks', repo, clone]);
+    git(repo, ['clone', '--quiet', '--no-hardlinks', '--no-tags', repo, clone]); // no tags: the release tag under test must not collide with the clone tag
     if (run('git', ['-C', clone, 'cat-file', '-e', `${args.sha}^{commit}`]).status !== 0) {
       git(clone, ['fetch', '--quiet', repo, args.sha]);
     }
