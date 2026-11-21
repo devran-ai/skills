@@ -84,6 +84,7 @@ Further guides:
 - [docs/installation.md](docs/installation.md): marketplace install, team rollout through `.claude/settings.json`, release ZIPs, offline use and checksum verification.
 - [docs/migration.md](docs/migration.md): moving from the earlier private distributions and the former plugin names.
 - [docs/troubleshooting.md](docs/troubleshooting.md): plugin cache, missing commands, dependencies, Windows long paths and checksum mismatches.
+- [docs/compatibility.md](docs/compatibility.md): where each package has been run with a real scenario, per surface.
 
 ## Usage
 
@@ -155,7 +156,7 @@ plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, a
                                   README.md, CHANGELOG.md, LICENSE.txt, NOTICE.txt
 scripts/                          build, package checks, install parity, path measurement, release planning (Node.js 22.2+, no dependencies)
 tests/scripts/                    unit tests for the tooling (node:test)
-docs/                             installation, migration, troubleshooting, baseline, packaging, CI and maintenance documentation
+docs/                             installation, compatibility, migration, troubleshooting, baseline, packaging, CI and maintenance documentation
 .github/                          CI and release workflows, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
 SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
 ```

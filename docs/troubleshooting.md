@@ -11,6 +11,7 @@ Problems with installing and starting the Devran plugins and skills, with the ch
 - [The marketplace cannot be added](#the-marketplace-cannot-be-added)
 - [Stale plugin cache or an update that changes nothing](#stale-plugin-cache-or-an-update-that-changes-nothing)
 - [casework does not load](#casework-does-not-load)
+- [casework cannot reach Pega](#casework-cannot-reach-pega)
 - [Windows long paths](#windows-long-paths)
 - [Checksum mismatch](#checksum-mismatch)
 - [A skill ZIP upload fails or the skill is greyed out](#a-skill-zip-upload-fails-or-the-skill-is-greyed-out)
@@ -76,6 +77,15 @@ If the cache folder of a plugin is missing while its install record still exists
 
 Design advice and analysis of pasted rules, logs or results work without the plugin as a skill; live authoring and test runs need it. Setting up the connection to a Pega environment is described in the skill: start `/casework setup` (skill copy) or `/casework:casework setup` (plugin).
 
+## casework cannot reach Pega
+
+The Infinity Authoring tools are missing, and Claude Code reports the server as "Connection closed" or as "Skipping connection (recent failure cached ...)". These steps were observed on macOS with `infinity-authoring` 0.2.2 ([compatibility.md](compatibility.md#casework-and-pega)).
+
+1. Sign in. The Pega sign-in is a browser flow: in an interactive session run `/mcp`, choose Infinity Authoring, then Authenticate, and check that the browser opens your own Pega host. A non-interactive `claude -p` run cannot sign in.
+2. Check that the server can start: `npx -y --package=@pega/infinity-authoring-plugin@<version> infinity-authoring-plugin --help` must print the command list. `infinity-authoring-plugin: command not found` means the `npx` cache entry for that version is incomplete. Move that entry out of `~/.npm/_npx/` (the folder whose `package.json` names the package and version), then run the command again so `npx` downloads it fresh.
+3. A failed connection is cached for about 15 minutes. After a fix, run `/reload-plugins` or restart Claude Code so it tries again.
+4. Wrong host or port conflicts: run `/casework:casework setup`.
+
 ## Windows long paths
 
 Symptom: files are missing from a clone or an install on Windows.
@@ -107,7 +117,7 @@ If the checksum of a ZIP does not equal its line in `SHA256SUMS.txt` ([installat
 The same skill is installed twice (for example as a plugin and as an uploaded or local skill copy), or an earlier skill with another name is still installed.
 
 1. Run `claude plugin list` and list the skills in `~/.claude/skills/` and the project's `.claude/skills/`.
-2. For uploaded skills, open Customize > Skills and check that each skill is listed once.
+2. For uploaded skills, open Plugins > Your plugins and check that each skill is listed once.
 3. Keep one route per skill and remove the rest. For earlier names, see [migration.md](migration.md).
 
 Claude Code loads a plugin skill and a skill from a skills folder side by side, because plugin skills are namespaced as `/<plugin>:<skill>`.
