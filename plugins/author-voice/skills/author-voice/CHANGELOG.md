@@ -3,7 +3,6 @@
 ## 2.0.3 LTS - 2026-11-21
 - Documentation: claude.ai upload steps updated to the Plugins page (observed 2026-11-21). No behaviour change.
 
-
 ## 2.0.2 LTS - 2026-11-20
 - NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.

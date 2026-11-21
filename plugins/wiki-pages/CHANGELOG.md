@@ -3,7 +3,6 @@
 ## 1.0.1 LTS - 2026-11-21
 - Contains the `wiki-pages` skill 1.2.3 (documentation: claude.ai upload steps updated to the Plugins page, observed 2026-11-21). No plugin change.
 
-
 ## 1.0.0 LTS - 2026-11-20
 
 - First plugin release, under the name `wiki-pages`. Renamed from confluence-content before any release (trademark-free name; no functional change); the command is `/wiki-pages:wiki-pages`.
