@@ -24,7 +24,7 @@
     {
       "name": "wiki-pages",
       "description": "Writes, updates and reviews pages for Confluence and other wikis. Independent; not affiliated with Atlassian Pty Ltd.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/wiki-pages", "ref": "e2e/wiki-patch" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/wiki-pages", "ref": "wiki-pages--v1.0.1" }
     },
     {
       "name": "author-voice",
