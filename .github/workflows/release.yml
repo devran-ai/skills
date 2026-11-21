@@ -249,6 +249,7 @@ jobs:
           TITLE: ${{ needs.build.outputs.title }}
           IS_TEST: ${{ needs.build.outputs.is_test }}
           BUILD_SHA: ${{ needs.build.outputs.sha }}
+          ATTESTED: ${{ steps.vis.outputs.attest }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -265,8 +266,10 @@ jobs:
           [ "$type" = "commit" ] && [ "$obj" = "$BUILD_SHA" ] || { echo "FAIL: tag $TAG points to $type $obj, the build used commit $BUILD_SHA. Nothing was created." >&2; exit 1; }
           cd "$RUNNER_TEMP/release"
           mapfile -t assets < <(awk '{print $2}' SHA256SUMS.txt)
+          # An unattested draft is marked in the title and as a prerelease, so it cannot pass the promotion check by mistake.
+          if [ "$ATTESTED" != "true" ]; then TITLE="$TITLE (not attested)"; fi
           args=(--repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TITLE" --notes-file release-notes.md)
-          if [ "$IS_TEST" = "true" ]; then args+=(--prerelease); fi
+          if [ "$IS_TEST" = "true" ] || [ "$ATTESTED" != "true" ]; then args+=(--prerelease); fi
           url="$(gh release create "$TAG" "${args[@]}" "${assets[@]}" SHA256SUMS.txt)"
           echo "draft release: $url"
           # The draft must hold exactly the planned files.
