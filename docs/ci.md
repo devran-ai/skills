@@ -1,6 +1,6 @@
 # CI
 
-One workflow, `.github/workflows/ci.yml`, runs on `pull_request`, on `push` to `main` and on `workflow_dispatch`. There is no schedule. On pull requests a newer run cancels the older one; on `main` a running job is never cancelled, though GitHub may replace a queued main run by a newer one (`concurrency`). Every job has a `timeout-minutes`. The workflow has `permissions: contents: read` and nothing in it can write to the repository.
+Two workflows. `.github/workflows/ci.yml` (this page, except the section [Release workflow](#release-workflow)) runs on `pull_request`, on `push` to `main` and on `workflow_dispatch`. There is no schedule. On pull requests a newer run cancels the older one; on `main` a running job is never cancelled, though GitHub may replace a queued main run by a newer one (`concurrency`). Every job has a `timeout-minutes`. `ci.yml` has `permissions: contents: read` and nothing in it can write to the repository. `.github/workflows/release.yml` runs only when a release tag is pushed and is described in [Release workflow](#release-workflow); it is the only workflow with a write permission.
 
 Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Claude Code CLI is used only for `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list` and `--version`. Locally these commands ran with an empty config dir and no login. If a CLI version starts to ask for a login, the job fails with that message; do not add credentials, record it here and pin an older CLI instead.
 
@@ -60,16 +60,38 @@ The GitHub timing API (`/actions/runs/{id}/timing`) returned 0 billable millisec
 
 Nothing is cached, so no cache needs a token or storage.
 
+## Release workflow
+
+`.github/workflows/release.yml` runs on `push` of a tag that matches `*--v*` (`<plugin>--v<version>`, or `<plugin>--v<version>-test.<n>` for a dry run). It has no other trigger and no schedule. It never publishes: it creates a draft release that the owner reviews and publishes. The procedures (release, dry run, promotion, yank, LTS backport, snapshot) are in [maintenance.md](maintenance.md).
+
+| Job | Runs on | Permissions | Proves or does |
+|---|---|---|---|
+| `build` | ubuntu | `contents: read` | Plans the release with `scripts/release-plan.mjs`; checks that the tag commit equals the event commit and is reachable from `origin/main` or `origin/lts/*`; stops when a release for the tag exists; `plugin validate --strict` (plugin and catalog); one `build-dist` from the tag commit; `check-packages --commit <sha>`; `check-install-parity --plugin <plugin> --sha <sha>`; copies only the plugin's assets, writes and checks a fresh `SHA256SUMS.txt`; uploads them as a workflow artifact (7 days) |
+| `publish` | ubuntu | `contents: write`, `id-token: write`, `attestations: write` | Downloads the artifact and checks it again; attests the files (`actions/attest`, build provenance); checks again that no release exists; `gh release create --draft --verify-tag` (`--prerelease` for test tags); checks that the draft holds exactly the planned files; writes the checksums and the `gh attestation verify` commands to the job summary |
+
+Properties: `concurrency` is per tag and never cancels a run; every job has a `timeout-minutes` (20 and 10); no `${{ }}` value is expanded inside a `run:` script (tag, title and asset names go through `env:`); the Node and Claude Code CLI pins are the same as in `ci.yml`; no model is called and the only credential is the job's `GITHUB_TOKEN`. A draft release may be invisible to the read-only token, so the `publish` job repeats the "no release exists" check with its write token right before it creates the release.
+
+**Cost.** One Ubuntu job (`build`, 1x) and one short Ubuntu job (`publish`, 1x) per tag, each rounded up to whole minutes. Not measured yet: the dry run records the real figure here. A dry run costs the same as a release.
+
+**Attestation.** The step is required. The `actions/attest` documentation states that attestations in private repositories need a GitHub Enterprise Cloud plan; this organisation is on the Free plan. The first dry run shows whether the step works (open point, [maintenance.md](maintenance.md#what-the-release-workflow-does)).
+
+**Dry-run record.** Not run yet. After the first dry run, write here: the date, the test tag, the run result, the billed minutes and whether the attestation worked.
+
+**Local reproduction.** `node scripts/release-plan.mjs --tag <tag> --commit HEAD --notes <file>` prints the plan; the build and check steps are the ones under [Reproducing a job locally](#reproducing-a-job-locally). The Bash steps of the workflow use `mapfile` (Bash 4 or later); the macOS system Bash is 3.2, so run them on Linux.
+
 ## Pins and how to bump them
 
 Everything that runs in CI is pinned to an exact version. No range, no `latest`.
 
 | What | Pin | Where |
 |---|---|---|
-| `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) | `ci.yml` |
-| `actions/setup-node` | `949feb2413d6458794dcd2491c4babbbce0c15c1` (v7.1.0) | `ci.yml` |
-| Node | 22.23.2 | `NODE_VERSION` in `ci.yml` |
-| Claude Code CLI (main) | 2.1.326 | `CLAUDE_VERSION` in `ci.yml`, `.github/claude-cli/2.1.326/` |
+| `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) | `ci.yml`, `release.yml` |
+| `actions/setup-node` | `949feb2413d6458794dcd2491c4babbbce0c15c1` (v7.1.0) | `ci.yml`, `release.yml` |
+| `actions/upload-artifact` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2) | `release.yml` |
+| `actions/download-artifact` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` (v8.0.2) | `release.yml` |
+| `actions/attest` | `1e69f48acb82d1966a394da916b4c1698aa569d6` (v4.2.2) | `release.yml` |
+| Node | 22.23.2 | `NODE_VERSION` in `ci.yml` and `release.yml` (change both) |
+| Claude Code CLI (main) | 2.1.326 | `CLAUDE_VERSION` in `ci.yml` and `release.yml` (change both), `.github/claude-cli/2.1.326/` |
 | Claude Code CLI (oldest client) | 2.1.215 | `CLAUDE_OLDEST_VERSION` in `ci.yml`, `.github/claude-cli/2.1.215/` |
 | gitleaks | 8.30.1, linux x64 tarball SHA-256 `551f6fc8...470eb` | `GITLEAKS_VERSION`, `GITLEAKS_SHA256` in `ci.yml` |
 
@@ -158,8 +180,8 @@ gitleaks git --redact --no-banner --verbose --exit-code 1 .
 
 ## Security properties
 
-- `permissions: contents: read` at the top, no job overrides it, no token is written anywhere. `actions/checkout` runs with `persist-credentials: false`.
-- No `pull_request_target`, no `workflow_run`. Workflow files only use `${{ }}` for trusted values (`github.sha`, `runner.temp`, `matrix.os`, `env`, `inputs`) and never inside a `run:` script; scripts read environment variables.
+- `ci.yml`: `permissions: contents: read` at the top, no job overrides it, no token is written anywhere. `release.yml`: the same default at the top; only its `publish` job raises it (`contents: write`, `id-token: write`, `attestations: write`). `actions/checkout` runs with `persist-credentials: false`.
+- No `pull_request_target`, no `workflow_run`. Workflow files only use `${{ }}` for trusted values (`github.sha`, `runner.temp`, `matrix.os`, `env`, `inputs`; in `release.yml` also `github.ref_name` and step and job outputs derived from the validated tag) and never inside a `run:` script; scripts read environment variables.
 - Every third-party action is pinned to a commit SHA; the CLI, Node and gitleaks are exact versions, and the two downloaded artefacts (CLI tarballs, gitleaks) are verified before they run.
 - Secret scan: the gitleaks action needs a licence for organisation repositories, so the job downloads the release binary instead. Findings are redacted in the log (`--redact`). A false positive is handled with a `.gitleaksignore` entry (fingerprint from the log), reviewed like code.
 - `DISABLE_AUTOUPDATER`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` are set for the CLI, so the version cannot change mid-run and nothing is sent.

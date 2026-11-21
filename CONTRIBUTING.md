@@ -56,6 +56,7 @@ The expected result is `Validation passed` and exit code 0. [docs/packaging.md](
 - Any change to a skill, including documentation inside the skill folder, produces a new version of the plugin that ships it. Record the change in the plugin's `CHANGELOG.md` and, where the skill has its own version, in the skill's `CHANGELOG.md`.
 - A fix always gets a new version. Never change what a published version contains, never replace a published release asset and never move or delete a release tag (`<plugin>--v<version>`).
 - When a plugin version changes, change its `ref` in `.claude-plugin/marketplace.json` in the same commit.
+- Releases are made by the maintainers: a tag `<plugin>--v<version>` starts the release workflow, which creates a draft. The steps, the promotion pull request and the yank and backport rules are in [docs/maintenance.md](docs/maintenance.md). A release needs a `## <version>` section in the plugin's `CHANGELOG.md`.
 
 ## Names and trademarks
 

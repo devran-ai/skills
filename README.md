@@ -145,7 +145,7 @@ Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) 
 - validation and install parity on the oldest Claude Code client in use (2.1.215, Linux);
 - a secret scan of the full history with a pinned, checksum-verified gitleaks.
 
-Workflow actions are pinned to commit SHAs, permissions are read-only, and no CI step calls a model or uses a secret. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md) and [docs/baseline.md](docs/baseline.md).
+Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no CI step calls a model or uses a secret. A separate [release workflow](.github/workflows/release.yml) runs only when a release tag is pushed: it builds one plugin from the tag commit, checks it, and creates a draft release with the ZIPs, `SHA256SUMS.txt` and an attestation; it never publishes. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md), [docs/maintenance.md](docs/maintenance.md) (release, promotion, yank, LTS backport, company snapshot) and [docs/baseline.md](docs/baseline.md).
 
 ## Repository layout
 
@@ -153,10 +153,10 @@ Workflow actions are pinned to commit SHAs, permissions are read-only, and no CI
 .claude-plugin/marketplace.json   marketplace catalog (devran)
 plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, agents/, scripts/, templates/,
                                   README.md, CHANGELOG.md, LICENSE.txt, NOTICE.txt
-scripts/                          build, package checks, install parity, path measurement (Node.js 22.2+, no dependencies)
+scripts/                          build, package checks, install parity, path measurement, release planning (Node.js 22.2+, no dependencies)
 tests/scripts/                    unit tests for the tooling (node:test)
-docs/                             installation, migration, troubleshooting, baseline, packaging and CI documentation
-.github/                          CI workflow, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
+docs/                             installation, migration, troubleshooting, baseline, packaging, CI and maintenance documentation
+.github/                          CI and release workflows, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
 SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
 ```
 
