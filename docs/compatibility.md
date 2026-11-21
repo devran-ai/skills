@@ -72,12 +72,38 @@ Observed on this surface:
   - It created, changed and deleted nothing.
 - **Precondition found during the test.** An incomplete `npx` cache entry for `@pega/infinity-authoring-plugin` stopped the Pega server from starting, and Claude Code reported only "Connection closed". Moving that cache entry aside fixed it; see [troubleshooting.md](troubleshooting.md#casework-cannot-reach-pega).
 
+## Install from the GitHub marketplace
+
+End-to-end distribution test, run on 2026-11-21 while the repository was still private:
+
+- **Setup.**
+  - Every run started from an empty `CLAUDE_CONFIG_DIR`.
+  - Each run did `claude plugin marketplace add devran-ai/skills` and then `claude plugin install <plugin>@devran` for all six plugins.
+  - Each installed tree was compared with the release ZIP using `scripts/manifest.mjs --compare`, with `.in_use` excluded.
+  - A private repository needs HTTPS git credentials. The runs used a per-process git credential helper (`gh auth git-credential`), and the job token on Windows.
+- **Version under test.** The tags of `aidd-orchestrator` 1.0.1, `author-voice` 2.0.3, `casework` 1.0.7, `model-testing` 1.0.5, `test-port` 1.0.3 and `wiki-pages` 1.0.1, all on commit `135400b`. On macOS the ZIPs were the draft release assets, checked against their `SHA256SUMS.txt`. On Windows the ZIPs were built in the job.
+
+| Check | Client and OS | Result |
+|---|---|---|
+| Install all six from GitHub | 2.1.326, macOS | 6/6 identical to the ZIPs; `gitCommitSha` is the tag commit |
+| Install all six from GitHub | 2.1.215 (oldest supported), macOS | 6/6 identical to the ZIPs; `gitCommitSha` is the tag commit |
+| Install all six from GitHub | 2.1.326, Windows (GitHub-hosted runner) | 6/6 identical to the ZIPs; `gitCommitSha` is the tag commit |
+| Update | 2.1.326, macOS | A throwaway catalog branch pointed `wiki-pages` at a patch branch (`1.0.2-e2e.1`). `plugin marketplace update` plus `plugin update` moved the install from 1.0.1 to 1.0.2-e2e.1 at the patch commit. |
+| Rollback through a pull request | 2.1.326, macOS | A PR into the throwaway catalog branch restored the `ref`. After the merge, `plugin update` moved the install back to 1.0.1 at the tag commit. |
+| Snapshot pin | 2.1.326, macOS | `marketplace add devran-ai/skills#<commit>` recorded that commit as the marketplace `ref` and installed from it. |
+| `sha` and `ref` disagree (wrong `sha`, or a moved tag) | 2.1.326, macOS | The client installs the commit named by `sha`, without an error. The tag is not checked against it. |
+
+What this means:
+
+- **Catalog `sha`.** A `sha` in the catalog decides what users get. For that reason `catalog-entries` fails when an entry's `sha` is not the commit of its `ref` tag ([packaging.md](packaging.md)).
+- **Rollback.** A rollback is a catalog change. Users get it when they run `plugin marketplace update` and then `plugin update`. A downgrade to the older version works this way.
+
 ## Not covered yet
 
-- **Other operating systems:** Windows and Linux runs of the scenarios. CI covers install parity and the path budget there, not real use.
+- **Other operating systems:** Windows and Linux runs of the scenarios (install from GitHub ran on Windows, see above). CI covers install parity and the path budget there, not real use.
 - **Clients and surfaces:**
-  - the oldest supported Claude Code client;
+  - the oldest supported client beyond installing (2.1.215 installed all six; no scenario ran on it);
   - Claude Desktop;
   - the Claude API;
   - Team and Enterprise organizations.
-- **Marketplace install from GitHub:** this is part of the end-to-end distribution test.
+- **Public repository:** the marketplace install ran against the private repository with credentials. Running it again without credentials is part of making the repository public.
