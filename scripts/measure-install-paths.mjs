@@ -37,7 +37,7 @@ function install(args, pluginsDir) {
   let clonePaths = [];
   try {
     const clone = join(base, 'clone');
-    git(repo, ['clone', '--quiet', '--no-hardlinks', repo, clone]);
+    git(repo, ['clone', '--quiet', '--no-hardlinks', '--no-tags', repo, clone]); // no tags: the release tag under test must not collide with the clone tag
     if (run('git', ['-C', clone, 'cat-file', '-e', `${args.sha}^{commit}`]).status !== 0) git(clone, ['fetch', '--quiet', repo, args.sha]);
     const exportDir = join(base, 'export');
     mkdirSync(exportDir);
