@@ -5,7 +5,7 @@
 //          [--notes <file>] [--github-output <file>]
 //   --commit defaults to refs/tags/<tag>. Files are read from that commit, never from the working tree.
 //   --notes writes the release notes (CHANGELOG section; test tags start with a "Test release, do not publish" line).
-//   --github-output appends key=value lines (plugin, version, is_test, sha, title, assets, checksums_file) for a
+//   --github-output appends key=value lines (plugin, version, is_test, sha, title, assets, install_package, checksums_file) for a
 //   GitHub Actions step. The JSON plan is always printed to stdout.
 // Exit: 0 planned, 1 a release check failed (unknown plugin, version differs from plugin.json, no CHANGELOG
 //   section for the version, git error), 2 usage error (unknown argument, missing value, malformed tag).
@@ -26,7 +26,7 @@ function main() {
   if (args['github-output']) {
     const lines = [
       `plugin=${plan.plugin}`, `version=${plan.version}`, `is_test=${plan.is_test}`, `sha=${plan.sha}`,
-      `title=${plan.title}`, `assets=${plan.assets.join(' ')}`, `checksums_file=${plan.checksums_file}`,
+      `title=${plan.title}`, `assets=${plan.assets.join(' ')}`, `install_package=${plan.install_package}`, `checksums_file=${plan.checksums_file}`,
     ];
     appendFileSync(resolve(args['github-output']), `${lines.join('\n')}\n`);
   }

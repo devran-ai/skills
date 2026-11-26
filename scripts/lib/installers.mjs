@@ -117,6 +117,21 @@ export function loadSources(treeRoot) {
   return { names, info, scripts, readme, guides, changelogs };
 }
 
+const WRAP = 120;
+
+/** Wraps text to WRAP columns: first line starts with `first`, the others with `rest`. */
+export function wrapText(text, first, rest) {
+  const lines = [];
+  let line = first;
+  let empty = true;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (!empty && line.length + 1 + word.length > WRAP) { lines.push(line); line = rest + word; } else { line += (empty ? '' : ' ') + word; }
+    empty = false;
+  }
+  lines.push(line);
+  return lines.join('\n');
+}
+
 function valuesFor(src, own, skillFlavour) {
   const need = () => { if (!own) throw new Error('this token needs a plugin; this text is not tied to one'); return own; };
   const of = (arg, field) => {
@@ -136,9 +151,9 @@ function valuesFor(src, own, skillFlavour) {
     summary: () => need().summary,
     earlier: () => need().earlier,
     claude_min: () => need().claude_min,
-    requirements: () => need().requirements.map((r) => `   - ${r}`).join('\n'),
+    requirements: () => need().requirements.map((r) => wrapText(r, '   - ', '     ')).join('\n'),
     plugin_list: () => src.names.join(', '),
-    plugin_table: () => rows.map((r) => `   ${r[0].padEnd(w0)}   ${r[1].padEnd(w1)}   ${r[2]}`).join('\n'),
+    plugin_table: () => rows.map((r) => wrapText(r[2], `   ${r[0].padEnd(w0)}   ${r[1].padEnd(w1)}   `, ' '.repeat(9 + w0 + w1))).join('\n'),
   };
 }
 

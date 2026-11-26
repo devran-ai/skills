@@ -27,7 +27,7 @@ How releases are made, promoted, withdrawn and backported. Each procedure is a c
 
 **Tag forms.** `<plugin>--v<major>.<minor>.<patch>` for a release, `<plugin>--v<major>.<minor>.<patch>-test.<n>` for a dry run. The version part must equal the plugin's `plugin.json` version, so a test tag is placed on a commit that carries the version it rehearses.
 
-**Assets of one release.** The plugin ZIP (`<plugin>-<version>.zip`), the skill ZIP of every upload-capable skill the plugin ships (`<skill>-v<skill version>-lts.zip`; `casework`, `model-testing`, `author-voice`, `wiki-pages`), the install package of the plugin (`<plugin>-install.zip`: the plugin ZIP, installers for Mac and Windows, README and guides; [installation.md](installation.md#installer-packages)) and `SHA256SUMS.txt`. `aidd-orchestrator` and the `test-port` skill have no skill ZIP. The combined `devran-install.zip` is not a release asset (a release is one plugin); build it locally with `node scripts/build-installers.mjs --out dist-install`.
+**Assets of one release.** The plugin ZIP (`<plugin>-<version>.zip`), the skill ZIP of every upload-capable skill the plugin ships (`<skill>-v<skill version>-lts.zip`; `casework`, `model-testing`, `author-voice`, `wiki-pages`), the install package of the plugin (`<plugin>-install.zip`: the plugin ZIP, installers for Mac and Windows, README and guides; [installation.md](installation.md#installer-packages); only when the tag commit has `installers/`, see the LTS backport rule below) and `SHA256SUMS.txt`. `aidd-orchestrator` and the `test-port` skill have no skill ZIP. The combined `devran-install.zip` is not a release asset (a release is one plugin); build it locally with `node scripts/build-installers.mjs --out dist-install`.
 
 **Attestation: only while the repository is public (owner decision).** The `actions/attest` documentation says that artifact attestations in private or internal repositories need a GitHub Enterprise Cloud plan; this organisation is on the Free plan and the repository is private. So the `publish` job reads the repository visibility from the API at run time (not from the event payload: a re-run reuses the original event, which would still say "private").
 
@@ -156,6 +156,8 @@ If the yanked version is the first release of a plugin, there is nothing to roll
 ## 5. LTS backport
 
 A fix for an older release line while `main` has moved on. The window is 12 months from the line's start date ([README](../README.md#versioning-and-long-term-support)); after it no backport is made. This procedure has not been exercised yet; the first backport verifies it and corrects this text.
+
+**Install packages on a backport branch.** The release workflow builds `<plugin>-install.zip` only when the tag commit has `installers/` (the plan's `install_package` output, `scripts/release-plan.mjs`). A branch cut before `installers/` existed releases without an install ZIP and without the installer checks; that is not an error. To give a backport the install package, cherry-pick `installers/` (and the `.gitattributes`, `check-checkout.sh` and workflow changes that go with it) onto the branch first.
 
 1. Check that the line is inside its window: `lts.end` in `release/catalog.json`, or the start date in the README table.
 2. Fix the problem on `main` first, through a pull request, unless it does not exist there.

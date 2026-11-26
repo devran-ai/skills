@@ -81,8 +81,10 @@ export function planRelease({ repo, tag, commit }) {
     if (!version) throw new ReleaseCheckError(`plugins/${t.plugin}/skills/${skill}/SKILL.md has no metadata.version at ${sha}`);
     skillZips.push(skillZipName({ skill, version }));
   }
-  // The install package of the plugin (scripts/build-installers.mjs) is an asset of every plugin release.
-  const zips = [pluginZipName({ name: t.plugin, version: t.version }), ...skillZips, installZipName(t.plugin)];
+  // The install package of the plugin (scripts/build-installers.mjs) is an asset when the commit has installers/.
+  // A commit without it (an LTS branch cut before installers/ existed) releases without an install ZIP.
+  const installPackage = git(repo, ['ls-tree', '--name-only', sha, 'installers']).stdout.trim() === 'installers';
+  const zips = [pluginZipName({ name: t.plugin, version: t.version }), ...skillZips, ...(installPackage ? [installZipName(t.plugin)] : [])];
 
   const notes = t.isTest
     ? `**Test release, do not publish.** Built from the test tag \`${tag}\` to prove the release workflow. It is a draft and a prerelease and must never be referenced by the catalog. The owner deletes the draft and the unpublished test tag after the dry run.\n\n${section}\n`
@@ -91,6 +93,6 @@ export function planRelease({ repo, tag, commit }) {
   return {
     tag, plugin: t.plugin, version: t.version, is_test: t.isTest, sha,
     title: t.isTest ? `${t.plugin} ${t.version} (test ${t.testNumber})` : `${t.plugin} ${t.version}`,
-    assets: zips, checksums_file: CHECKSUMS_FILE, notes,
+    assets: zips, install_package: installPackage, checksums_file: CHECKSUMS_FILE, notes,
   };
 }

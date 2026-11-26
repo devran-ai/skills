@@ -206,3 +206,15 @@ test('check-installers.mjs: exit 2 without its two folders or with an unknown ar
     assert.equal(r.status, 2, `${args.join(' ')}: ${r.stderr}`);
   }
 });
+
+test('a tree without installers/ (an LTS branch cut earlier) still passes privacy-terms and check-packages', () => {
+  scenario(({ dir, tree, dist }) => {
+    rmSync(join(tree, 'installers'), { recursive: true });
+    const terms = join(dir, 'terms.txt');
+    writeFileSync(terms, 'secretclient\n');
+    const r = rulePrivacyTerms({ treeRoot: tree, distDir: dist, env: { PRIVACY_TERMS_FILE: terms } });
+    assert.equal(r.status, 'PASS');
+    const c = spawnSync(process.execPath, [CHECK, '--tree', tree, '--dist', dist], { encoding: 'utf8', timeout: 120_000 });
+    assert.equal(c.status, 0, c.stdout + c.stderr);
+  });
+});

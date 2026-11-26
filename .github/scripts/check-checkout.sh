@@ -31,6 +31,8 @@ echo "checkout ok: no missing files, no CRLF/mixed line endings in the index or 
 # binary files). installers/install-windows.cmd is LF here too; the package build writes it with CRLF.
 # find-cr.mjs exits 0 = no CR, 1 = CR found (files listed), 2 = error; only 0 is a pass.
 for dir in plugins installers; do
+  # An LTS branch cut before installers/ existed has no such folder: nothing to scan there.
+  [ -d "$dir" ] || { echo "no $dir/ in this checkout, skipped"; continue; }
   set +e
   cr_files="$(node .github/scripts/find-cr.mjs "$dir")"
   rc=$?

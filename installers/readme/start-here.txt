@@ -22,13 +22,17 @@ WHAT IS INSIDE
    Choose one of two ways:
    A. All six at once: open devran-install/ and read README.txt there.
    B. One plugin only: open <name>-install/ (for example casework-install/) and read README.txt there.
-      Installing several per-plugin packages one after the other adds them to the same 'devran' catalogue; nothing is removed.
+      Installing several per-plugin packages one after the other adds them to the same 'devran' catalogue; nothing is
+      removed.
    In short, in either folder:
    Windows: double-click install-windows.cmd     Mac: double-click install-mac.command (or: bash install.sh)
-   In the combined folder you can install only some plugins: bash install.sh casework wiki-pages  (Windows: install.ps1 casework wiki-pages)
+   In the combined folder you can install only some plugins: bash install.sh casework wiki-pages  (Windows:
+   install.ps1 casework wiki-pages)
    A plugin that is named but whose ZIP is not in the folder gives an error and changes nothing.
-   Removing (install.sh --uninstall / install.ps1 -Uninstall) removes ALL Devran plugins, whichever package installed them.
-   The installer checks every package's SHA-256 first and is safe to run again. It installs for the current user (user scope);
+   Removing (install.sh --uninstall / install.ps1 -Uninstall) removes ALL Devran plugins, whichever package installed
+   them.
+   The installer checks every package's SHA-256 first and is safe to run again. It installs for the current user (user
+   scope);
    a team or project-scope setup should use the GitHub marketplace, not this installer.
 
 2. SKILLS FOR CLAUDE.AI AND CLAUDE DESKTOP CHAT
@@ -42,12 +46,14 @@ WHAT IS INSIDE
    Mac  shasum -a 256 <file>     Windows PowerShell  Get-FileHash <file> -Algorithm SHA256
 
 4. THE EARLIER PACKAGES
-   The earlier plugin names (pega-companion, tosca-companion, tosca-to-playwright, author-voice-companion) and the earlier
+   The earlier plugin names (pega-companion, tosca-companion, tosca-to-playwright, author-voice-companion) and the
+   earlier
    skills (pega, tosca, confluence-content) are replaced by this set. The installer does not remove them: with both
    installed, Claude sees the same skill twice, so it only prints a warning and the command to remove the old one.
    Moving over: guides/devran-user-guide.md, section 7 (inside devran-install/guides/ and skills/guides/).
    aidd-orchestrator is a plugin only; there is no skill ZIP for it.
 
 Needs: Claude Code 2.1.215 or later (2.1.292 or later for aidd-orchestrator); Node.js 22 or later for test-port;
-for casework, Pega's own Infinity Authoring plugin. Independent project; not affiliated with Pegasystems Inc., Tricentis GmbH,
+for casework, Pega's own Infinity Authoring plugin. Independent project; not affiliated with Pegasystems Inc.,
+Tricentis GmbH,
 Atlassian Pty Ltd, Microsoft Corporation or Anthropic, PBC. Licence: Apache License 2.0.
