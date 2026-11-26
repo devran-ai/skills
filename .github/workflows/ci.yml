@@ -219,7 +219,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     env:
       SHA: ${{ github.sha }}
     steps:
@@ -232,27 +232,43 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Has this commit installers/?
+        # A pull request to an LTS branch cut before installers/ existed has nothing to build or run here (docs/maintenance.md).
+        id: have
+        run: |
+          if [ -f installers/install.sh ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No installers/install.sh in this checkout: the installer job has nothing to check, skipped."
+          fi
+
       - name: Set up Node ${{ env.NODE_VERSION }}
+        if: steps.have.outputs.present == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
       - name: Install Claude Code CLI ${{ env.CLAUDE_VERSION }}
+        if: steps.have.outputs.present == 'true'
         uses: ./.github/actions/setup-claude
         with:
           version: ${{ env.CLAUDE_VERSION }}
 
       - name: Build the ZIPs and the install packages
+        if: steps.have.outputs.present == 'true'
         run: |
           [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "HEAD is not the expected commit" >&2; exit 1; }
           node scripts/build-dist.mjs --out dist
           node scripts/build-installers.mjs --dist dist --out dist-install
 
       - name: Package checks of the install packages (files, ZIPs, checksums, line endings, exec bits)
+        if: steps.have.outputs.present == 'true'
         run: node scripts/check-packages.mjs --dist dist --installers dist-install
 
       - name: Run the installers (combined and per-plugin package, missing ZIP, Claude running, uninstall, launcher)
+        if: steps.have.outputs.present == 'true'
         # Every child gets its own CLAUDE_CONFIG_DIR and DEST under the system temp dir (scripts/check-installers.mjs);
         # CLAUDE_BIN comes from the setup-claude action. Nothing here calls a model or needs a login.
         run: node scripts/check-installers.mjs --installers dist-install --dist dist 2>&1 | tee "$RUNNER_TEMP/installer.log"

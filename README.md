@@ -51,7 +51,7 @@ A channel counts as supported for a package only after a real scenario has run o
 
 | Requirement | Applies to | Notes |
 |---|---|---|
-| Claude Code 2.1.215 or later | All plugins | CI runs validation, install parity and the installer job with Claude Code 2.1.326 on Linux, macOS and Windows, and validation plus install parity with 2.1.215 on Linux. 2.1.215 also installed all six plugins from the GitHub marketplace on macOS; no scenario ran on it. Older versions are not tested. |
+| Claude Code 2.1.215 or later | All plugins | CI runs validation, install parity and the installer job with Claude Code 2.1.326 on Linux, macOS and Windows (the installer job on Linux and Windows only), and validation plus install parity with 2.1.215 on Linux. 2.1.215 also installed all six plugins from the GitHub marketplace on macOS; no scenario ran on it. Older versions are not tested. |
 | Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. On older versions the defaults in the agent files apply. |
 | `unzip` and `shasum`, or PowerShell 5.1 | Installer packages | macOS and Linux: `bash`, `unzip` and `shasum` (macOS has them). Windows: Windows PowerShell 5.1, which is built in. The installer also needs the `claude` command. |
 | Pega's Infinity Authoring plugin (`infinity-authoring`) | `casework` | Installed from Pega's own marketplace; not redistributed here. Live authoring and test runs need it; design advice and analysis of pasted material do not. |
@@ -149,7 +149,7 @@ Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) 
 - `claude plugin validate --strict` for all six plugins;
 - unit tests for the packaging, check and parity tooling;
 - a deterministic package build with `SHA256SUMS.txt`, and package checks: frontmatter limits for uploadable skills, `LICENSE.txt` and `NOTICE.txt` in every ZIP, line endings and the Windows path budget;
-- installer packages: built from the same ZIPs and checked (files, checksums, line endings, exec bits, plugin ZIPs equal to `dist/`), then run for real on Linux, macOS and Windows in an isolated Claude configuration (`installer` job): the combined and a per-plugin package, a missing ZIP, uninstall, the launchers, and on Windows the refusal while a process named `claude` runs;
+- installer packages: built from the same ZIPs and checked (files, checksums, line endings, exec bits, plugin ZIPs equal to `dist/`), then run for real on Linux and Windows in an isolated Claude configuration (`installer` job): the combined and a per-plugin package, a missing ZIP, uninstall, the launchers, and on Windows the refusal while a process named `claude` runs;
 - install parity: each plugin is installed into an empty Claude Code configuration directory and compared file by file with its release ZIP;
 - a Windows checkout with `core.autocrlf=true`, to prove line endings stay LF;
 - a Windows install-path measurement against the 260-character limit;

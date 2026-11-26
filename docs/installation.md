@@ -108,7 +108,7 @@ What the installer does:
 - Warns about plugins under the earlier names (`pega-companion`, `tosca-companion`, `tosca-to-playwright`, `author-voice-companion`) and removes nothing from them ([migration.md](migration.md)).
 - `bash install.sh --uninstall` (`-Uninstall` on Windows) removes the `devran` marketplace and all Devran plugins together and keeps the files as `devran.removed-*`. Claude Code deletes the plugins' saved data.
 
-The marketplace name `devran` is the same as in the GitHub route: keep one of the two. `casework` installs without Pega's plugin but cannot load until `infinity-authoring` is installed ([above](#casework-needs-pegas-infinity-authoring-plugin)). The installers run in the `installer` CI job on macOS, Windows (PowerShell 5.1) and Linux against an isolated config directory ([ci.md](ci.md)); the Windows refusal while Claude runs is tested there with a stand-in process named `claude`.
+The marketplace name `devran` is the same as in the GitHub route: keep one of the two. `casework` installs without Pega's plugin but cannot load until `infinity-authoring` is installed ([above](#casework-needs-pegas-infinity-authoring-plugin)). The installers run in the `installer` CI job on Windows (PowerShell 5.1) and Linux against an isolated config directory ([ci.md](ci.md)); the Windows refusal while Claude runs is tested there with a stand-in process named `claude`.
 
 ## Install from a plugin ZIP, and offline use
 

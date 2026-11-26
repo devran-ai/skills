@@ -110,7 +110,7 @@ The installers (`install.sh`, `install.ps1`, the two launchers) were run by hand
 | 2026-11-26 | Same VM | `casework` 1.0.8 with the Claude desktop app open | Installed, but console windows kept reopening until Windows was restarted. This is why the installer now refuses to run on Windows while a process named `claude` exists. The process name `claude` was confirmed for the desktop app (`Claude.exe`) and for its bundled Claude Code |
 | 2026-11-26 | Same GitHub runner type | The close-Claude check: install blocked, uninstall blocked, `-Force`, a normal run, `install-windows.cmd` | 5 of 5 passed |
 
-Since then the `installer` CI job runs the same scenarios on every change, on Linux, macOS and Windows ([ci.md](ci.md#what-each-job-proves)); its first runs are not recorded here yet.
+Since then the `installer` CI job runs the same scenarios on every change, on Linux and Windows. It has no macOS leg: the Linux leg covers `install.sh`, and the macOS run above was by hand ([ci.md](ci.md#what-each-job-proves)); its first runs are not recorded here yet.
 
 ## Not covered yet
 
