@@ -1,0 +1,68 @@
+START HERE - Claude Code plugins: Devran set (six plugins, one installer)
+
+Plugins in this package:
+{{plugin_table}}
+
+1. INSTALL (Claude Code in a terminal, an IDE, or the Code tab of Claude Desktop)
+   FIRST: close Claude (the app and any Claude Code session) before you run the installer; open it again
+   afterwards. On Windows the installer stops while Claude runs; on a Mac it only warns.
+   Windows: the installer stops if Claude is still running. Only if you are sure no Claude app is open:
+            install-windows.cmd -Force
+   Windows: double-click  install-windows.cmd
+   Mac:     double-click  install-mac.command   (if macOS blocks it: System Settings > Privacy &
+            Security > Open Anyway), or in Terminal, in this folder:  bash install.sh
+   That installs every plugin whose ZIP is in this folder: all six here. To install only some, name them:
+   Mac:     bash install.sh casework wiki-pages
+   Windows: powershell -ExecutionPolicy Bypass -File install.ps1 casework wiki-pages
+   Then restart Claude.
+   The installer needs the 'claude' command. Check with  claude --version  in a terminal (PowerShell on
+   Windows); if it is missing, install Claude Code from https://code.claude.com/docs/en/setup (also when you
+   use the desktop app).
+
+2. USE IT
+   Start every request with the command of the plugin, for example  /wiki-pages:wiki-pages help
+
+3. READ THE GUIDES (folder guides/)
+   devran-user-guide.md          install, update, remove, moving from the earlier names, troubleshooting
+   <plugin>-user-guide.md        one guide per plugin: what it does, use cases, limits
+   CHANGELOG.md                  the changelog of every plugin
+
+Scope: the installer installs for the current user (user scope). For a team or project-scope setup, use the
+GitHub marketplace (see guides/devran-user-guide.md, section 9) instead of this installer.
+
+What the installer does: it checks the SHA-256 of every package before anything else, builds one local
+marketplace named 'devran' in the claude-plugins folder in your home folder, and installs the plugins from
+it (ids <name>@devran). It keeps the previous version until the new one is installed (and puts it back if
+the install fails), keeps the last two earlier versions, and keeps each plugin's saved data across an
+update. Running it again is safe: that is the update. Naming plugins adds or updates only those; the other
+Devran plugins stay as they are. A named plugin whose ZIP is not in the folder gives an error and changes
+nothing.
+
+One package or six: besides this combined package there is one install package per plugin (<name>-install,
+same installer). Installing per-plugin packages one after the other adds them to the same 'devran'
+catalogue; installing this package after them updates all six.
+
+Earlier names: if the plugins pega-companion, tosca-companion, tosca-to-playwright or author-voice-companion
+are installed, the installer prints a warning (with two copies, Claude sees the same skill twice) and the
+command to remove the old one. It never removes anything itself. Details: guides/devran-user-guide.md,
+section 7.
+
+casework needs Pega's own Infinity Authoring plugin. Without it, casework installs but cannot load; the
+installer says so. See guides/casework-user-guide.md, section 4.
+
+Needs: Claude Code 2.1.215 or later (2.1.292 or later for aidd-orchestrator) and, for test-port, Node.js 22
+or later (https://nodejs.org).
+Windows: the installer runs PowerShell with a one-time execution-policy bypass for this script only. If your
+organisation enforces the policy by group policy, ask IT.
+Support: LTS lines, 12 months from the release dates in the guides; patch releases carry fixes only. To
+update later: get the new package and run the installer again.
+To remove everything (all Devran plugins, whichever package installed them):
+   Mac:     bash install.sh --uninstall
+   Windows: powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+This removes the devran marketplace and all its plugins together, and Claude Code deletes their saved data.
+
+These plugins run in Claude Code. For claude.ai or Claude Desktop chat, upload the skill ZIPs instead
+(casework, model-testing, wiki-pages and author-voice; not test-port and aidd-orchestrator); do not use both
+routes for the same skill.
+Independent project; not affiliated with Pegasystems Inc., Tricentis GmbH, Atlassian Pty Ltd, Microsoft
+Corporation or Anthropic, PBC. Licence: Apache License 2.0.

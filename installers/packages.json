@@ -1,0 +1,47 @@
+{
+  "aidd-orchestrator": {
+    "summary": "AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review",
+    "earlier": null,
+    "claude_min": "2.1.292",
+    "requirements": [
+      "A git repository is strongly recommended (guides/aidd-orchestrator-user-guide.md, section 1)."
+    ]
+  },
+  "author-voice": {
+    "summary": "Drafts and reviews posts, articles and comment replies in your own voice; never publishes",
+    "earlier": "author-voice-companion",
+    "claude_min": "2.1.215",
+    "requirements": []
+  },
+  "casework": {
+    "summary": "Pega Platform and Pega Infinity: designs case types and stories, builds and tests rules, analyses logs and results",
+    "earlier": "pega-companion",
+    "claude_min": "2.1.215",
+    "requirements": [
+      "Pega's own Infinity Authoring plugin (infinity-authoring@Pega), installed and configured by following Pega's instructions. This package does not contain it. Without it, casework installs but cannot load, and the installer says so. See guides/casework-user-guide.md, section 4."
+    ]
+  },
+  "model-testing": {
+    "summary": "Tricentis Tosca Commander: explains failed runs, reviews Modules, writes TestCases and TCPs (not Tosca Cloud)",
+    "earlier": "tosca-companion",
+    "claude_min": "2.1.215",
+    "requirements": [
+      "For live work: Claude on the Windows machine where Tosca Commander runs (guides/model-testing-user-guide.md, section 1). Analysis of pasted logs and errors needs nothing else."
+    ]
+  },
+  "test-port": {
+    "summary": "Migrates Tosca tests to Playwright Test (TypeScript) and proves each migrated test against Tosca",
+    "earlier": "tosca-to-playwright",
+    "claude_min": "2.1.215",
+    "requirements": [
+      "Node.js 22 or later (https://nodejs.org).",
+      "Reading tests from Tosca needs the Windows machine where Tosca Commander runs, with the MCP add-in on; generating, checking and running the Playwright tests work on Windows and Mac. See guides/test-port-user-guide.md, section 1."
+    ]
+  },
+  "wiki-pages": {
+    "summary": "Writes, updates and reviews Confluence and other wiki pages (Dutch by default)",
+    "earlier": null,
+    "claude_min": "2.1.215",
+    "requirements": []
+  }
+}

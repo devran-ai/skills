@@ -5,7 +5,9 @@ Release assets are built from one commit with Node (>= 22.2, standard library on
 | Script | Purpose |
 |---|---|
 | `scripts/build-dist.mjs` | Build plugin ZIPs, skill ZIPs and `SHA256SUMS.txt` from a commit |
-| `scripts/check-packages.mjs` | Check the plugin tree and the marketplace catalog at a commit, and the built ZIPs in `dist/` |
+| `scripts/build-installers.mjs` | Build the install packages (`<name>-install/`, `<name>-install.zip`, `devran-install.zip`, `skills/`) from a commit and the ZIPs in `dist/` |
+| `scripts/check-packages.mjs` | Check the plugin tree and the marketplace catalog at a commit, the built ZIPs in `dist/` and, with `--installers`, the install packages |
+| `scripts/check-installers.mjs` | Run the built install packages for real in an isolated Claude config dir and DEST (CI job `installer`) |
 | `scripts/check-install-parity.mjs` | Install from a local catalog into an empty config dir and compare with the ZIPs |
 | `scripts/measure-install-paths.mjs` | Install every plugin into the default config dir of a throwaway runner and measure the real path lengths (Windows path budget, docs/ci.md) |
 | `scripts/manifest.mjs` | Tree manifest and compare (used by the parity check) |
@@ -13,7 +15,7 @@ Release assets are built from one commit with Node (>= 22.2, standard library on
 
 `scripts/manifest.mjs` exits 0 (equal or printed), 1 (trees differ, `--compare`) or 2 (usage or input error, including an `--exclude` that normalises to the empty path). Its output is written completely, also through a non-blocking pipe. In `--compare` mode its `excluded:` and `warning: exclude matched nothing:` messages end with ` [<root>]` naming the root they refer to.
 
-Shared helpers are in `scripts/lib/`; unit tests are in `tests/scripts/`. `build-dist.mjs` exits 0 (built), 1 (build or git error) or 2 (usage error: unknown argument, missing value). `check-packages.mjs` exits 0 (no FAIL), 1 (a FAIL) or 2 (usage or input error).
+Shared helpers are in `scripts/lib/`; unit tests are in `tests/scripts/`. `build-dist.mjs` and `build-installers.mjs` exit 0 (built), 1 (build or git error) or 2 (usage error: unknown argument, missing value). `check-packages.mjs` exits 0 (no FAIL), 1 (a FAIL) or 2 (usage or input error). `check-installers.mjs` exits 0 (every scenario passed), 1 (a scenario failed) or 2 (usage error).
 
 ## Build
 
@@ -31,14 +33,59 @@ Outputs:
 
 Determinism: entries sorted by UTF-8 bytes, explicit directory entries, every timestamp is the commit's committer date in UTC (DOS format, 2-second resolution), Unix mode in the external attributes (exec bit kept, otherwise 0644/0755), deflate level 9, no extra fields. Two builds of one commit give identical bytes. The compressed bytes depend on the zlib inside Node, so compare checksums only between builds made with the same Node build; CI should pin the Node version. Symlinks are rejected.
 
+## Install packages
+
+```
+node scripts/build-installers.mjs [--commit <rev>] [--repo <dir>] [--dist <dir>] [--out <dir>]
+```
+
+Defaults: `HEAD`, current directory, `dist-install/` (gitignored). The sources are exported from the commit with `git archive <rev> plugins/ installers/`. With `--dist <dir>` (the release workflow and CI) the plugin and skill ZIPs inside the packages are the ones `build-dist` wrote there, so they are byte-identical to the released ZIPs. Without `--dist` the ZIPs are built from the commit first, so **one command builds everything**, including the combined `devran-install.zip` that is not a release asset:
+
+```
+node scripts/build-installers.mjs --out dist-install
+```
+
+It is a separate script, not an option of `build-dist`: `build-dist` has one input (`plugins/`) and one kind of output that `dist-complete` pins to an exact file list, and the install packages need other inputs (`installers/`, the ZIPs) and write folders as well as ZIPs. The script reuses `scripts/lib/zip.mjs`, `common.mjs` and `build.mjs`. `--out` must be empty or hold only earlier output of this script.
+
+Output (flat, one folder per package):
+
+| Path | Content |
+|---|---|
+| `<plugin>-install/`, `<plugin>-install.zip` | The plugin ZIP, the four installers, `README.txt`, `SHA256SUMS.txt` (for the plugin ZIP), `guides/<plugin>-user-guide.md`, `guides/CHANGELOG.md` |
+| `devran-install/`, `devran-install.zip` | The six plugin ZIPs, the four installers, `README.txt`, `SHA256SUMS.txt`, one guide per plugin, `guides/devran-user-guide.md`, `guides/CHANGELOG.md` |
+| `skills/` | The skill ZIPs for claude.ai uploads, `SHA256SUMS.txt`, the skill flavour of the four guides and of `devran-user-guide.md` (a folder only, no ZIP) |
+| `README.txt`, `SHA256SUMS.txt` | Start-here text; checksums of the seven `*-install.zip` files |
+
+Sources, all in the repository (single sources, nothing copied by hand):
+
+| Source | Feeds |
+|---|---|
+| `installers/install.sh`, `install-mac.command`, `install.ps1`, `install-windows.cmd` | One copy, shipped into every package. Behaviour is documented in the scripts' header comments and in [installation.md](installation.md#installer-packages) |
+| `installers/packages.json` | Per plugin: summary line, earlier plugin name, minimum Claude Code version, extra requirements. The builder fails when a plugin has no entry or an entry names no plugin |
+| `installers/readme/plugin.txt`, `combined.txt`, `start-here.txt` | The three `README.txt` texts. One template serves all six per-plugin packages |
+| `installers/guides/<plugin>-user-guide.md`, `devran-user-guide.md` | One guide source per plugin and one for the combined guide. The plugin guides and the skill guides differ only in the install part, so each source holds one marked part per channel (`combined`, `single`, `skill`) instead of three near-identical copies |
+| `plugins/<plugin>/CHANGELOG.md` | `guides/CHANGELOG.md` of the package; the combined package concatenates the six in plugin order |
+| `plugin.json`, `SKILL.md` | Versions, the start command and the skill ZIP name in the texts, so a guide cannot name a stale version |
+
+Template syntax (`scripts/lib/template.mjs`): a line `{{#if combined,single}}` ... `{{/if}}` keeps its block when any listed flag is set (`!flag` negates); `{{token}}` or `{{token:<plugin>}}` is replaced by a value (`version`, `skill_version`, `skill_zip`, `cmd`, ...). An unknown token, an unclosed block or a leftover `{{` stops the build with the file and line.
+
+Determinism: the same commit and the same ZIPs give the same bytes (entries sorted, explicit directory entries, every timestamp the commit's committer date, fixed deflate level). Check it by building twice and comparing, as for `dist/`.
+
+Line endings are explicit, and do not depend on `core.autocrlf`:
+
+- Sources are LF in the repository (`.gitattributes` pins `installers/` to `eol=lf`; `check-checkout.sh` fails on CR under `installers/`).
+- The builder reads every source as LF text and writes every text file with LF, except `install-windows.cmd`, which is written with CRLF so `cmd.exe` runs it reliably. `.sh` and `.command` keep the exec bit in the ZIPs (mode 755, everything else 644).
+- `install.ps1` and `install-windows.cmd` must stay ASCII: Windows PowerShell 5.1 reads a script without a byte order mark as ANSI. The builder refuses a non-ASCII character in them.
+- The plugin lists in `install.sh` (`ALL=`) and `install.ps1` (`$all`) must equal the folders under `plugins/`; the builder refuses a difference.
+
 ## Check
 
 ```
-node scripts/check-packages.mjs [--dist <dir>] [--commit <rev>] [--repo <dir>] [--tree <dir>] [--expect-fail <rule>]...
+node scripts/check-packages.mjs [--dist <dir>] [--commit <rev>] [--repo <dir>] [--tree <dir>] [--installers <dir>] [--expect-fail <rule>]...
 PRIVACY_TERMS_FILE=<file> node scripts/check-packages.mjs --dist <dir>
 ```
 
-Defaults: `dist/`, `HEAD`, current directory. The commit is exported with `git archive` (`plugins/` and `.claude-plugin/marketplace.json`; a commit without the catalog is reported by the `catalog-entries` rule, not as a git error). `--tree <dir>` checks a directory that holds `plugins/` and `.claude-plugin/marketplace.json` instead of a commit; `--tree` together with `--commit` is a usage error (exit 2). `--expect-fail` is explained in docs/ci.md.
+Defaults: `dist/`, `HEAD`, current directory. The commit is exported with `git archive` (`plugins/` and `.claude-plugin/marketplace.json`; a commit without the catalog is reported by the `catalog-entries` rule, not as a git error). `--tree <dir>` checks a directory that holds `plugins/` and `.claude-plugin/marketplace.json` instead of a commit; `--tree` together with `--commit` is a usage error (exit 2). `--installers <dir>` also checks the output of `build-installers` (the `install-*` rules below; the tree or commit then also needs `installers/`). `--expect-fail` is explained in docs/ci.md and covers the first table only.
 
 Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit code is non-zero on any FAIL.
 
@@ -55,6 +102,19 @@ Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit co
 | `no-cr` | No CR byte in any text file under `plugins/` (tree and ZIP contents). A file is binary when a NUL byte occurs in its first 8 KiB; binary files are skipped and every skipped path is listed in the rule note |
 | `path-budget` | Estimated Windows install path (20-character user name) + 40 < 260 for every file |
 | `privacy-terms` | No term from `PRIVACY_TERMS_FILE` in tree, paths or ZIPs (files decoded as UTF-8, NFC and NFD forms compared, plus a raw-byte scan for the term's UTF-8 bytes, so non-ASCII terms match; literals also match the Turkish dotted and dotless I, e.g. `İstanbul` finds `ISTANBUL`); prints `file:line:term` or `file:line:re:pattern`, never the line. Unset: `UNCHECKED privacy terms: no term file`, not a failure |
+
+Install package rules (only with `--installers`; the expectations are written out in `scripts/lib/installer-checks.mjs` and do not call the builder):
+
+| Rule | Checks |
+|---|---|
+| `install-files` | The output holds exactly the expected folders, ZIPs and files (`missing X` / `unexpected X`), and each `*-install.zip` holds the same files as its folder, all under its root folder |
+| `install-zips` | ZIP content equals the folder byte for byte; the plugin and skill ZIPs inside equal the ones in `--dist`; mode 755 only on `.sh` and `.command`, 644 elsewhere |
+| `install-checksums` | `SHA256SUMS.txt` of every package and of the output: every line true, every ZIP listed once |
+| `install-scripts` | The installers equal `installers/` (after the line-ending policy) and each `guides/CHANGELOG.md` equals its `plugins/<name>/CHANGELOG.md`, in folders and ZIPs |
+| `install-eol` | No CR byte in any text file, except `install-windows.cmd`, which must be CRLF on every line |
+| `install-markers` | No `{{` or `}}` left in a `README.txt` or a guide |
+
+`privacy-terms` also scans `installers/` in the tree.
 
 The privacy term list is never committed; `.privacy-terms.local` is gitignored for local use. Syntax, one entry per line:
 
@@ -148,7 +208,7 @@ A release is one plugin at one version, built by `.github/workflows/release.yml`
 node scripts/release-plan.mjs --tag <plugin>--v<version>[-test.<n>] [--repo <dir>] [--commit <rev>] [--notes <file>] [--github-output <file>]
 ```
 
-It reads the files at the commit (default: the tag), never the working tree. It checks that the plugin exists, that the tag's version equals `plugin.json`, and that `CHANGELOG.md` has a non-empty section `## <version> ...`. It prints the plan as JSON (tag, plugin, version, `is_test`, commit, title, asset names): the plugin ZIP plus the ZIP of each upload-capable skill the plugin ships, named exactly as `build-dist` names them. `--notes` writes the CHANGELOG section as release notes; for a test tag the notes start with "Test release, do not publish". `--github-output` appends the plan as `key=value` lines for a workflow step. Exit codes: 0 planned, 1 a release check failed, 2 usage error (including a malformed tag).
+It reads the files at the commit (default: the tag), never the working tree. It checks that the plugin exists, that the tag's version equals `plugin.json`, and that `CHANGELOG.md` has a non-empty section `## <version> ...`. It prints the plan as JSON (tag, plugin, version, `is_test`, commit, title, asset names): the plugin ZIP, the ZIP of each upload-capable skill the plugin ships (named exactly as `build-dist` names them) and, when the commit has `installers/`, the plugin's install package `<plugin>-install.zip` (built by `build-installers`; the plan's `install_package` output tells the workflow; the combined `devran-install.zip` is not a release asset). `--notes` writes the CHANGELOG section as release notes; for a test tag the notes start with "Test release, do not publish". `--github-output` appends the plan as `key=value` lines for a workflow step. Exit codes: 0 planned, 1 a release check failed, 2 usage error (including a malformed tag).
 
 The procedures around it (release, dry run with a test tag, promotion pull request, yank, LTS backport, company snapshot) and the format of `release/catalog.json` are in [maintenance.md](maintenance.md); the workflow is described in [ci.md](ci.md#release-workflow). Release ZIPs are workflow outputs and release assets only; they are never committed.
 
@@ -164,6 +224,9 @@ timeout 240 node --test tests/scripts/parity.test.mjs
 timeout 240 node --test tests/scripts/manifest.test.mjs
 timeout 240 node --test tests/scripts/pathmeasure.test.mjs
 timeout 240 node --test tests/scripts/release-plan.test.mjs
+timeout 240 node --test tests/scripts/template.test.mjs
+timeout 240 node --test tests/scripts/installers.test.mjs
+timeout 240 node --test tests/scripts/installer-checks.test.mjs
 ```
 
 CI runs the same files one process each (`.github/scripts/run-unit-tests.sh`).

@@ -26,13 +26,11 @@ Build the packages from the current commit and check them:
 
 ```bash
 node scripts/build-dist.mjs --out dist
+node scripts/build-installers.mjs --dist dist --out dist-install
+node scripts/check-packages.mjs --dist dist --installers dist-install
 ```
 
-```bash
-node scripts/check-packages.mjs --dist dist
-```
-
-`build-dist.mjs` packages the committed state of `HEAD`, not your working tree. Commit before you build. `dist/` is ignored by Git; release ZIPs are never committed.
+`build-dist.mjs` and `build-installers.mjs` package the committed state of `HEAD`, not your working tree. Commit before you build. `dist/` and `dist-install/` are ignored by Git; release ZIPs are never committed. Texts that ship in the install packages (installer scripts, README and guide sources) live in `installers/`; see [docs/packaging.md](docs/packaging.md#install-packages).
 
 Run the unit tests one file at a time, each in its own process. Do not start the whole suite in one runner process. For example:
 

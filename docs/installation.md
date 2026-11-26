@@ -1,8 +1,8 @@
 # Installation
 
-This guide covers every way to install the Devran plugins and skills: from the marketplace, as a team rollout, from a release ZIP, and as a skill ZIP upload. For prerequisites, see [Requirements](../README.md#requirements) in the README. If something fails, see [troubleshooting.md](troubleshooting.md). If you used an earlier private distribution, read [migration.md](migration.md) first.
+This guide covers every way to install the Devran plugins and skills: from the marketplace, as a team rollout, with an installer package, from a release ZIP, and as a skill ZIP upload. For prerequisites, see [Requirements](../README.md#requirements) in the README. If something fails, see [troubleshooting.md](troubleshooting.md). If you used an earlier private distribution, read [migration.md](migration.md) first.
 
-> **Status: in preparation.** The repository is private and no release exists yet. The marketplace catalog pins each plugin to a release tag (`<plugin>--v<version>`) that is created with the first release, so the commands below cannot install anything today. The commands are taken from Claude Code's documentation (https://code.claude.com/docs); none has been run against this repository's marketplace yet. Where a mechanism is not yet verified for this repository, the text says so.
+> **Status.** The repository is private and nothing is published: release drafts are built, and a draft built while the repository is private is marked not attested and is never published ([maintenance.md](maintenance.md)). The marketplace route was run for all six plugins on 2026-11-21, with git credentials ([compatibility.md](compatibility.md#install-from-the-github-marketplace)). The installer packages are checked on every pull request by the `installer` CI job ([ci.md](ci.md)). Where a mechanism is not yet verified for this repository, the text says so.
 
 Use one route per plugin. If the same skill is installed twice (for example as a plugin and as an uploaded or local skill ZIP), both copies answer the same requests and drift apart.
 
@@ -11,6 +11,7 @@ Use one route per plugin. If the same skill is installed twice (for example as a
 - [Which route to use](#which-route-to-use)
 - [Install from the marketplace](#install-from-the-marketplace)
 - [Team rollout](#team-rollout)
+- [Installer packages](#installer-packages)
 - [Install from a plugin ZIP, and offline use](#install-from-a-plugin-zip-and-offline-use)
 - [Install a skill ZIP](#install-a-skill-zip)
 - [Verify a download](#verify-a-download)
@@ -23,7 +24,8 @@ Use one route per plugin. If the same skill is installed twice (for example as a
 | You use | Route |
 |---|---|
 | Claude Code (terminal, desktop app, IDE) | [Marketplace](#install-from-the-marketplace); for a team, [team rollout](#team-rollout) |
-| Claude Code without access to GitHub | [Plugin ZIP, and offline use](#install-from-a-plugin-zip-and-offline-use) |
+| Claude Code, one machine, no `/plugin` commands wanted (double-click or one command) | [Installer packages](#installer-packages) |
+| Claude Code without access to GitHub | [Installer packages](#installer-packages), or [Plugin ZIP, and offline use](#install-from-a-plugin-zip-and-offline-use) |
 | claude.ai or Claude Desktop chat | [Skill ZIP](#install-a-skill-zip), for `casework`, `model-testing`, `wiki-pages` and `author-voice` |
 | `aidd-orchestrator` | Claude Code only: marketplace or plugin ZIP. It has no skill ZIP |
 | `test-port` | Claude Code only: marketplace or plugin ZIP. It has no skill ZIP |
@@ -78,6 +80,35 @@ What this does and does not do, according to the Claude Code documentation:
 Organization-wide rollout. An administrator can put the same two keys in managed settings. `enabledPlugins` then force-enables the plugins on every machine, and an `autoUpdate` field on the marketplace entry sets the update policy for the fleet. See the Claude Code page above for delivery mechanisms (server-managed settings, MDM, managed settings file) and for the allowlist (`strictKnownMarketplaces`), which must admit `devran-ai/skills` if your organization restricts marketplaces. Pinning the marketplace to a ref inside `extraKnownMarketplaces` is not yet verified for this repository.
 
 `casework` still needs Pega's `infinity-authoring` plugin on each machine (see above).
+
+## Installer packages
+
+An installer package holds the plugin ZIP, installers for macOS and Windows, a README, the guides and a checksum file. It needs the `claude` command and installs for the current user (user scope); for a team or project scope use the [marketplace](#team-rollout).
+
+Packages: `<plugin>-install.zip` for one plugin (a release asset of every plugin release) and `devran-install.zip` for all six. The combined package is not a release asset; build it from a clone, with Node 22.2 or later and no other dependency:
+
+```bash
+node scripts/build-installers.mjs --out dist-install
+```
+
+This builds the plugin ZIPs and then every package; `dist-install/` then holds the packages as folders and ZIPs, a `skills/` folder with the skill ZIPs and guides for claude.ai, and a `SHA256SUMS.txt` for the install ZIPs. Layout, sources and checks: [packaging.md](packaging.md#install-packages).
+
+1. [Verify the checksum](#verify-a-download) of the ZIP.
+2. Close Claude: the app and every Claude Code session. On Windows the installer refuses to run while a process named `claude` exists (the desktop app and Claude Code both match). `-Force` skips that check; use it only when you are sure nothing is open. On macOS and Linux the installer only warns.
+3. Unzip the package.
+4. Windows: double-click `install-windows.cmd`. macOS: double-click `install-mac.command` (if macOS blocks it: System Settings > Privacy & Security > Open Anyway), or run `bash install.sh`. From a terminal, plugin names select plugins: `bash install.sh casework wiki-pages` or `powershell -ExecutionPolicy Bypass -File install.ps1 casework wiki-pages`.
+5. Restart Claude, then run `claude plugin list`: each plugin shows as `<name>@devran` with its version.
+
+What the installer does:
+
+- Checks the SHA-256 of every ZIP it will install against the package's `SHA256SUMS.txt` before anything else. A missing file, a missing line or a different hash stops it.
+- Without plugin names it installs the plugins whose `<name>-<x.y.z>.zip` lies next to it. Named plugins are added to what is installed; the other Devran plugins stay. A named plugin whose ZIP is missing is an error with a non-zero exit, and nothing changes.
+- Builds a local marketplace `devran` in `~/claude-plugins/devran` (set `DEST`, or `-Dest` on Windows) and installs `<name>@devran` from it.
+- Keeps the previous folder as `devran.old-*` (the last two), puts it back once if the install fails, and then stops. Each plugin's saved data survives an update.
+- Warns about plugins under the earlier names (`pega-companion`, `tosca-companion`, `tosca-to-playwright`, `author-voice-companion`) and removes nothing from them ([migration.md](migration.md)).
+- `bash install.sh --uninstall` (`-Uninstall` on Windows) removes the `devran` marketplace and all Devran plugins together and keeps the files as `devran.removed-*`. Claude Code deletes the plugins' saved data.
+
+The marketplace name `devran` is the same as in the GitHub route: keep one of the two. `casework` installs without Pega's plugin but cannot load until `infinity-authoring` is installed ([above](#casework-needs-pegas-infinity-authoring-plugin)). The installers run in the `installer` CI job on Windows (PowerShell 5.1) and Linux against an isolated config directory ([ci.md](ci.md)); the Windows refusal while Claude runs is tested there with a stand-in process named `claude`.
 
 ## Install from a plugin ZIP, and offline use
 
@@ -173,11 +204,13 @@ Without it, git on Windows can drop a long path silently; the CI jobs set it bef
 - `claude plugin marketplace update` without a name refreshes the listing of every marketplace and leaves installed plugins at their current versions (Claude Code documentation).
 - Claude Code detects an update by the plugin's version. Each plugin in this repository sets `version` in its `plugin.json`, so an update is offered when a new plugin version is released.
 - Plugin ZIP loaded with `--plugin-dir` and skill ZIPs do not update themselves. Download and verify the new release, then repeat the steps. For an uploaded skill, upload the new ZIP.
+- Installer package: run the installer of the new package again (close Claude first). It is the update path.
 
 ## Uninstall
 
 - Plugin: `claude plugin uninstall <plugin>@devran` (add `--scope project` or `--scope local` if you installed there). This also deletes the plugin's data directory unless you pass `--keep-data`.
 - Marketplace: `claude plugin marketplace remove devran`. This uninstalls every plugin installed from it.
+- Installer package: `bash install.sh --uninstall` (`-Uninstall` on Windows) from any package folder removes all Devran plugins that an installer installed.
 - Skill ZIP in claude.ai: on Plugins > Your plugins, open the skill, then its menu, then Delete.
 - Skill ZIP in Claude Code: delete the `<skill>/` folder under `~/.claude/skills/` or the project's `.claude/skills/`.
 - `aidd-orchestrator`: files that its setup created in a project (`docs/tasks/`, `.claude/agents/`) stay until you delete them.

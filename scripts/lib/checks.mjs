@@ -396,10 +396,12 @@ export function rulePrivacyTerms({ treeRoot, distDir, env = process.env }) {
   terms = parseTerms(text);
   if (!terms.length) return result('privacy-terms', title, 'FAIL', ['PRIVACY_TERMS_FILE holds no terms']);
   const details = [];
-  for (const rel of walkFiles(join(treeRoot, 'plugins')).files) {
-    const path = `plugins/${rel}`;
-    scanText(`${path} (path)`, path, terms, details);
-    scanBuffer(path, readFileSync(join(treeRoot, path)), terms, details);
+  for (const root of ['plugins', 'installers']) {
+    for (const rel of walkFiles(join(treeRoot, root)).files) {
+      const path = `${root}/${rel}`;
+      scanText(`${path} (path)`, path, terms, details);
+      scanBuffer(path, readFileSync(join(treeRoot, path)), terms, details);
+    }
   }
   for (const zip of listZips(distDir)) {
     scanText(`${zip} (zip name)`, zip, terms, details);

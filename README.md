@@ -5,7 +5,7 @@
 
 Claude Code plugins and agent skills for test engineering, case-based application work, wiki writing, author-voice drafting and AI-driven-development orchestration. This repository is also a Claude Code plugin marketplace named `devran`.
 
-> **Status: in preparation.** The repository is private and nothing is released yet. The marketplace catalog becomes installable with the first promoted release. Until then, the installation steps below describe the intended release channels, not a working install.
+> **Status: pre-release.** The repository is private. Release drafts are built but not published, and the marketplace catalog names release tags that are not promoted yet. Installing from GitHub worked for all six plugins with git credentials ([docs/compatibility.md](docs/compatibility.md#install-from-the-github-marketplace)); it is not open to anyone without access to the repository.
 
 **Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, PBC; Pegasystems Inc.; Tricentis GmbH; Microsoft Corporation; or Atlassian Pty Ltd, nor, for `author-voice`, by the social platforms its channel guides name. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
 
@@ -36,23 +36,24 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 
 ### Distribution channels
 
-Each release is planned in up to three forms. A channel counts as supported for a package only after a real scenario has run on it; that verification is still open for every package.
+| Package | Marketplace (`<plugin>@devran`) | Installer package | Plugin ZIP | Skill ZIP for upload (claude.ai, Claude Desktop, Claude API) |
+|---|---|---|---|---|
+| `casework` | Ran; needs `infinity-authoring` from Pega's marketplace to load | Built and checked in CI | Ran | Ran on claude.ai; Claude API not tried |
+| `model-testing` | Ran | Built and checked in CI | Ran | Ran on claude.ai; Claude API not tried |
+| `test-port` | Ran | Built and checked in CI | Ran | Not offered |
+| `wiki-pages` | Ran | Built and checked in CI | Ran | Ran on claude.ai; Claude API not tried |
+| `author-voice` | Ran | Built and checked in CI | Ran | Ran on claude.ai; Claude API not tried |
+| `aidd-orchestrator` | Ran | Built and checked in CI | Ran | Not offered: Claude Code only |
 
-| Package | Marketplace (`<plugin>@devran`) | Plugin ZIP | Skill ZIP for upload (claude.ai, Claude Desktop, Claude API) |
-|---|---|---|---|
-| `casework` | Planned; needs `infinity-authoring` from Pega's marketplace | Planned | Planned |
-| `model-testing` | Planned | Planned | Planned |
-| `test-port` | Planned | Planned | Not offered |
-| `wiki-pages` | Planned | Planned | Planned |
-| `author-voice` | Planned | Planned | Planned |
-| `aidd-orchestrator` | Planned | Planned | Not offered: Claude Code only |
+A channel counts as supported for a package only after a real scenario has run on it. **Ran** is the record in [docs/compatibility.md](docs/compatibility.md): marketplace installs on 2026-11-21, one scenario per plugin in Claude Code (loaded from the plugin ZIP) and per skill ZIP on claude.ai. Versions: the scenarios ran on `casework` 1.0.6, `model-testing` 1.0.4, `wiki-pages` 1.0.0 and `author-voice` 2.0.2 (one or two patch releases behind the table) and on the current `test-port` and `aidd-orchestrator`; the marketplace installs ran on `casework` 1.0.7 and the current version of the other five. Claude Desktop and the Claude API were not tried. The installer package is the installer that was run by hand on macOS and on Windows runners and a Windows VM before it moved into this repository ([record](docs/compatibility.md#installer-packages)); the `installer` CI job now runs it on every change (see [Quality gates](#quality-gates)).
 
 ## Requirements
 
 | Requirement | Applies to | Notes |
 |---|---|---|
-| Claude Code 2.1.215 or later | All plugins | Minimum tested versions: CI runs validation and install parity with Claude Code 2.1.326 on Linux, macOS and Windows, and with 2.1.215 on Linux only. Versions older than 2.1.215 are not tested. |
+| Claude Code 2.1.215 or later | All plugins | CI runs validation, install parity and the installer job with Claude Code 2.1.326 on Linux, macOS and Windows (the installer job on Linux and Windows only), and validation plus install parity with 2.1.215 on Linux. 2.1.215 also installed all six plugins from the GitHub marketplace on macOS; no scenario ran on it. Older versions are not tested. |
 | Claude Code 2.1.292 or later | `aidd-orchestrator` | Needed for per-call subagent model and effort. On older versions the defaults in the agent files apply. |
+| `unzip` and `shasum`, or PowerShell 5.1 | Installer packages | macOS and Linux: `bash`, `unzip` and `shasum` (macOS has them). Windows: Windows PowerShell 5.1, which is built in. The installer also needs the `claude` command. |
 | Pega's Infinity Authoring plugin (`infinity-authoring`) | `casework` | Installed from Pega's own marketplace; not redistributed here. Live authoring and test runs need it; design advice and analysis of pasted material do not. |
 | Tricentis Tosca Commander on Windows | `model-testing`, `test-port` | Needed for live work against Tosca; analysis of pasted logs, errors and exports works anywhere. The MCP path needs Tosca client Patch 1 or later. The Playwright projects that `test-port` generates also run on other operating systems; see its README. |
 | Node.js 22 or later | `test-port` | The migration tooling runs on Node.js. Verification uses the target project's own dependencies (run `npm ci` there first). |
@@ -63,9 +64,9 @@ Each release is planned in up to three forms. A channel counts as supported for 
 
 ## Installation
 
-> Available after the first promoted release of https://github.com/devran-ai/skills. The commands below are the intended channels; they are not verified against this repository yet.
+Use one route per plugin; the same skill installed twice answers twice.
 
-**From the marketplace (Claude Code).** Add the catalog once, then install the plugins you need:
+**Marketplace (Claude Code).** The repository is private, so Claude Code needs git credentials for it (`gh auth login` and `gh auth setup-git` provide them). Add the catalog once, then install the plugins you need:
 
 ```text
 /plugin marketplace add devran-ai/skills
@@ -75,13 +76,21 @@ Each release is planned in up to three forms. A channel counts as supported for 
 claude plugin install casework@devran
 ```
 
-Replace `casework` with any plugin name from [Packages](#packages). By default, Claude Code does not update plugins from third-party marketplaces automatically.
+Replace `casework` with any plugin name from [Packages](#packages). Claude Code does not update plugins from third-party marketplaces automatically.
 
-**From a release ZIP.** Each GitHub release will carry the plugin ZIP, the skill ZIP where offered, and a `SHA256SUMS.txt` file. Verify the checksum before you install or upload a ZIP.
+**Installer package (Claude Code, no `/plugin` commands).** Each plugin release carries `<plugin>-install.zip`: the plugin ZIP, installers for macOS and Windows, a README, the guides and a checksum file. The combined package for all six is built from a clone:
+
+```bash
+node scripts/build-installers.mjs --out dist-install
+```
+
+Close Claude first (on Windows the installer refuses while Claude runs), unzip, then double-click `install-windows.cmd` or `install-mac.command`, or run `bash install.sh [plugin ...]`. The installer checks the SHA-256 first, installs `<name>@devran` for the current user from a local marketplace folder and keeps the previous version. Details and removal: [docs/installation.md](docs/installation.md#installer-packages).
+
+**Release ZIPs.** A release draft holds the plugin ZIP, the skill ZIP where offered, the install package and `SHA256SUMS.txt`. Verify the checksum before you install or upload a ZIP.
 
 Further guides:
 
-- [docs/installation.md](docs/installation.md): marketplace install, team rollout through `.claude/settings.json`, release ZIPs, offline use and checksum verification.
+- [docs/installation.md](docs/installation.md): marketplace install, team rollout through `.claude/settings.json`, installer packages, release ZIPs, offline use and checksum verification.
 - [docs/migration.md](docs/migration.md): moving from the earlier private distributions and the former plugin names.
 - [docs/troubleshooting.md](docs/troubleshooting.md): plugin cache, missing commands, dependencies, Windows long paths and checksum mismatches.
 - [docs/compatibility.md](docs/compatibility.md): where each package has been run with a real scenario, per surface.
@@ -140,13 +149,14 @@ Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) 
 - `claude plugin validate --strict` for all six plugins;
 - unit tests for the packaging, check and parity tooling;
 - a deterministic package build with `SHA256SUMS.txt`, and package checks: frontmatter limits for uploadable skills, `LICENSE.txt` and `NOTICE.txt` in every ZIP, line endings and the Windows path budget;
+- installer packages: built from the same ZIPs and checked (files, checksums, line endings, exec bits, plugin ZIPs equal to `dist/`), then run for real on Linux and Windows in an isolated Claude configuration (`installer` job): the combined and a per-plugin package, a missing ZIP, uninstall, the launchers, and on Windows the refusal while a process named `claude` runs;
 - install parity: each plugin is installed into an empty Claude Code configuration directory and compared file by file with its release ZIP;
 - a Windows checkout with `core.autocrlf=true`, to prove line endings stay LF;
 - a Windows install-path measurement against the 260-character limit;
 - validation and install parity on the oldest Claude Code client in use (2.1.215, Linux);
 - a secret scan of the full history with a pinned, checksum-verified gitleaks.
 
-Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no CI step calls a model or uses a secret. A separate [release workflow](.github/workflows/release.yml) runs only when a release tag is pushed: it builds one plugin from the tag commit, checks it, and creates a draft release with the ZIPs and `SHA256SUMS.txt` (and, once the repository is public, an attestation; a draft built while it is private is marked not attested and is never published); it never publishes. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md), [docs/maintenance.md](docs/maintenance.md) (release, promotion, yank, LTS backport, company snapshot) and [docs/baseline.md](docs/baseline.md).
+Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no CI step calls a model or uses a secret. A separate [release workflow](.github/workflows/release.yml) runs only when a release tag is pushed: it builds one plugin from the tag commit, checks it, and creates a draft release with the ZIPs, the plugin's install package and `SHA256SUMS.txt` (and, once the repository is public, an attestation; a draft built while it is private is marked not attested and is never published); it never publishes. Details: [docs/ci.md](docs/ci.md), [docs/packaging.md](docs/packaging.md), [docs/maintenance.md](docs/maintenance.md) (release, promotion, yank, LTS backport, company snapshot) and [docs/baseline.md](docs/baseline.md).
 
 ## Repository layout
 
@@ -154,14 +164,16 @@ Workflow actions are pinned to commit SHAs, CI permissions are read-only, and no
 .claude-plugin/marketplace.json   marketplace catalog (devran)
 plugins/<plugin>/                 one folder per plugin: plugin.json, skills/, agents/, scripts/, templates/,
                                   README.md, CHANGELOG.md, LICENSE.txt, NOTICE.txt
-scripts/                          build, package checks, install parity, path measurement, release planning (Node.js 22.2+, no dependencies)
+installers/                       installer scripts for macOS and Windows, README and guide sources, per-plugin data for the install packages
+scripts/                          build, install packages, package checks, install parity, installer runs, path measurement, release planning (Node.js 22.2+, no dependencies)
 tests/scripts/                    unit tests for the tooling (node:test)
+tests/<plugin>/, run-plugin-tests.mjs   plugin test suites and their runner
 docs/                             installation, compatibility, migration, troubleshooting, baseline, packaging, CI and maintenance documentation
 .github/                          CI and release workflows, npm lockfiles that pin the Claude Code CLI versions used in CI, Dependabot
 SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
 ```
 
-Release ZIPs are build outputs and are never committed.
+Release ZIPs and install packages (`dist/`, `dist-install/`) are build outputs and are never committed.
 
 ## Contributing
 
@@ -169,10 +181,8 @@ Contributions will be accepted once the repository is public. [CONTRIBUTING.md](
 
 ```bash
 node scripts/build-dist.mjs --out dist
-```
-
-```bash
-node scripts/check-packages.mjs --dist dist
+node scripts/build-installers.mjs --dist dist --out dist-install
+node scripts/check-packages.mjs --dist dist --installers dist-install
 ```
 
 ## License

@@ -1,1 +1,9 @@
 * text=auto eol=lf
+
+# Installer sources. Everything is LF in the repository (check-checkout.sh fails on any CRLF), including the Windows
+# launcher. scripts/lib/installers.mjs writes install-windows.cmd with CRLF into the packages and every other text
+# file with LF, whatever endings a checkout has, so the packages do not depend on core.autocrlf.
+installers/install-windows.cmd text eol=lf
+installers/*.sh text eol=lf
+installers/*.command text eol=lf
+installers/*.ps1 text eol=lf

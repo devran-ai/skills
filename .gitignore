@@ -5,6 +5,7 @@ __MACOSX/
 # Dependencies and build output
 node_modules/
 dist/
+dist-install/
 __pycache__/
 *.pyc
 
