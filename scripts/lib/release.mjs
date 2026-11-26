@@ -1,5 +1,6 @@
 // Release planning for a plugin tag (Node stdlib only): tag syntax, version check, asset names, release notes.
 import { run, git, parseFrontmatter, pluginZipName, skillZipName, UPLOAD_CAPABLE_SKILLS, UsageError } from './common.mjs';
+import { installZipName } from './installers.mjs';
 
 export const CHECKSUMS_FILE = 'SHA256SUMS.txt';
 
@@ -80,7 +81,8 @@ export function planRelease({ repo, tag, commit }) {
     if (!version) throw new ReleaseCheckError(`plugins/${t.plugin}/skills/${skill}/SKILL.md has no metadata.version at ${sha}`);
     skillZips.push(skillZipName({ skill, version }));
   }
-  const zips = [pluginZipName({ name: t.plugin, version: t.version }), ...skillZips];
+  // The install package of the plugin (scripts/build-installers.mjs) is an asset of every plugin release.
+  const zips = [pluginZipName({ name: t.plugin, version: t.version }), ...skillZips, installZipName(t.plugin)];
 
   const notes = t.isTest
     ? `**Test release, do not publish.** Built from the test tag \`${tag}\` to prove the release workflow. It is a draft and a prerelease and must never be referenced by the catalog. The owner deletes the draft and the unpublished test tag after the dry run.\n\n${section}\n`

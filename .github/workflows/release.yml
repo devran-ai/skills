@@ -26,7 +26,7 @@ env:
   CLAUDE_VERSION: 2.1.326
 
 jobs:
-  # Read-only: plan, checks, one build from the tag commit, the selected assets and their checksums.
+  # Read-only: plan, checks, one build from the tag commit (ZIPs, then the install packages), the selected assets and their checksums.
   build:
     name: build and check
     runs-on: ubuntu-latest
@@ -118,11 +118,16 @@ jobs:
           SHA: ${{ steps.plan.outputs.sha }}
         run: node scripts/build-dist.mjs --commit "$SHA" --out dist
 
-      - name: Package checks (tree, catalog and the built dist)
+      - name: Build the install packages from the same commit and the ZIPs just built
+        env:
+          SHA: ${{ steps.plan.outputs.sha }}
+        run: node scripts/build-installers.mjs --commit "$SHA" --dist dist --out dist-install
+
+      - name: Package checks (tree, catalog, the built dist and the install packages)
         # Privacy terms stay UNCHECKED: the term list is never in CI.
         env:
           SHA: ${{ steps.plan.outputs.sha }}
-        run: node scripts/check-packages.mjs --dist dist --commit "$SHA"
+        run: node scripts/check-packages.mjs --dist dist --installers dist-install --commit "$SHA"
 
       - name: Install parity for this plugin (empty config dir, throwaway catalog pinned to the tag commit)
         env:
@@ -144,14 +149,16 @@ jobs:
           rel="$RUNNER_TEMP/release"
           mkdir -p "$rel"
           for f in "${files[@]}"; do
-            [ -f "dist/$f" ] || { echo "FAIL: dist/$f was not built" >&2; exit 1; }
-            cp "dist/$f" "$rel/$f"
+            # Plugin and skill ZIPs are in dist/, the install ZIP of the plugin is in dist-install/.
+            if [ -f "dist/$f" ]; then src="dist/$f"; elif [ -f "dist-install/$f" ]; then src="dist-install/$f"; else echo "FAIL: $f was not built (not in dist/ or dist-install/)" >&2; exit 1; fi
+            cp "$src" "$rel/$f"
           done
           cp "$RUNNER_TEMP/release-notes.md" "$rel/release-notes.md"
           (cd "$rel" && sha256sum "${files[@]}" > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
-          # Every line must equal the line that check-packages verified in dist/SHA256SUMS.txt.
+          # Every line must equal a line that check-packages verified: in dist/SHA256SUMS.txt (plugin and skill ZIPs) or in
+          # dist-install/SHA256SUMS.txt (install ZIPs).
           while IFS= read -r line; do
-            grep -Fxq -- "$line" dist/SHA256SUMS.txt || { echo "FAIL: not in dist/SHA256SUMS.txt: $line" >&2; exit 1; }
+            grep -Fxq -- "$line" dist/SHA256SUMS.txt dist-install/SHA256SUMS.txt || { echo "FAIL: not in dist/SHA256SUMS.txt or dist-install/SHA256SUMS.txt: $line" >&2; exit 1; }
           done < "$rel/SHA256SUMS.txt"
           ls -l "$rel"
 

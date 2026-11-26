@@ -59,7 +59,7 @@ test('planRelease: release tag lists the plugin ZIP and the upload-capable skill
     assert.equal(plan.sha, sha);
     assert.equal(plan.title, 'alpha-companion 1.2.3');
     // UPLOAD_CAPABLE_SKILLS order (casework, model-testing, ...), plugin ZIP first.
-    assert.deepEqual(plan.assets, ['alpha-companion-1.2.3.zip', 'casework-v3.0.0-lts.zip', 'model-testing-v2.0.0-lts.zip']);
+    assert.deepEqual(plan.assets, ['alpha-companion-1.2.3.zip', 'casework-v3.0.0-lts.zip', 'model-testing-v2.0.0-lts.zip', 'alpha-companion-install.zip']);
     assert.equal(plan.checksums_file, 'SHA256SUMS.txt');
     assert.equal(plan.notes, '- Fixed a thing.\n- Added another.\n');
   } finally { cleanup(repo); }
@@ -69,7 +69,7 @@ test('planRelease: a plugin without upload-capable skills ships only its plugin 
   const { repo } = makeRepo();
   try {
     const plan = planRelease({ repo, tag: 'aidd-orchestrator--v1.0.0', commit: 'HEAD' });
-    assert.deepEqual(plan.assets, ['aidd-orchestrator-1.0.0.zip']);
+    assert.deepEqual(plan.assets, ['aidd-orchestrator-1.0.0.zip', 'aidd-orchestrator-install.zip']);
   } finally { cleanup(repo); }
 });
 
@@ -77,7 +77,7 @@ test('planRelease: skill ZIP names use the version in SKILL.md, not the plugin v
   const { repo } = makeRepo();
   try {
     const plan = planRelease({ repo, tag: 'beta-content--v0.1.0', commit: 'HEAD' });
-    assert.deepEqual(plan.assets, ['beta-content-0.1.0.zip', 'author-voice-v2.0.1-lts.zip', 'wiki-pages-v1.2.1-lts.zip']);
+    assert.deepEqual(plan.assets, ['beta-content-0.1.0.zip', 'author-voice-v2.0.1-lts.zip', 'wiki-pages-v1.2.1-lts.zip', 'beta-content-install.zip']);
   } finally { cleanup(repo); }
 });
 
@@ -88,7 +88,7 @@ test('planRelease: a test tag is flagged, titled, and its notes start with the "
     assert.equal(plan.is_test, true);
     assert.equal(plan.version, '1.2.3');
     assert.equal(plan.title, 'alpha-companion 1.2.3 (test 2)');
-    assert.deepEqual(plan.assets, ['alpha-companion-1.2.3.zip', 'casework-v3.0.0-lts.zip', 'model-testing-v2.0.0-lts.zip']);
+    assert.deepEqual(plan.assets, ['alpha-companion-1.2.3.zip', 'casework-v3.0.0-lts.zip', 'model-testing-v2.0.0-lts.zip', 'alpha-companion-install.zip']);
     assert.match(plan.notes, /^\*\*Test release, do not publish\.\*\*/);
     assert.match(plan.notes, /- Fixed a thing\./);
   } finally { cleanup(repo); }
@@ -152,7 +152,7 @@ test('CLI: exit 0 with JSON, notes file and GITHUB_OUTPUT lines', () => {
     assert.match(readFileSync(notes, 'utf8'), /^\*\*Test release, do not publish\.\*\*/);
     assert.equal(readFileSync(gho, 'utf8'), [
       'plugin=alpha-companion', 'version=1.2.3', 'is_test=true', `sha=${sha}`, 'title=alpha-companion 1.2.3 (test 1)',
-      'assets=alpha-companion-1.2.3.zip casework-v3.0.0-lts.zip model-testing-v2.0.0-lts.zip', 'checksums_file=SHA256SUMS.txt', '',
+      'assets=alpha-companion-1.2.3.zip casework-v3.0.0-lts.zip model-testing-v2.0.0-lts.zip alpha-companion-install.zip', 'checksums_file=SHA256SUMS.txt', '',
     ].join('\n'));
   } finally { cleanup(repo); cleanup(out); }
 });
