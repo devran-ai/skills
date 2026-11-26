@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.1.6 LTS - 2026-11-26
+- Fixed: the documented precedence was wrong. The server reads only the file named by `INFINITY_RULES_MCP_CONFIG_FILE` and the user file; a project-level `.infinity-rules-mcp/config.json` has no effect on its own (live test, server 0.7.17). `references/connection-setup.md` now describes the "this project" scope as project file plus a `settings.local.json` env entry (shown to the user first, merged, restart or `/reload-plugins`), warns that `pega-setup` always writes the user file, and suggests excluding `.infinity-rules-mcp/` from git (it can hold `oauth-session.json`).
+- Fixed: `scripts/check_effective_config.mjs` reported `base_url_source: project file` and let an inactive project file decide the result. A project file now counts only when the override points to it; new key `project_file_active`; value `project file` removed from `base_url_source`; new optional `--override <file>`. An inactive invalid project file no longer sets exit code 1.
+- `scripts/set_base_url.mjs` prints the `settings.local.json` entry when it writes a file that the server would not read otherwise. It does not edit Claude settings.
+
 ## 4.1.5 LTS - 2026-11-21
 - Documentation: claude.ai upload steps updated to the Plugins page (observed 2026-11-21). No behaviour change.
 

@@ -1,5 +1,8 @@
 # Changelog: casework
 
+## 1.0.8 LTS - 2026-11-26
+- Contains the `casework` skill 4.1.6 (bug fix: a project-level config file was documented and reported as winning on its own; the server reads it only through `INFINITY_RULES_MCP_CONFIG_FILE`). No plugin change.
+
 ## 1.0.7 LTS - 2026-11-21
 - Contains the `casework` skill 4.1.5 (documentation: claude.ai upload steps updated to the Plugins page, observed 2026-11-21). No plugin change.
 

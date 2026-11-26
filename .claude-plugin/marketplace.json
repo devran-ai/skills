@@ -9,7 +9,7 @@
     {
       "name": "casework",
       "description": "Designs, builds and tests applications on Pega Platform and Pega Infinity through Pega's Infinity Authoring plugin. Independent; not affiliated with Pegasystems Inc.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.7" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.8" }
     },
     {
       "name": "model-testing",
