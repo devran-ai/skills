@@ -107,7 +107,7 @@ export function loadSources(treeRoot) {
     if (uploadable && !skill.version) throw new Error(`plugins/${p.name}/skills/${skill.skill}/SKILL.md: no metadata.version`);
     info[p.name] = {
       name: p.name, version: p.version, skill: skill.skill,
-      skillVersion: uploadable ? skill.version : null,
+      skillVersion: skill.version,
       skillZip: uploadable ? skillZipName(skill) : null,
       command: `/${p.name}:${skill.skill}`, bareCommand: `/${skill.skill}`,
       ...data[p.name],
