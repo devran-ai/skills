@@ -16,7 +16,7 @@ export class UsageError extends Error {}
 /** Runs a command without a shell; every child gets a timeout. */
 export function run(cmd, args, { cwd, env, input, timeout = DEFAULT_CHILD_TIMEOUT_MS } = {}) {
   const r = spawnSync(cmd, args, {
-    cwd, input, timeout,
+    cwd, input: typeof input === 'string' ? Buffer.from(input) : input, timeout,
     env: env ? { ...process.env, ...env } : process.env,
     encoding: 'buffer',
     maxBuffer: 256 * 1024 * 1024,
