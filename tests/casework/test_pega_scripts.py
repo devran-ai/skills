@@ -46,6 +46,7 @@ proj = tmp / "proj" / ".infinity-rules-mcp" / "config.json"
 rc, out = setu("--file", str(proj), "--url", "https://lab.example.test/", "--version", "24-2")
 d = json.loads(proj.read_text()) if proj.exists() else {}
 expect("creates missing project folder and file", rc == 0 and d == {"pega_base_url": "https://lab.example.test", "pega_infinity_version": "24-2"}, out)
+expect("project file: prints the settings.local.json env entry, no edit", "INFINITY_RULES_MCP_CONFIG_FILE" in out and "settings.local.json" in out and "CLAUDE_PROJECT_DIR" in out, out)
 if os.name != "nt":
     expect("new file is mode 600", proj.exists() and stat.S_IMODE(proj.stat().st_mode) == 0o600)
 u = tmp / "user.json"
@@ -54,6 +55,7 @@ rc, out = setu("--file", str(u), "--url", "https://new.example.test")
 d = json.loads(u.read_text())
 expect("update keeps other keys", rc == 0 and d == {"pega_base_url": "https://new.example.test", "pega_oauth_client_id": "SECRETISH", "other": 1}, d)
 expect("backup written", (tmp / "user.json.bak").exists())
+expect("env entry is printed for a non-user, non-override file", "settings.local.json" in out)
 expect("prints no value", "SECRETISH" not in out and "old.example" not in out and "new.example" not in out, out)
 rc, _ = setu("--file", str(u), "--url", "https://x.example.test/prweb")
 expect("refuses /prweb", rc == 1 and json.loads(u.read_text())["pega_base_url"] == "https://new.example.test")

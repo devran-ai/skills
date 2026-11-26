@@ -4,7 +4,7 @@ description: Designs, builds and tests Pega Infinity apps - case design, stories
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Design, advice and analysis of pasted rules, logs or results work anywhere. Live authoring and test runs need Claude Code (or the Code tab in Claude Desktop) with the Pega Infinity Authoring plugin.
 metadata:
-  version: "4.1.5"
+  version: "4.1.6"
   release: "LTS"
   written-for: "see references/versions.md"
   reviewed: "2026-11-20"
@@ -45,7 +45,7 @@ Unclear: ask one question. Not Pega: answer normally, or use the model-testing s
 
 ## Help and setup
 - `help` (or `/casework` with no task): a short answer from [references/examples.md](references/examples.md) (read when giving help or shaping an answer): what works here and five requests to try.
-- `setup`, a missing connection, or switching to another Pega instance: [references/connection-setup.md](references/connection-setup.md) (read when installing, updating, switching instances or fixing a connection), with [references/connection-other-setup.md](references/connection-other-setup.md) (read when the user connects through something other than the plugin, such as the DX API). Do the steps you can do yourself; the user runs `/reload-plugins` when asked and signs in. The project config wins over the user config; edit the file that makes the change take effect. Stop a process on the sign-in port only after identifying it as a leftover Pega server.
+- `setup`, a missing connection, or switching to another Pega instance: [references/connection-setup.md](references/connection-setup.md) (read when installing, updating, switching instances or fixing a connection), with [references/connection-other-setup.md](references/connection-other-setup.md) (read when the user connects through something other than the plugin, such as the DX API). Do the steps you can do yourself; the user runs `/reload-plugins` when asked and signs in. Precedence: the `INFINITY_RULES_MCP_CONFIG_FILE` file (only when set for the server), then the user config; a project file in the working folder is read only through that variable. Edit the file that makes the change take effect. Stop a process on the sign-in port only after identifying it as a leftover Pega server.
 
 ## References
 - [references/tool-effects.md](references/tool-effects.md): read when a tool's effect or parameters matter.
