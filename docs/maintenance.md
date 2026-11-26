@@ -19,15 +19,15 @@ How releases are made, promoted, withdrawn and backported. Each procedure is a c
 |---|---|---|---|
 | Plan | `build` | read | `scripts/release-plan.mjs`: tag syntax, tag version equals `plugin.json` version, a non-empty CHANGELOG section for the version, the asset names, the release notes |
 | Guards | `build` | read | Tag commit equals the event commit and the checkout; reachable from `origin/main` or from `origin/lts/*` (an accident guard, see below); no release for this tag exists yet |
-| Checks | `build` | read | `claude plugin validate --strict` (the plugin and the catalog); one `build-dist` from the tag commit; `check-packages --commit <sha>`; `check-install-parity --plugin <plugin> --sha <sha>` (throwaway catalog pinned to the tag commit) |
-| Assets | `build` | read | Copies only the plugin ZIP and the upload-capable skill ZIPs of that plugin; writes a fresh `SHA256SUMS.txt` for exactly those files; checks it with `sha256sum -c` and against `dist/SHA256SUMS.txt`; uploads the folder as a workflow artifact |
+| Checks | `build` | read | `claude plugin validate --strict` (the plugin and the catalog); one `build-dist` and one `build-installers --dist dist` from the tag commit; `check-packages --commit <sha> --installers dist-install`; `check-install-parity --plugin <plugin> --sha <sha>` (throwaway catalog pinned to the tag commit) |
+| Assets | `build` | read | Copies only the plugin ZIP, the upload-capable skill ZIPs and the install package (`<plugin>-install.zip`) of that plugin; writes a fresh `SHA256SUMS.txt` for exactly those files; checks it with `sha256sum -c` and against `dist/SHA256SUMS.txt` and `dist-install/SHA256SUMS.txt`; uploads the folder as a workflow artifact |
 | Draft | `publish` | `contents: write`, `id-token: write`, `attestations: write` | Downloads the artifact; checks it again; when the repository is public, attests the files (one attestation covering all assets), otherwise prepends the not-attested warning to the notes, adds "(not attested)" to the title and marks the draft as a prerelease; checks again that no release exists and that the remote tag still points to the build commit; `gh release create --draft --verify-tag` (plus `--prerelease` for test tags); checks that the draft holds exactly the planned files (retried for up to about 30 s) |
 
 `scripts/release-plan.mjs --tag <tag> [--repo <dir>] [--commit <rev>] [--notes <file>] [--github-output <file>]` exits 0 (planned), 1 (a release check failed: unknown plugin, version differs from `plugin.json`, no CHANGELOG section, unresolvable commit) or 2 (usage error, including a malformed tag). It reads the files at the commit, never the working tree.
 
 **Tag forms.** `<plugin>--v<major>.<minor>.<patch>` for a release, `<plugin>--v<major>.<minor>.<patch>-test.<n>` for a dry run. The version part must equal the plugin's `plugin.json` version, so a test tag is placed on a commit that carries the version it rehearses.
 
-**Assets of one release.** The plugin ZIP (`<plugin>-<version>.zip`), the skill ZIP of every upload-capable skill the plugin ships (`<skill>-v<skill version>-lts.zip`; `casework`, `model-testing`, `author-voice`, `wiki-pages`) and `SHA256SUMS.txt`. `aidd-orchestrator` and the `test-port` skill have no skill ZIP.
+**Assets of one release.** The plugin ZIP (`<plugin>-<version>.zip`), the skill ZIP of every upload-capable skill the plugin ships (`<skill>-v<skill version>-lts.zip`; `casework`, `model-testing`, `author-voice`, `wiki-pages`), the install package of the plugin (`<plugin>-install.zip`: the plugin ZIP, installers for Mac and Windows, README and guides; [installation.md](installation.md#installer-packages)) and `SHA256SUMS.txt`. `aidd-orchestrator` and the `test-port` skill have no skill ZIP. The combined `devran-install.zip` is not a release asset (a release is one plugin); build it locally with `node scripts/build-installers.mjs --out dist-install`.
 
 **Attestation: only while the repository is public (owner decision).** The `actions/attest` documentation says that artifact attestations in private or internal repositories need a GitHub Enterprise Cloud plan; this organisation is on the Free plan and the repository is private. So the `publish` job reads the repository visibility from the API at run time (not from the event payload: a re-run reuses the original event, which would still say "private").
 
@@ -77,7 +77,7 @@ Rehearses procedure 1 without a real release. The workflow file is taken from th
 3. Ask the owner for the yes to push the test tag.
 4. Run `git tag -a <plugin>--v<version>-test.1 -m "dry run" "$(git rev-parse origin/main)"` and `git push origin refs/tags/<plugin>--v<version>-test.1`.
 5. Watch the run as in procedure 1, step 9.
-6. Check the result. A complete dry run leaves one draft, marked prerelease, titled `<plugin> <version> (test 1)`, whose notes start with "Test release, do not publish", holding the plugin ZIP, the skill ZIPs and `SHA256SUMS.txt`, and, when the repository is public, an attestation that covers all of them (verify as in procedure 1, step 12). While the repository is private the draft carries the not-attested warning and "(not attested)" in its title instead; that is the expected result.
+6. Check the result. A complete dry run leaves one draft, marked prerelease, titled `<plugin> <version> (test 1)`, whose notes start with "Test release, do not publish", holding the plugin ZIP, the skill ZIPs, the install ZIP and `SHA256SUMS.txt`, and, when the repository is public, an attestation that covers all of them (verify as in procedure 1, step 12). While the repository is private the draft carries the not-attested warning and "(not attested)" in its title instead; that is the expected result.
 7. Record the outcome (the repository visibility at the time, and whether the attestation step ran) in [ci.md](ci.md#release-workflow).
 8. Clean up, by the owner: `gh release delete <plugin>--v<version>-test.1 --repo devran-ai/skills --yes`, then `git push origin :refs/tags/<plugin>--v<version>-test.1`, then `git tag -d <plugin>--v<version>-test.1`. The draft is deleted first, so the tag never sits under a published release. A test release is never published.
 9. Optional, to prove the stops: push a second test tag whose number is new but whose version differs from `plugin.json`; the `plan` step must fail. Push a tag on a commit that is not on `main`; the guard must fail. Delete these tags the same way.
@@ -129,7 +129,7 @@ The record of what is promoted: one entry per plugin, read by people and scripts
 }
 ```
 
-- `components` has one key per plugin folder. `assets` holds the plugin ZIP and each skill ZIP of that release, and no other file.
+- `components` has one key per plugin folder. `assets` holds the plugin ZIP, each skill ZIP and the install ZIP of that release, and no other file.
 - `lts.start` is the start date of the release line in the README table; `lts.end` is 12 months later.
 - `yanked` is optional; it is the audit trail written by procedure 4 and never lists the current version.
 - `sha` equals `source.sha` in `marketplace.json`; each `sha256` equals the line in the release's `SHA256SUMS.txt`.

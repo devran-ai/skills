@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildFromTree } from '../../scripts/lib/build.mjs';
-import { commitAll, git } from '../../scripts/lib/common.mjs';
+import { commitAll, git, run } from '../../scripts/lib/common.mjs';
 import { readZip, writeZip } from '../../scripts/lib/zip.mjs';
 import { COMBINED_PACKAGE, buildPackages, installZipName, packageEntries, prepareInstallerOutDir, toEol, writeInstallerOutput } from '../../scripts/lib/installers.mjs';
 import { FIXED_DATE, cleanup, put, tempDir } from './fixtures.mjs';
@@ -295,4 +295,10 @@ test('putInstallerSources can describe another plugin set, so the list check is 
     putInstallerSources(tree, ['casework']);
     assert.throws(() => buildPackages(tree, readDist), /install\.sh: ALL="\.\.\." is \[casework\]/);
   });
+});
+
+test('run: a string given as input reaches the child on stdin (the launcher scenario sends Enter that way)', () => {
+  const r = run(process.execPath, ['-e', "process.stdin.on('data', (d) => process.stdout.write(String(d).toUpperCase()))"], { input: 'enter\n' });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, 'ENTER\n');
 });

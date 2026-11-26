@@ -11,6 +11,7 @@ Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Clau
 | `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins and for the marketplace catalog (`plugin validate . --strict`); every unit test file passes (one process per file); the plugin suites pass (below); `build-dist` works; `check-packages` passes (all rules, no expected failure): tree, catalog entries, and a complete `dist/` whose `SHA256SUMS.txt` matches every ZIP |
 | `windows-autocrlf` | Windows | With `core.autocrlf=true` and `core.longpaths=true` set before checkout, `.gitattributes` still yields LF in the working tree (`git ls-files --eol` has no `crlf`/`mixed`, no CR byte under `plugins/`), and the unit tests pass |
 | `install-parity` | ubuntu, macOS, Windows | `check-install-parity.mjs` installs every plugin from a throwaway catalog into an empty config dir; installed trees equal the ZIPs; `gitCommitSha` equals the commit; the caller's own config is unchanged |
+| `installer` | ubuntu, macOS, Windows | The install packages (`build-installers`) pass the `install-*` rules of `check-packages`, and the installers run for real, in an isolated `CLAUDE_CONFIG_DIR` and `DEST`: the combined package installs all six plugins and each installed tree equals its plugin ZIP; a per-plugin package installs exactly its plugin and a second package adds one; a plugin name whose ZIP is missing fails and changes nothing; `--uninstall` removes everything; the launcher runs without a terminal. On Windows also: a fake running Claude blocks install and uninstall and `-Force` passes (details below) |
 | `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`); fails when an installed plugin left no `cache\devran\<plugin>` directory to measure |
 | `oldest-client` | ubuntu | Validate (plugins and catalog) and install parity on the oldest Claude Code version known to be in use (2.1.215) |
 | `secret-scan` | ubuntu | `gitleaks git` finds no secret in the full history |
@@ -31,6 +32,19 @@ Coverage is Node's built-in (`--experimental-test-coverage`, macOS and Linux) fo
 
 Windows jobs set `core.longpaths=true` before checkout, because without it a long path can be dropped silently. `check-checkout.sh` fails the job when any tracked file is missing from the working tree or the working tree differs from the commit.
 
+**Installer job (`installer`).** `scripts/check-installers.mjs` is the one script behind it (scenarios a to f), so the same run works locally. It builds nothing itself: the job builds `dist/` and `dist-install/` first and runs `check-packages --installers` on them.
+
+| Scenario | What runs | Passes when |
+|---|---|---|
+| a | Unpack `devran-install.zip`, run the installer | Exit 0; `installed_plugins.json` lists the six `<name>@devran`; `scripts/manifest.mjs --compare` of each installed tree with its ZIP in `dist/` is equal (`.in_use` excluded) |
+| b | Unpack a per-plugin package, run it; then a second package | Only that plugin is installed after the first run, both after the second; both trees equal their ZIPs |
+| c | Run a package with the name of a plugin whose ZIP it does not hold, on an empty and on an installed config | Non-zero exit; nothing installed or created; the installed state is unchanged |
+| d (Windows) | Copy `PING.EXE` to `claude.exe`, start it (a process named `claude`, the name `Get-Process -Name claude` matches for the desktop app and for Claude Code), then install, uninstall, `-Force` install, `-Force` uninstall | The first two exit non-zero with "Claude is running" and change nothing; the `-Force` runs exit 0 |
+| e | Install the combined package, then `--uninstall` | Exit 0; nothing installed; `devran` marketplace not registered; `DEST/devran` replaced by a kept `devran.removed-*` folder |
+| f | Windows: `cmd /c install-windows.cmd` with an empty stdin. macOS and Linux: `bash install-mac.command` with only Enter on stdin | Exit 0; the plugin is installed |
+
+Every child process gets its own `CLAUDE_CONFIG_DIR` and `DEST` under the system temp dir; `claude` is found through `PATH` (a shim on POSIX, the CLI's folder on Windows) like for a user, and the installers run as users run them: `bash install.sh` on macOS and Linux, `powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1` (Windows PowerShell 5.1) on Windows. Nothing calls a model or needs a login. The macOS and Windows behaviour of the installers was verified before they moved into this repository; the Ubuntu leg is new and runs the same `install.sh` (it needs `unzip` and `shasum`, both on the runner image); whether that leg is green is a first-run question. The job runs locally on macOS and Linux with `node scripts/check-installers.mjs --installers dist-install --dist dist` (scenario d only exists on Windows).
+
 ## Cost while the repository is private
 
 While the repository is private, GitHub bills Actions minutes with multipliers: Linux 1x, Windows 2x, macOS 10x. Each job is rounded up to whole minutes.
@@ -43,6 +57,8 @@ Measured on the 4th pull-request run (before the catalog validation steps were a
 | Windows (2x) | `checks`, `install-parity`, `windows-autocrlf`, `windows-path-budget` = 4 | 4 x 1 x 2 = 8 |
 | macOS (10x) | `checks`, `install-parity` = 2 | 2 x 1 x 10 = 20 |
 | **Total** | | **about 32** |
+
+The `installer` job (3 legs) came after this measurement and is not measured yet: the scenarios took about 35 seconds on a laptop, plus checkout, Node and the CLI install, so each leg is expected to bill 1 to 2 minutes, which adds about 13 to 26 minutes per full run (the macOS leg is 10 to 20 of them). Measure it on the first runs and update this table. The levers below apply to it too: run its macOS leg only on pushes to `main` if the cost matters.
 
 **Plugin tests, billed minutes.** Measured on a fast laptop (macOS, 2 lanes, coverage on): light 7 seconds; full 15 minutes (the long `e2e` suite alone in one lane takes 11 to 15). Measured once, on the first push to `main` with full mode (2026-11-20; one run, so treat it as an indication): the plugin tests took 936 seconds and the Linux `checks` job 16 minutes in all (17 billed minutes, against 1 in light mode). Light mode adds 10 to 20 seconds to each `checks` leg; a leg that crosses a whole-minute boundary adds one billed minute (x10 on macOS).
 
@@ -66,7 +82,7 @@ Nothing is cached, so no cache needs a token or storage.
 
 | Job | Runs on | Permissions | Proves or does |
 |---|---|---|---|
-| `build` | ubuntu | `contents: read` | Plans the release with `scripts/release-plan.mjs`; checks that the tag commit equals the event commit and is reachable from `origin/main` or `origin/lts/*` (an accident guard, not access control: the workflow file comes from the tagged commit, so whoever can push a tag or an `lts/*` branch can change what runs; restricting tag and `lts/**` creation is an owner decision for T-11); stops when a release for the tag exists; `plugin validate --strict` (plugin and catalog); one `build-dist` from the tag commit; `check-packages --commit <sha>`; `check-install-parity --plugin <plugin> --sha <sha>`; copies only the plugin's assets, writes and checks a fresh `SHA256SUMS.txt`; uploads them as a workflow artifact (7 days) |
+| `build` | ubuntu | `contents: read` | Plans the release with `scripts/release-plan.mjs`; checks that the tag commit equals the event commit and is reachable from `origin/main` or `origin/lts/*` (an accident guard, not access control: the workflow file comes from the tagged commit, so whoever can push a tag or an `lts/*` branch can change what runs; restricting tag and `lts/**` creation is an owner decision for T-11); stops when a release for the tag exists; `plugin validate --strict` (plugin and catalog); one `build-dist` from the tag commit; `build-installers --dist dist --out dist-install` from the same commit; `check-packages --commit <sha> --installers dist-install`; `check-install-parity --plugin <plugin> --sha <sha>`; copies only the plugin's assets (its plugin ZIP and skill ZIPs from `dist/`, its `<plugin>-install.zip` from `dist-install/`), writes and checks a fresh `SHA256SUMS.txt` (each line must equal a line of `dist/SHA256SUMS.txt` or of `dist-install/SHA256SUMS.txt`, which `check-packages` verified); uploads them as a workflow artifact (7 days) |
 | `publish` | ubuntu | `contents: write`, `id-token: write`, `attestations: write` | Downloads the artifact and checks it again; reads the repository visibility from the API; when public, attests the files (`actions/attest`, build provenance, one attestation for all assets), otherwise marks the draft notes "Not attested"; checks again that no release exists and that the remote tag still points to the build commit; `gh release create --draft --verify-tag` (`--prerelease` for test tags); checks that the draft holds exactly the planned files (retried for up to about 30 s); writes the checksums and, when attested, the `gh attestation verify` commands to the job summary (otherwise a line saying the attestation was skipped and why) |
 
 Properties: `concurrency` is per tag and never cancels a run; every job has a `timeout-minutes` (20 and 10); no `${{ }}` value is expanded inside a `run:` script (tag, title and asset names go through `env:`); the Node and Claude Code CLI pins are the same as in `ci.yml`; no model is called and the only credential is the job's `GITHUB_TOKEN`. A draft release may be invisible to the read-only token, so the `publish` job repeats the "no release exists" check with its write token right before it creates the release.
@@ -140,7 +156,7 @@ The flag is repeatable (`--expect-fail a --expect-fail b`). Use it only for a fa
 
 ## Windows and POSIX-only behaviour
 
-Windows has no exec bit, stores symlink targets with backslashes, and does not allow a newline in a file name. The unit tests for those behaviours skip on Windows (the skip reason is printed), and the exec-bit assertions in the build and ZIP tests run only on macOS and Linux. Install parity on Windows compares without modes (`--no-mode`), as specified. Release ZIPs must therefore be built on Linux (by the release workflow), so that exec bits are recorded.
+Windows has no exec bit, stores symlink targets with backslashes, and does not allow a newline in a file name. The unit tests for those behaviours skip on Windows (the skip reason is printed), and the exec-bit assertions in the build and ZIP tests run only on macOS and Linux. Install parity on Windows compares without modes (`--no-mode`), as specified. Release ZIPs must therefore be built on Linux (by the release workflow), so that exec bits are recorded. The install packages are different: their modes come from a constant in `scripts/lib/installers.mjs`, not from the file system, so they are the same on every operating system (only the plugin ZIPs inside depend on the build host).
 
 ## What stays UNCHECKED in CI
 
@@ -178,6 +194,9 @@ bash .github/scripts/run-unit-tests.sh
 node tests/run-plugin-tests.mjs          # light; add --full for the Playwright suites (npm ci + Chromium in tests/test-port)
 node scripts/build-dist.mjs --out dist
 node scripts/check-packages.mjs --dist dist
+node scripts/build-installers.mjs --dist dist --out dist-install
+node scripts/check-packages.mjs --dist dist --installers dist-install
+CLAUDE_BIN=<claude> node scripts/check-installers.mjs --installers dist-install --dist dist
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/check-install-parity.mjs \
   --dist dist --repo "$PWD" --sha "$(git rev-parse HEAD)"
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/measure-install-paths.mjs \
