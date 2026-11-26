@@ -1,0 +1,66 @@
+START HERE - Claude Code plugin: {{plugin}} {{version}} (Devran set, one plugin)
+
+   {{plugin}} {{version}}    {{cmd}}
+   {{summary}}
+
+1. INSTALL THE PLUGIN (Claude Code in a terminal, an IDE, or the Code tab of Claude Desktop)
+   FIRST: close Claude (the app and any Claude Code session) before you run the installer; open it again afterwards. On Windows the installer stops while Claude runs; on a Mac it only warns.
+   Windows: the installer stops if Claude is still running. Only if you are sure no Claude app is open: install-windows.cmd -Force
+   Windows: double-click  install-windows.cmd
+   Mac:     double-click  install-mac.command   (if macOS blocks it: System Settings > Privacy & Security > Open Anyway)
+            or in Terminal, in this folder:  bash install.sh
+   Windows alternative, in PowerShell in this folder:  powershell -ExecutionPolicy Bypass -File install.ps1
+   Then restart Claude (or start a new Claude Code session).
+
+2. USE IT
+   Start every request with  {{cmd}}
+   Example: {{cmd}} help
+
+3. READ THE GUIDE (folder guides/)
+   {{plugin}}-user-guide.md   what it does, use cases, limits
+   CHANGELOG.md          the changelog of this plugin
+   The combined guide devran-user-guide.md (install, update, remove, earlier names, troubleshooting) is in the combined
+   package devran-install, not in this folder.
+
+REQUIREMENTS
+   - Claude Code {{claude_min}} or later (https://code.claude.com/docs/en/setup). The installer needs the 'claude' command: check with  claude --version  in a terminal (PowerShell on Windows), also when you use the desktop app.
+{{#if has_requirements}}
+{{requirements}}
+{{/if}}
+
+THE REST OF THE DEVRAN SET
+   This is one package for one plugin. The set has six plugins ({{plugin_list}}); each has its own package, and a combined package (devran-install) installs all six. Installing several packages one after
+   the other ADDS the plugins to the same local catalogue named 'devran' (folder claude-plugins/devran in your home folder);
+   installing a second package does not remove the first one. Installing this package again updates the plugin.
+{{#if earlier}}
+   The earlier plugin with the same purpose ({{earlier}}) is not removed by this installer. If it is installed, the installer prints a warning,
+   because with both installed Claude sees the same skill twice, and the command to remove the old one yourself.
+{{/if}}
+
+WHAT THE INSTALLER DOES
+   It checks the SHA-256 of the package against SHA256SUMS.txt before it changes anything, builds the local marketplace 'devran',
+   and installs the plugin as {{plugin}}@devran for the current user (user scope). It keeps the previous version until the new one is
+   installed (and puts it back if the install fails), keeps the last two earlier versions, and keeps the plugin's saved data across an update.
+   Running it again is safe: that is the update. To update later, get the new package and run the installer again.
+
+CLAUDE.AI AND CLAUDE DESKTOP CHAT
+{{#if skill_zip}}
+   The same skill without the plugin wrapper is the skill ZIP {{skill_zip}}, a separate asset of the same release
+   (upload steps: the skill guide that comes with the skill ZIPs).
+   Use one route per skill: the plugin or the uploaded skill, not both.
+{{/if}}
+{{#if !skill_zip}}
+   This plugin runs in Claude Code only; there is no claude.ai chat upload for it.
+{{/if}}
+
+TO REMOVE
+   Mac:     bash install.sh --uninstall
+   Windows: powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+   WARNING: this removes the 'devran' catalogue and ALL Devran plugins that are installed through it, not only {{plugin}},
+   and Claude Code deletes their saved data. The files stay in claude-plugins as devran.removed-* folders until you delete them.
+   To keep the other plugins, install them again afterwards with their own packages.
+
+Windows: the installer runs PowerShell with a one-time execution-policy bypass for this script only. If your organisation
+enforces the policy by group policy, ask IT.
+Support: LTS line, 12 months from the release date in the guide. Independent project; not affiliated with Pegasystems Inc., Tricentis GmbH,
+Atlassian Pty Ltd, Microsoft Corporation or Anthropic, PBC. Licence: Apache License 2.0.

@@ -1,0 +1,53 @@
+START HERE - Devran plugins and skills for Claude
+
+This folder is built from the Devran repository with:  node scripts/build-installers.mjs
+Source: https://github.com/devran-ai/skills (private for now).
+
+WHAT IS INSIDE
+   devran-install/, devran-install.zip     ONE package for all six plugins
+   <name>-install/, <name>-install.zip     ONE package per plugin, for casework, model-testing, test-port, wiki-pages,
+                                           author-voice and aidd-orchestrator
+   skills/                                 claude.ai and Claude Desktop chat: the skill ZIPs (casework, model-testing,
+                                           wiki-pages, author-voice), SHA256SUMS.txt and guides/
+   SHA256SUMS.txt                          checksums of the *-install.zip files
+
+   The six plugins: casework (Pega), model-testing (Tricentis Tosca), test-port (Tosca to Playwright migration),
+   wiki-pages (Confluence and other wikis), author-voice (posts in your own voice), aidd-orchestrator
+   (AI-driven-development orchestrator). The skill ZIPs are the same skills without the plugin wrapper.
+   test-port and aidd-orchestrator exist as Claude Code plugins only.
+
+1. PLUGINS FOR CLAUDE CODE (terminal, IDE, or the Code tab of Claude Desktop)
+   FIRST: close Claude (the app and any Claude Code session) before you run an installer; open it again afterwards.
+   On Windows the installer stops while Claude runs; on a Mac it only warns.
+   Choose one of two ways:
+   A. All six at once: open devran-install/ and read README.txt there.
+   B. One plugin only: open <name>-install/ (for example casework-install/) and read README.txt there.
+      Installing several per-plugin packages one after the other adds them to the same 'devran' catalogue; nothing is removed.
+   In short, in either folder:
+   Windows: double-click install-windows.cmd     Mac: double-click install-mac.command (or: bash install.sh)
+   In the combined folder you can install only some plugins: bash install.sh casework wiki-pages  (Windows: install.ps1 casework wiki-pages)
+   A plugin that is named but whose ZIP is not in the folder gives an error and changes nothing.
+   Removing (install.sh --uninstall / install.ps1 -Uninstall) removes ALL Devran plugins, whichever package installed them.
+   The installer checks every package's SHA-256 first and is safe to run again. It installs for the current user (user scope);
+   a team or project-scope setup should use the GitHub marketplace, not this installer.
+
+2. SKILLS FOR CLAUDE.AI AND CLAUDE DESKTOP CHAT
+   Upload each ZIP from skills/ in claude.ai: Plugins > Your plugins > Add > Upload plugin.
+   Same-name upload asks "Replace existing plugin?". A skill uploaded under an earlier name is not replaced:
+   delete the old one first. Details: skills/guides/devran-user-guide.md and the guide of each skill.
+   Use one route per skill: the plugin or the uploaded skill, not both.
+
+3. VERIFY DOWNLOADS
+   Compare the SHA-256 of a ZIP with the SHA256SUMS.txt next to it:
+   Mac  shasum -a 256 <file>     Windows PowerShell  Get-FileHash <file> -Algorithm SHA256
+
+4. THE EARLIER PACKAGES
+   The earlier plugin names (pega-companion, tosca-companion, tosca-to-playwright, author-voice-companion) and the earlier
+   skills (pega, tosca, confluence-content) are replaced by this set. The installer does not remove them: with both
+   installed, Claude sees the same skill twice, so it only prints a warning and the command to remove the old one.
+   Moving over: guides/devran-user-guide.md, section 7 (inside devran-install/guides/ and skills/guides/).
+   aidd-orchestrator is a plugin only; there is no skill ZIP for it.
+
+Needs: Claude Code 2.1.215 or later (2.1.292 or later for aidd-orchestrator); Node.js 22 or later for test-port;
+for casework, Pega's own Infinity Authoring plugin. Independent project; not affiliated with Pegasystems Inc., Tricentis GmbH,
+Atlassian Pty Ltd, Microsoft Corporation or Anthropic, PBC. Licence: Apache License 2.0.
