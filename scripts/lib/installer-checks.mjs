@@ -171,11 +171,11 @@ function ruleScripts(o) {
   for (const f of INSTALLER_FILES) {
     const p = join(o.treeRoot, 'installers', f.name);
     if (!existsSync(p)) { d.push(`installers/${f.name}: missing in the tree`); continue; }
-    source[f.name] = Buffer.from(toEol(readFileSync(p, 'utf8').replace(/^﻿/, ''), f.eol), 'utf8');
+    source[f.name] = Buffer.from(toEol(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''), f.eol), 'utf8');
   }
   const changelog = (n) => {
     const p = join(o.treeRoot, 'plugins', n, 'CHANGELOG.md');
-    return existsSync(p) ? Buffer.from(toEol(readFileSync(p, 'utf8').replace(/^﻿/, ''), 'lf'), 'utf8') : null;
+    return existsSync(p) ? Buffer.from(toEol(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''), 'lf'), 'utf8') : null;
   };
   const views = (name) => [[`${name}/`, o.folders[name]], [`${name}.zip!`, o.zips[name] && new Map([...o.zips[name].files].map(([k, v]) => [k, v.data]))]];
   for (const name of Object.keys(o.exp.files)) {

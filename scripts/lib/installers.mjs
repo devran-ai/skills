@@ -37,7 +37,8 @@ export function toEol(text, eol) {
   return eol === 'crlf' ? lf.replace(/\n/g, '\r\n') : lf;
 }
 
-const readText = (path) => readFileSync(path, 'utf8').replace(/^﻿/, '');
+// Sources are read as LF text, so a checkout with CRLF endings renders the same as one with LF.
+const readText = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
 /** Names in install.sh's ALL="..." and install.ps1's $all = @('...') lists. */
 export function installerPluginLists(treeRoot) {
