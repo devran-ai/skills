@@ -148,7 +148,7 @@ function valuesFor(src, own, skillFlavour) {
     skill_version: (a) => of(a, 'skillVersion'),
     skill_zip: (a) => of(a, 'skillZip'),
     cmd: () => (skillFlavour ? need().bareCommand : need().command),
-    summary: () => need().summary,
+    summary: () => wrapText(need().summary, '', '   '),
     earlier: () => need().earlier,
     claude_min: () => need().claude_min,
     requirements: () => need().requirements.map((r) => wrapText(r, '   - ', '     ')).join('\n'),
