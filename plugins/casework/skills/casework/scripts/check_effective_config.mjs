@@ -8,7 +8,9 @@
 // A project-level .infinity-rules-mcp/config.json in the project folder (--project, default the current folder)
 // is NOT read on its own: it is ACTIVE only when the override points to it. --override <file> stands in for the
 // INFINITY_RULES_MCP_CONFIG_FILE of the server when this shell does not have it. Without --base-url it reports
-// sources only and exits 0 unless an active file is invalid.
+// sources only and exits 0 unless an active file is invalid. An override that names a missing file is
+// reported as override_file: missing and skipped, as the server does: the user file decides and the exit code
+// is 0 (an invalid override file exits 1).
 // Output keys: override_file, project_file (present state), project_file_active (new in 4.1.6: yes, no, or n/a
 // when the file is absent), default_file, base_url_source (override file, default file, not in a file; the value
 // "project file" was removed in 4.1.6 because it was wrong: a project file counts as "override file" when active),

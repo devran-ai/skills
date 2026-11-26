@@ -57,7 +57,26 @@ expect("project file without override is ignored: the user file decides", bu(def
 expect("project file without override: user file match still matches", bu(default={"pega_base_url": URL}, project={"pega_base_url": "https://old.example"}) == "match")
 o = run(default={"pega_base_url": URL}, project={"pega_base_url": "https://old.example"})[0]
 expect("inactive project file: source is the default file, reported present but not active", o["base_url_source"] == "default file" and o["project_file"] == "ok" and o["project_file_active"].startswith("no"), o)
-expect("inactive invalid project file does not stop", run(default={"pega_base_url": URL}, project={"pega_base_url": URL})[1] == 0)
+def run_invalid_project(active):
+    home = tmp / f"ip{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)
+    (home / ".infinity-rules-mcp/config.json").write_text(json.dumps({"pega_base_url": URL}), encoding="utf-8", newline="\n")
+    cwd = home / "proj"; (cwd / ".infinity-rules-mcp").mkdir(parents=True)
+    pf = cwd / ".infinity-rules-mcp/config.json"; pf.write_text("{not json", encoding="utf-8", newline="\n")
+    env = base_env(home)
+    if active: env["INFINITY_RULES_MCP_CONFIG_FILE"] = pf.as_posix()
+    r = subprocess.run(["node", str(S), "--base-url", URL], capture_output=True, text=True, env=env, cwd=cwd)
+    return dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l), r.returncode
+o, rc = run_invalid_project(False)
+expect("inactive invalid project file does not stop", rc == 0 and o["project_file"] == "invalid" and o["base_url"] == "match" and o["base_url_source"] == "default file", (o, rc))
+o, rc = run_invalid_project(True)
+expect("active invalid override file still exits non-zero", rc == 1 and o["override_file"] == "invalid", (o, rc))
+home = tmp / f"mo{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)
+(home / ".infinity-rules-mcp/config.json").write_text(json.dumps({"pega_base_url": URL}), encoding="utf-8", newline="\n")
+(home / "proj").mkdir()
+env = base_env(home); env["INFINITY_RULES_MCP_CONFIG_FILE"] = (home / "proj/missing.json").as_posix()
+r = subprocess.run(["node", str(S), "--base-url", URL], capture_output=True, text=True, env=env, cwd=home / "proj")
+o = dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l)
+expect("override naming a missing file is skipped: user file decides, exit 0", o["override_file"] == "missing" and o["base_url_source"] == "default file" and o["base_url"] == "match" and r.returncode == 0, (o, r.returncode))
 expect("absent project file: active is n/a", run(default={"pega_base_url": URL})[0]["project_file_active"] == "n/a")
 def with_project_override(project, default, extra_args=(), env_var=True):
     home = tmp / f"po{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)

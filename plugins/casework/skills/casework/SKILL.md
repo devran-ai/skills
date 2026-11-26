@@ -7,7 +7,7 @@ metadata:
   version: "4.1.6"
   release: "LTS"
   written-for: "see references/versions.md"
-  reviewed: "2026-11-20"
+  reviewed: "2026-11-26"
   live-tested: "Verified live: reads with plugin 0.2.x. Writes, PegaUnit runs and instance switching follow Pega's documented authoring flow; run them first in a test environment."
 ---
 

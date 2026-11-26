@@ -7,7 +7,7 @@
 // For a file that is neither the user file nor the one INFINITY_RULES_MCP_CONFIG_FILE names (a project file), it
 // also prints the settings.local.json env entry that makes the server read it. It never edits Claude settings.
 // Usage: node set_base_url.mjs --file <path/to/.infinity-rules-mcp/config.json> --url <root URL> [--version 24-2|25-1|26-1]
-import { chmodSync, realpathSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, realpathSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -40,7 +40,9 @@ if (existsSync(file)) {
   try { config = JSON.parse(text); } catch { fail("existing file is not valid JSON; not changed"); }
   if (config === null || typeof config !== "object" || Array.isArray(config)) fail("existing file is not a JSON object; not changed");
   backup = `${file}.bak`;
-  copyFileSync(file, backup);
+  // The backup is created with mode 600 from the start: no moment where it is group or world readable.
+  rmSync(backup, { force: true });
+  writeFileSync(backup, readFileSync(file), { mode: 0o600 });
   if (posix) chmodSync(backup, 0o600);
 } else {
   mkdirSync(dirname(file), { recursive: true });
