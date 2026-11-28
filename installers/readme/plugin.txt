@@ -33,9 +33,9 @@ REQUIREMENTS
 {{/if}}
 
 THE REST OF THE DEVRAN SET
-   This is one package for one plugin. The set has six plugins:
+   This is one package for one plugin. The set has seven plugins:
    {{plugin_list}}.
-   Each has its own package, and a combined package (devran-install) installs all six. Installing
+   Each has its own package, and a combined package (devran-install) installs all seven. Installing
    several packages one after the other ADDS the plugins to the same local catalogue named 'devran'
    (folder claude-plugins/devran in your home folder); installing a second package does not
    remove the first one. Installing this package again updates the plugin.

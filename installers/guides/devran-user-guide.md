@@ -1,6 +1,6 @@
 # Devran plugins and skills: User Guide
 
-Six independent Claude Code plugins and four claude.ai skills for test engineering, wiki writing, author-voice drafting and AI-driven-development orchestration. This guide covers what is in the packages, how to install them, how to move from the earlier names, and what to do when something fails. Each item has its own guide with its use cases; they are listed in section 1.
+Seven independent Claude Code plugins and four claude.ai skills for test engineering, wiki writing, author-voice drafting, AI-driven-development orchestration and production-readiness checks. This guide covers what is in the packages, how to install them, how to move from the earlier names, and what to do when something fails. Each item has its own guide with its use cases; they are listed in section 1.
 
 Independent project: not affiliated with, endorsed by or sponsored by Pegasystems Inc., Tricentis GmbH, Atlassian Pty Ltd, Microsoft Corporation or Anthropic, PBC. Product names are used only to describe compatibility.
 
@@ -14,14 +14,15 @@ Independent project: not affiliated with, endorsed by or sponsored by Pegasystem
 | `wiki-pages` | {{version:wiki-pages}} | `/wiki-pages:wiki-pages` | Writes, updates and reviews Confluence and other wiki pages | `{{skill_zip:wiki-pages}}` | `wiki-pages-user-guide.md` |
 | `author-voice` | {{version:author-voice}} | `/author-voice:author-voice` | Drafts and reviews posts, articles and replies in your own voice; never publishes | `{{skill_zip:author-voice}}` | `author-voice-user-guide.md` |
 | `aidd-orchestrator` | {{version:aidd-orchestrator}} | `/aidd-orchestrator:aidd-orchestrator` | Turns a Claude Code session into an AI-driven-development orchestrator | none (Claude Code only) | `aidd-orchestrator-user-guide.md` |
+| `production-readiness` | {{version:production-readiness}} | `/production-readiness:production-readiness` | Scores a project for production readiness across 10 audit domains, with blocker rules and a human Go/No-Go | none (Claude Code only) | `production-readiness-user-guide.md` |
 
 {{#if combined}}
-- **Plugins** run in Claude Code (terminal, IDE or the Code tab of Claude Desktop). Two package forms (section 3): the combined `devran-install` installs all six or the ones you name, and one package per plugin (`<name>-install`) installs just that plugin.
+- **Plugins** run in Claude Code (terminal, IDE or the Code tab of Claude Desktop). Two package forms (section 3): the combined `devran-install` installs all seven or the ones you name, and one package per plugin (`<name>-install`) installs just that plugin.
 {{/if}}
 {{#if skill}}
-- **Plugins** run in Claude Code (terminal, IDE or the Code tab of Claude Desktop). One installer, `devran-install`, installs all six or the ones you name (section 3).
+- **Plugins** run in Claude Code (terminal, IDE or the Code tab of Claude Desktop). One installer, `devran-install`, installs all seven or the ones you name (section 3).
 {{/if}}
-- **Skill ZIPs** are the same skills without the plugin wrapper, for claude.ai and Claude Desktop chat (section 4). `test-port` has no skill ZIP because its skill runs the plugin's own scripts; `aidd-orchestrator` has none because claude.ai rejects its Claude Code-only settings.
+- **Skill ZIPs** are the same skills without the plugin wrapper, for claude.ai and Claude Desktop chat (section 4). `test-port` has no skill ZIP because its skill runs the plugin's own scripts; `aidd-orchestrator` has none because claude.ai rejects its Claude Code-only settings; `production-readiness` has none because it needs a project and a shell.
 - Use one route per skill: the plugin, the uploaded skill, or a local copy. Two routes load the same skill twice and the copies drift apart.
 
 ## 2. Before you start
@@ -35,18 +36,18 @@ Independent project: not affiliated with, endorsed by or sponsored by Pegasystem
 ## 3. Install the plugins (Claude Code)
 {{#if combined}}
 **Two ways to get the plugins.** Both use the same installer logic and the same `devran` catalogue.
-- **Combined package** `devran-install` (`devran-install.zip`): the six plugin ZIPs, `SHA256SUMS.txt`, the installers for Mac and Windows, and all guides.
+- **Combined package** `devran-install` (`devran-install.zip`): the seven plugin ZIPs, `SHA256SUMS.txt`, the installers for Mac and Windows, and all guides.
 - **One package per plugin** `<name>-install` (`<name>-install.zip`, for example `casework-install.zip`): that plugin's ZIP, `SHA256SUMS.txt`, the same installers, its own guide and its `CHANGELOG.md`.
-- The installer installs every plugin whose ZIP lies next to it: six in the combined package, one in a per-plugin package.
-- Installing several per-plugin packages one after the other adds them to the same `devran` catalogue; nothing already installed is removed. Installing the combined package later updates all six.
+- The installer installs every plugin whose ZIP lies next to it: seven in the combined package, one in a per-plugin package.
+- Installing several per-plugin packages one after the other adds them to the same `devran` catalogue; nothing already installed is removed. Installing the combined package later updates all seven.
 - Naming a plugin whose ZIP is not in the folder (for example `bash install.sh wiki-pages` inside `casework-install`) stops with an error and changes nothing.
 - Removing is not per plugin: `--uninstall` removes the `devran` marketplace and all its plugins, whichever package installed them.
 {{/if}}
 {{#if skill}}
-Use the `devran-install` package. It contains the six plugin ZIPs, `SHA256SUMS.txt`, the installers for Mac and Windows, and these guides.
+Use the `devran-install` package. It contains the seven plugin ZIPs, `SHA256SUMS.txt`, the installers for Mac and Windows, and these guides.
 {{/if}}
 
-**All six plugins**
+**All seven plugins**
 - [ ] Close Claude (the app and any Claude Code session) before you run the installer; open it again afterwards. On Windows the installer stops while Claude runs; on a Mac it only warns.
 - [ ] Windows: double-click `install-windows.cmd`.
 - [ ] Mac: double-click `install-mac.command` (if macOS blocks it: System Settings > Privacy & Security > Open Anyway), or run `bash install.sh` in the folder.
@@ -118,13 +119,13 @@ The Claude API is separate: skills uploaded on claude.ai are not available there
 | You use | Route |
 |---|---|
 {{#if combined}}
-| Claude Code (terminal, desktop app Code tab, IDE) | `devran-install` (all six) or `<name>-install` (one plugin) |
+| Claude Code (terminal, desktop app Code tab, IDE) | `devran-install` (all seven) or `<name>-install` (one plugin) |
 {{/if}}
 {{#if skill}}
 | Claude Code (terminal, desktop app Code tab, IDE) | `devran-install` plugins |
 {{/if}}
 | claude.ai or Claude Desktop chat | Skill ZIP, for `casework`, `model-testing`, `wiki-pages` and `author-voice` |
-| `test-port` or `aidd-orchestrator` | Claude Code plugin only |
+| `test-port`, `aidd-orchestrator` or `production-readiness` | Claude Code plugin only |
 | Live Pega work (`casework`) or live Tosca work (`model-testing`) | Claude Code plus the tools of the vendor (Pega's plugin, Tosca MCP/TCShell/TCAPI); chat covers design and pasted material only |
 
 ## 6. Start using it

@@ -77,12 +77,12 @@ jobs:
           node --version
           "$CLAUDE_BIN" --version
 
-      - name: claude plugin validate --strict (all six plugins)
+      - name: claude plugin validate --strict (all seven plugins)
         env:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config-validate
         run: |
           mkdir -p "$CLAUDE_CONFIG_DIR"
-          [ "$(ls -d plugins/*/ | wc -l)" -eq 6 ] || { echo "FAIL: expected six plugins under plugins/" >&2; exit 1; }
+          [ "$(ls -d plugins/*/ | wc -l)" -eq 7 ] || { echo "FAIL: expected seven plugins under plugins/" >&2; exit 1; }
           failed=()
           for p in plugins/*/; do
             p="${p%/}"
@@ -337,12 +337,12 @@ jobs:
         with:
           version: ${{ env.CLAUDE_OLDEST_VERSION }}
 
-      - name: claude plugin validate --strict (all six plugins)
+      - name: claude plugin validate --strict (all seven plugins)
         env:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config-validate
         run: |
           mkdir -p "$CLAUDE_CONFIG_DIR"
-          [ "$(ls -d plugins/*/ | wc -l)" -eq 6 ] || { echo "FAIL: expected six plugins under plugins/" >&2; exit 1; }
+          [ "$(ls -d plugins/*/ | wc -l)" -eq 7 ] || { echo "FAIL: expected seven plugins under plugins/" >&2; exit 1; }
           failed=()
           for p in plugins/*/; do
             p="${p%/}"

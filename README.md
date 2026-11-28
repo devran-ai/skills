@@ -3,7 +3,7 @@
 [![CI](https://github.com/devran-ai/skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devran-ai/skills/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE.txt)
 
-Claude Code plugins and agent skills for test engineering, case-based application work, wiki writing, author-voice drafting and AI-driven-development orchestration. This repository is also a Claude Code plugin marketplace named `devran`.
+Claude Code plugins and agent skills for test engineering, case-based application work, wiki writing, author-voice drafting, AI-driven-development orchestration and production-readiness assessment. This repository is also a Claude Code plugin marketplace named `devran`.
 
 > **Status: pre-release.** The repository is private. Release drafts are built but not published, and the marketplace catalog names release tags that are not promoted yet. Installing from GitHub worked for all six plugins with git credentials ([docs/compatibility.md](docs/compatibility.md#install-from-the-github-marketplace)); it is not open to anyone without access to the repository.
 
@@ -33,6 +33,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 | [`wiki-pages`](plugins/wiki-pages/README.md) | 1.0.1 (skill 1.2.3) | Writes, updates and reviews wiki pages such as runbooks, how-to guides and knowledge articles, and prepares them for publication. | Confluence and other wikis |
 | [`author-voice`](plugins/author-voice/README.md) | 2.0.3 (skill 2.0.3) | Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer agent. Never publishes. | LinkedIn, blogs and other channels (drafts only) |
 | [`aidd-orchestrator`](plugins/aidd-orchestrator/README.md) | 1.0.1 (skill 1.3.2) | Turns a Claude Code session into an orchestrator: scores and routes work to subagents and gates changes on re-run tests plus an independent review. | Claude Code |
+| [`production-readiness`](plugins/production-readiness/README.md) | 1.0.0 (skill 1.0.0) | Scores a project for production readiness across 10 audit domains, applies blocker rules for security and quality, cites evidence for every point and leaves the Go/No-Go to you. | Claude Code, any stack |
 
 ### Distribution channels
 
@@ -44,6 +45,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 | `wiki-pages` | Ran | Built and checked in CI | Ran | Ran on claude.ai; Claude API not tried |
 | `author-voice` | Ran | Built and checked in CI | Ran | Ran on claude.ai; Claude API not tried |
 | `aidd-orchestrator` | Ran | Built and checked in CI | Ran | Not offered: Claude Code only |
+| `production-readiness` | Not run yet (no release) | Built and checked locally; CI not run yet | Not run yet | Not offered: Claude Code only |
 
 A channel counts as supported for a package only after a real scenario has run on it. **Ran** is the record in [docs/compatibility.md](docs/compatibility.md): marketplace installs on 2026-11-21, one scenario per plugin in Claude Code (loaded from the plugin ZIP) and per skill ZIP on claude.ai. Versions: the scenarios ran on `casework` 1.0.6, `model-testing` 1.0.4, `wiki-pages` 1.0.0 and `author-voice` 2.0.2 (one or two patch releases behind the table) and on the current `test-port` and `aidd-orchestrator`; the marketplace installs ran on `casework` 1.0.7 and the current version of the other five. Claude Desktop and the Claude API were not tried. The installer package is the installer that was run by hand on macOS and on Windows runners and a Windows VM before it moved into this repository ([record](docs/compatibility.md#installer-packages)); the `installer` CI job now runs it on every change (see [Quality gates](#quality-gates)).
 
@@ -78,7 +80,7 @@ claude plugin install casework@devran
 
 Replace `casework` with any plugin name from [Packages](#packages). Claude Code does not update plugins from third-party marketplaces automatically.
 
-**Installer package (Claude Code, no `/plugin` commands).** Each plugin release carries `<plugin>-install.zip`: the plugin ZIP, installers for macOS and Windows, a README, the guides and a checksum file. The combined package for all six is built from a clone:
+**Installer package (Claude Code, no `/plugin` commands).** Each plugin release carries `<plugin>-install.zip`: the plugin ZIP, installers for macOS and Windows, a README, the guides and a checksum file. The combined package for all seven is built from a clone:
 
 ```bash
 node scripts/build-installers.mjs --out dist-install
@@ -107,6 +109,7 @@ After installation, Claude loads a skill automatically when a request matches it
 | `wiki-pages` | `/wiki-pages:wiki-pages` |
 | `author-voice` | `/author-voice:author-voice` |
 | `aidd-orchestrator` | `/aidd-orchestrator:aidd-orchestrator` |
+| `production-readiness` | `/production-readiness:production-readiness` |
 
 Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the commands above have that form. Whether a bare `/<skill>` also reaches these plugin skills is not yet verified for this repository; use the namespaced form. Each plugin's README describes its scope, prerequisites and examples.
 
@@ -146,7 +149,7 @@ The plugins were renamed on 2026-11-20 to names without third-party trademarks; 
 
 Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml) on Linux, macOS and Windows:
 
-- `claude plugin validate --strict` for all six plugins;
+- `claude plugin validate --strict` for all seven plugins;
 - unit tests for the packaging, check and parity tooling;
 - a deterministic package build with `SHA256SUMS.txt`, and package checks: frontmatter limits for uploadable skills, `LICENSE.txt` and `NOTICE.txt` in every ZIP, line endings and the Windows path budget;
 - installer packages: built from the same ZIPs and checked (files, checksums, line endings, exec bits, plugin ZIPs equal to `dist/`), then run for real on Linux and Windows in an isolated Claude configuration (`installer` job): the combined and a per-plugin package, a missing ZIP, uninstall, the launchers, and on Windows the refusal while a process named `claude` runs;

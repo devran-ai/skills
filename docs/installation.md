@@ -85,7 +85,7 @@ Organization-wide rollout. An administrator can put the same two keys in managed
 
 An installer package holds the plugin ZIP, installers for macOS and Windows, a README, the guides and a checksum file. It needs the `claude` command and installs for the current user (user scope); for a team or project scope use the [marketplace](#team-rollout).
 
-Packages: `<plugin>-install.zip` for one plugin (a release asset of every plugin release) and `devran-install.zip` for all six. The combined package is not a release asset; build it from a clone, with Node 22.2 or later and no other dependency:
+Packages: `<plugin>-install.zip` for one plugin (a release asset of every plugin release) and `devran-install.zip` for all seven. The combined package is not a release asset; build it from a clone, with Node 22.2 or later and no other dependency:
 
 ```bash
 node scripts/build-installers.mjs --out dist-install

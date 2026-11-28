@@ -30,3 +30,7 @@ Third-party material:
 
   "Tricentis MCP Skills" © Tricentis. Licensed under Apache License 2.0.
   ----
+
+- production-readiness adapts the /preflight workflow and the production-readiness skill of
+  https://github.com/devran-ai/kit, licensed under the MIT License, Copyright (c) 2026 Emre Dursun. The
+  full MIT notice is in plugins/production-readiness/NOTICE.txt.

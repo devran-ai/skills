@@ -1,6 +1,6 @@
 # Security policy
 
-This policy covers the Devran skills repository (https://github.com/devran-ai/skills): the six plugins under `plugins/`, the marketplace catalog, the build and check scripts under `scripts/`, and the CI configuration under `.github/`.
+This policy covers the Devran skills repository (https://github.com/devran-ai/skills): the seven plugins under `plugins/`, the marketplace catalog, the build and check scripts under `scripts/`, and the CI configuration under `.github/`.
 
 ## Supported versions
 

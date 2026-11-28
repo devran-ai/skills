@@ -1,7 +1,7 @@
 #!/bin/bash
 # Installs, updates or removes the Devran plugins for Claude Code (macOS / Linux).
 # One command, safe to run again:
-#   bash install.sh                          installs every plugin whose zip lies next to this script (all six in the combined package)
+#   bash install.sh                          installs every plugin whose zip lies next to this script (all seven in the combined package)
 #   bash install.sh casework wiki-pages      installs (or updates) only those; other Devran plugins stay as they are
 #   bash install.sh --uninstall              removes the devran marketplace and all its plugins
 # The SHA-256 check is required; NO_CHECKSUM=1 skips it (only for zips you built yourself).
@@ -10,7 +10,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEST="${DEST:-$HOME/claude-plugins}"
 MARKET="devran"
-ALL="casework model-testing test-port wiki-pages author-voice aidd-orchestrator"
+ALL="casework model-testing test-port wiki-pages author-voice aidd-orchestrator production-readiness"
 step() { printf '\033[36m==> %s\033[0m\n' "$1"; }
 
 usage() {
@@ -27,6 +27,7 @@ description() {
     wiki-pages) echo "Writes, updates and reviews pages for Confluence and other wikis. Independent; not affiliated with Atlassian Pty Ltd.";;
     author-voice) echo "Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer. Never publishes.";;
     aidd-orchestrator) echo "Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.";;
+    production-readiness) echo "Assesses whether a codebase is ready for production: a weighted score across 10 audit domains, blocker rules for security and quality, evidence for every point and a human Go/No-Go.";;
   esac
 }
 
