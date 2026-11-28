@@ -1,0 +1,11 @@
+{
+  "name": "production-readiness",
+  "displayName": "Production Readiness",
+  "version": "1.0.0",
+  "description": "Assesses whether a codebase is ready for production: a weighted score across 10 audit domains, blocker rules for security and quality, evidence for every point, and a human Go/No-Go. Ships the production-readiness skill 1.0.0.",
+  "author": { "name": "Devran" },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/devran-ai/skills",
+  "homepage": "https://github.com/devran-ai/skills",
+  "keywords": ["production-readiness", "preflight", "audit", "release", "go-no-go"]
+}

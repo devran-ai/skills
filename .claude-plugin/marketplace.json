@@ -2,7 +2,7 @@
   "name": "devran",
   "owner": { "name": "Devran" },
   "metadata": {
-    "description": "Independent Claude Code plugins for test engineering, wiki writing, author-voice drafting and AI-driven-development orchestration."
+    "description": "Independent Claude Code plugins for test engineering, wiki writing, author-voice drafting, AI-driven-development orchestration and production-readiness assessment."
   },
   "allowCrossMarketplaceDependenciesOn": ["Pega"],
   "plugins": [
@@ -35,6 +35,11 @@
       "name": "aidd-orchestrator",
       "description": "Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.",
       "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/aidd-orchestrator", "ref": "aidd-orchestrator--v1.0.1" }
+    },
+    {
+      "name": "production-readiness",
+      "description": "Assesses whether a codebase is ready for production: a weighted score across 10 audit domains, blocker rules for security and quality, evidence for every point and a human Go/No-Go.",
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/production-readiness", "ref": "production-readiness--v1.0.0" }
     }
   ]
 }

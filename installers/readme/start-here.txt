@@ -4,23 +4,24 @@ This folder is built from the Devran repository with:  node scripts/build-instal
 Source: https://github.com/devran-ai/skills (private for now).
 
 WHAT IS INSIDE
-   devran-install/, devran-install.zip     ONE package for all six plugins
+   devran-install/, devran-install.zip     ONE package for all seven plugins
    <name>-install/, <name>-install.zip     ONE package per plugin, for casework, model-testing, test-port,
-                                           wiki-pages, author-voice and aidd-orchestrator
+                                           wiki-pages, author-voice, aidd-orchestrator and production-readiness
    skills/                                 claude.ai and Claude Desktop chat: the skill ZIPs (casework,
                                            model-testing, wiki-pages, author-voice), SHA256SUMS.txt, guides/
    SHA256SUMS.txt                          checksums of the *-install.zip files
 
-   The six plugins: casework (Pega), model-testing (Tricentis Tosca), test-port (Tosca to Playwright
+   The seven plugins: casework (Pega), model-testing (Tricentis Tosca), test-port (Tosca to Playwright
    migration), wiki-pages (Confluence and other wikis), author-voice (posts in your own voice),
-   aidd-orchestrator (AI-driven-development orchestrator). The skill ZIPs are the same skills without the
-   plugin wrapper. test-port and aidd-orchestrator exist as Claude Code plugins only.
+   aidd-orchestrator (AI-driven-development orchestrator), production-readiness (go/no-go score for a
+   codebase). The skill ZIPs are the same skills without the plugin wrapper. test-port, aidd-orchestrator
+   and production-readiness exist as Claude Code plugins only.
 
 1. PLUGINS FOR CLAUDE CODE (terminal, IDE, or the Code tab of Claude Desktop)
    FIRST: close Claude (the app and any Claude Code session) before you run an installer; open it again
    afterwards. On Windows the installer stops while Claude runs; on a Mac it only warns.
    Choose one of two ways:
-   A. All six at once: open devran-install/ and read README.txt there.
+   A. All seven at once: open devran-install/ and read README.txt there.
    B. One plugin only: open <name>-install/ (for example casework-install/) and read README.txt there.
       Installing several per-plugin packages one after the other adds them to the same 'devran' catalogue;
       nothing is removed.
@@ -50,7 +51,7 @@ WHAT IS INSIDE
    remove them: with both installed, Claude sees the same skill twice, so it only prints a warning and the
    command to remove the old one. Moving over: guides/devran-user-guide.md, section 7 (inside
    devran-install/guides/ and skills/guides/).
-   aidd-orchestrator is a plugin only; there is no skill ZIP for it.
+   aidd-orchestrator and production-readiness are plugins only; there is no skill ZIP for them.
 
 Needs: Claude Code 2.1.215 or later (2.1.292 or later for aidd-orchestrator); Node.js 22 or later for
 test-port; for casework, Pega's own Infinity Authoring plugin.

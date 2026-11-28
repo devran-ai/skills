@@ -1,4 +1,4 @@
-START HERE - Claude Code plugins: Devran set (six plugins, one installer)
+START HERE - Claude Code plugins: Devran set (seven plugins, one installer)
 
 Plugins in this package:
 {{plugin_table}}
@@ -11,7 +11,7 @@ Plugins in this package:
    Windows: double-click  install-windows.cmd
    Mac:     double-click  install-mac.command   (if macOS blocks it: System Settings > Privacy &
             Security > Open Anyway), or in Terminal, in this folder:  bash install.sh
-   That installs every plugin whose ZIP is in this folder: all six here. To install only some, name them:
+   That installs every plugin whose ZIP is in this folder: all seven here. To install only some, name them:
    Mac:     bash install.sh casework wiki-pages
    Windows: powershell -ExecutionPolicy Bypass -File install.ps1 casework wiki-pages
    Then restart Claude.
@@ -38,9 +38,9 @@ update. Running it again is safe: that is the update. Naming plugins adds or upd
 Devran plugins stay as they are. A named plugin whose ZIP is not in the folder gives an error and changes
 nothing.
 
-One package or six: besides this combined package there is one install package per plugin (<name>-install,
+One package or seven: besides this combined package there is one install package per plugin (<name>-install,
 same installer). Installing per-plugin packages one after the other adds them to the same 'devran'
-catalogue; installing this package after them updates all six.
+catalogue; installing this package after them updates all seven.
 
 Earlier names: if the plugins pega-companion, tosca-companion, tosca-to-playwright or author-voice-companion
 are installed, the installer prints a warning (with two copies, Claude sees the same skill twice) and the

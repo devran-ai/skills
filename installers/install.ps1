@@ -1,6 +1,6 @@
 # Installs, updates or removes the Devran plugins for Claude Code (Windows).
 # One command, safe to run again:
-#   powershell -ExecutionPolicy Bypass -File install.ps1                        installs every plugin whose zip lies next to this script (all six in the combined package)
+#   powershell -ExecutionPolicy Bypass -File install.ps1                        installs every plugin whose zip lies next to this script (all seven in the combined package)
 #   powershell -ExecutionPolicy Bypass -File install.ps1 casework wiki-pages    installs (or updates) only those; other Devran plugins stay as they are
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall             removes the devran marketplace and all its plugins
 # The SHA-256 check is required; -NoChecksum skips it (only for zips you built yourself).
@@ -17,7 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $market = 'devran'
-$all = @('casework', 'model-testing', 'test-port', 'wiki-pages', 'author-voice', 'aidd-orchestrator')
+$all = @('casework', 'model-testing', 'test-port', 'wiki-pages', 'author-voice', 'aidd-orchestrator', 'production-readiness')
 function Step($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 
 $descriptions = @{
@@ -27,6 +27,7 @@ $descriptions = @{
   'wiki-pages'        = 'Writes, updates and reviews pages for Confluence and other wikis. Independent; not affiliated with Atlassian Pty Ltd.'
   'author-voice'      = 'Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer. Never publishes.'
   'aidd-orchestrator' = 'Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.'
+  'production-readiness' = 'Assesses whether a codebase is ready for production: a weighted score across 10 audit domains, blocker rules for security and quality, evidence for every point and a human Go/No-Go.'
 }
 function Start-Command($p) { if ($p -eq 'test-port') { return '/test-port:migrate' } else { return "/${p}:${p}" } }
 

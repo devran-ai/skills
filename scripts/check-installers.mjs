@@ -5,7 +5,7 @@
 //   --installers  the output of scripts/build-installers.mjs
 //   --dist        the folder build-dist wrote; the installed trees are compared with the plugin ZIPs in it
 // Scenarios (docs/ci.md, job "installer"):
-//   a  the combined package installs all six; each installed tree equals its plugin ZIP
+//   a  the combined package installs all plugins; each installed tree equals its plugin ZIP
 //   b  a per-plugin package installs exactly its plugin; a second package adds the second one
 //   c  naming a plugin whose ZIP is not in the package fails and changes nothing
 //   d  Windows only: a running process named claude blocks install and uninstall; -Force passes
@@ -120,7 +120,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const scenarios = [];
 const scenario = (id, title, fn) => scenarios.push({ id, title, fn });
 
-scenario('a', 'the combined package installs all six plugins, each equal to its plugin ZIP', () => {
+scenario('a', 'the combined package installs all plugins, each equal to its plugin ZIP', () => {
   const d = []; const w = world('a');
   const r = install(w, unpack(w, 'devran-install'));
   if (r.status !== 0) d.push(`installer exit ${r.status}${r.timedOut ? ' (timed out)' : ''}\n${tail(r.out)}`);

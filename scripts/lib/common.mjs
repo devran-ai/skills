@@ -6,7 +6,7 @@ import { join } from 'node:path';
 // Skills that claude.ai / API uploads accept; each gets its own skill ZIP.
 // aidd-orchestrator is Claude Code only and is deliberately NOT in this list.
 export const UPLOAD_CAPABLE_SKILLS = ['casework', 'model-testing', 'author-voice', 'wiki-pages'];
-export const CLAUDE_CODE_ONLY_SKILLS = ['aidd-orchestrator'];
+export const CLAUDE_CODE_ONLY_SKILLS = ['aidd-orchestrator', 'production-readiness'];
 export const MARKETPLACE_NAME = 'devran';
 export const DEFAULT_CHILD_TIMEOUT_MS = 120_000;
 

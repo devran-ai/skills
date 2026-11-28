@@ -29,6 +29,12 @@
       "For live work: Claude on the Windows machine where Tosca Commander runs (guides/model-testing-user-guide.md, section 1). Analysis of pasted logs and errors needs nothing else."
     ]
   },
+  "production-readiness": {
+    "summary": "Scores a project's readiness for production across 10 audit domains, with blocker rules and a human Go/No-Go",
+    "earlier": null,
+    "claude_min": "2.1.215",
+    "requirements": []
+  },
   "test-port": {
     "summary": "Migrates Tosca tests to Playwright Test (TypeScript) and proves each migrated test against Tosca",
     "earlier": "tosca-to-playwright",

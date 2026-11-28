@@ -52,7 +52,7 @@ Output (flat, one folder per package):
 | Path | Content |
 |---|---|
 | `<plugin>-install/`, `<plugin>-install.zip` | The plugin ZIP, the four installers, `README.txt`, `SHA256SUMS.txt` (for the plugin ZIP), `guides/<plugin>-user-guide.md`, `guides/CHANGELOG.md` |
-| `devran-install/`, `devran-install.zip` | The six plugin ZIPs, the four installers, `README.txt`, `SHA256SUMS.txt`, one guide per plugin, `guides/devran-user-guide.md`, `guides/CHANGELOG.md` |
+| `devran-install/`, `devran-install.zip` | The seven plugin ZIPs, the four installers, `README.txt`, `SHA256SUMS.txt`, one guide per plugin, `guides/devran-user-guide.md`, `guides/CHANGELOG.md` |
 | `skills/` | The skill ZIPs for claude.ai uploads, `SHA256SUMS.txt`, the skill flavour of the four guides and of `devran-user-guide.md` (a folder only, no ZIP) |
 | `README.txt`, `SHA256SUMS.txt` | Start-here text; checksums of the seven `*-install.zip` files |
 
@@ -62,9 +62,9 @@ Sources, all in the repository (single sources, nothing copied by hand):
 |---|---|
 | `installers/install.sh`, `install-mac.command`, `install.ps1`, `install-windows.cmd` | One copy, shipped into every package. Behaviour is documented in the scripts' header comments and in [installation.md](installation.md#installer-packages) |
 | `installers/packages.json` | Per plugin: summary line, earlier plugin name, minimum Claude Code version, extra requirements. The builder fails when a plugin has no entry or an entry names no plugin |
-| `installers/readme/plugin.txt`, `combined.txt`, `start-here.txt` | The three `README.txt` texts. One template serves all six per-plugin packages |
+| `installers/readme/plugin.txt`, `combined.txt`, `start-here.txt` | The three `README.txt` texts. One template serves all seven per-plugin packages |
 | `installers/guides/<plugin>-user-guide.md`, `devran-user-guide.md` | One guide source per plugin and one for the combined guide. The plugin guides and the skill guides differ only in the install part, so each source holds one marked part per channel (`combined`, `single`, `skill`) instead of three near-identical copies |
-| `plugins/<plugin>/CHANGELOG.md` | `guides/CHANGELOG.md` of the package; the combined package concatenates the six in plugin order |
+| `plugins/<plugin>/CHANGELOG.md` | `guides/CHANGELOG.md` of the package; the combined package concatenates the seven in plugin order |
 | `plugin.json`, `SKILL.md` | Versions, the start command and the skill ZIP name in the texts, so a guide cannot name a stale version |
 
 Template syntax (`scripts/lib/template.mjs`): a line `{{#if combined,single}}` ... `{{/if}}` keeps its block when any listed flag is set (`!flag` negates); `{{token}}` or `{{token:<plugin>}}` is replaced by a value (`version`, `skill_version`, `skill_zip`, `cmd`, ...). An unknown token, an unclosed block or a leftover `{{` stops the build with the file and line.
@@ -92,7 +92,7 @@ Each rule prints PASS, FAIL (with the offending paths) or UNCHECKED; the exit co
 | Rule | Checks |
 |---|---|
 | `skill-frontmatter` | SKILL.md frontmatter keys of the upload-capable skills (tree and skill ZIPs) are within `name, description, license, compatibility, metadata, allowed-tools` |
-| `no-aidd-skill-zip` | No skill-style `aidd-orchestrator` ZIP exists (the plugin ZIP is allowed) |
+| `no-aidd-skill-zip` | No skill-style ZIP exists for a Claude-Code-only skill (`aidd-orchestrator`, `production-readiness`; the plugin ZIP is allowed). The rule keeps its original id |
 | `zip-root` | Every entry of every ZIP sits under one root folder named after the package (`<plugin>/` or `<skill>/`, derived from the ZIP file name), not only the first entry |
 | `license-in-zips` | `LICENSE.txt` at the expected root folder of every ZIP |
 | `notice-in-zips` | `NOTICE.txt` at the expected root folder of every ZIP |
@@ -175,7 +175,7 @@ Only `plugin validate`, `plugin marketplace add`, `plugin install`, `plugin list
 
 ## Catalog (`.claude-plugin/marketplace.json`)
 
-The repository root holds the marketplace catalog `devran`: six entries, each with `name`, `description` and `source` = `{"source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/<name>", "ref": "<name>--v<version>"}`. There is no `version` field (the version comes from `plugin.json`) and, deliberately, no `sha` yet. `allowCrossMarketplaceDependenciesOn: ["Pega"]` covers the `infinity-authoring` dependency of `casework`.
+The repository root holds the marketplace catalog `devran`: seven entries, each with `name`, `description` and `source` = `{"source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/<name>", "ref": "<name>--v<version>"}`. There is no `version` field (the version comes from `plugin.json`) and, deliberately, no `sha` yet. `allowCrossMarketplaceDependenciesOn: ["Pega"]` covers the `infinity-authoring` dependency of `casework`.
 
 - **Not installable yet.** The `ref` tags (`casework--v1.0.8`, ...) do not exist until the first release is built and tagged. Until then `claude plugin marketplace add devran-ai/skills` followed by an install cannot resolve them. This is expected.
 - **The promotion PR adds the `sha`.** After the release is built and checked, the promotion step adds a 40-character `sha` to every entry (the commit the tag points to) so that the installed code is pinned. The client installs the `sha`, not the tag, so `catalog-entries` fails when the `sha` differs from the tag's commit or the tag is not in the checkout. The tags are pushed by hand and built by the release workflow ([maintenance.md](maintenance.md)); the promotion procedure is there too. The catalog's refs are updated only through that PR.

@@ -8,11 +8,11 @@ Nothing in CI calls a model, sets `ANTHROPIC_API_KEY` or uses a secret. The Clau
 
 | Job | Runs on | Proves |
 |---|---|---|
-| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all six plugins and for the marketplace catalog (`plugin validate . --strict`); every unit test file passes (one process per file); the plugin suites pass (below); `build-dist` works; `check-packages` passes (all rules, no expected failure): tree, catalog entries, and a complete `dist/` whose `SHA256SUMS.txt` matches every ZIP |
+| `checks` | ubuntu, macOS, Windows | Checkout is complete and LF-only (`.github/scripts/check-checkout.sh`); `claude plugin validate --strict` passes for all seven plugins and for the marketplace catalog (`plugin validate . --strict`); every unit test file passes (one process per file); the plugin suites pass (below); `build-dist` works; `check-packages` passes (all rules, no expected failure): tree, catalog entries, and a complete `dist/` whose `SHA256SUMS.txt` matches every ZIP |
 | `windows-autocrlf` | Windows | With `core.autocrlf=true` and `core.longpaths=true` set before checkout, `.gitattributes` still yields LF in the working tree (`git ls-files --eol` has no `crlf`/`mixed`, no CR byte under `plugins/`), and the unit tests pass |
 | `install-parity` | ubuntu, macOS, Windows | `check-install-parity.mjs` installs every plugin from a throwaway catalog into an empty config dir; installed trees equal the ZIPs; `gitCommitSha` equals the commit; the caller's own config is unchanged |
-| `installer` | ubuntu, Windows | The install packages (`build-installers`) pass the `install-*` rules of `check-packages`, and the installers run for real, in an isolated `CLAUDE_CONFIG_DIR` and `DEST`: the combined package installs all six plugins and each installed tree equals its plugin ZIP; a per-plugin package installs exactly its plugin and a second package adds one; a plugin name whose ZIP is missing fails and changes nothing; `--uninstall` removes everything; the launcher runs without a terminal. On Windows also: a fake running Claude blocks install and uninstall and `-Force` passes (details below) |
-| `windows-path-budget` | Windows | Installs all six plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`); fails when an installed plugin left no `cache\devran\<plugin>` directory to measure |
+| `installer` | ubuntu, Windows | The install packages (`build-installers`) pass the `install-*` rules of `check-packages`, and the installers run for real, in an isolated `CLAUDE_CONFIG_DIR` and `DEST`: the combined package installs all seven plugins and each installed tree equals its plugin ZIP; a per-plugin package installs exactly its plugin and a second package adds one; a plugin name whose ZIP is missing fails and changes nothing; `--uninstall` removes everything; the launcher runs without a terminal. On Windows also: a fake running Claude blocks install and uninstall and `-Force` passes (details below) |
+| `windows-path-budget` | Windows | Installs all seven plugins into the default config dir (`<home>\.claude\plugins`) and measures the real path lengths (`scripts/measure-install-paths.mjs`); fails when an installed plugin left no `cache\devran\<plugin>` directory to measure |
 | `oldest-client` | ubuntu | Validate (plugins and catalog) and install parity on the oldest Claude Code version known to be in use (2.1.215) |
 | `secret-scan` | ubuntu | `gitleaks git` finds no secret in the full history |
 
@@ -36,7 +36,7 @@ Windows jobs set `core.longpaths=true` before checkout, because without it a lon
 
 | Scenario | What runs | Passes when |
 |---|---|---|
-| a | Unpack `devran-install.zip`, run the installer | Exit 0; `installed_plugins.json` lists the six `<name>@devran`; `scripts/manifest.mjs --compare` of each installed tree with its ZIP in `dist/` is equal (`.in_use` excluded) |
+| a | Unpack `devran-install.zip`, run the installer | Exit 0; `installed_plugins.json` lists every `<name>@devran`; `scripts/manifest.mjs --compare` of each installed tree with its ZIP in `dist/` is equal (`.in_use` excluded) |
 | b | Unpack a per-plugin package, run it; then a second package | Only that plugin is installed after the first run, both after the second; both trees equal their ZIPs |
 | c | Run a package with the name of a plugin whose ZIP it does not hold, on an empty and on an installed config | Non-zero exit; nothing installed or created; the installed state is unchanged |
 | d (Windows) | Copy `PING.EXE` to `claude.exe`, start it (a process named `claude`, the name `Get-Process -Name claude` matches for the desktop app and for Claude Code), then install, uninstall, `-Force` install, `-Force` uninstall | The first two exit non-zero with "Claude is running" and change nothing; the `-Force` runs exit 0 |
@@ -170,7 +170,7 @@ Windows has no exec bit, stores symlink targets with backslashes, and does not a
 
 ## Windows path budget
 
-`windows-path-budget` installs all six plugins into the default config dir of a throwaway runner, so the prefix is the real one (`C:\Users\runneradmin\.claude\plugins\...`). `scripts/measure-install-paths.mjs` then measures every path under `plugins\` and writes a table to the job summary: per plugin the prefix up to the files, the longest absolute path and the file that causes it.
+`windows-path-budget` installs all seven plugins into the default config dir of a throwaway runner, so the prefix is the real one (`C:\Users\runneradmin\.claude\plugins\...`). `scripts/measure-install-paths.mjs` then measures every path under `plugins\` and writes a table to the job summary: per plugin the prefix up to the files, the longest absolute path and the file that causes it.
 
 Reading the table:
 

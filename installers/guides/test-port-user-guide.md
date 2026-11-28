@@ -17,21 +17,21 @@ A Claude Code plugin that migrates Tosca Commander tests to a Playwright Test (T
 
 ## 2. Install
 {{#if combined}}
-Claude Code only (terminal, IDE or the Code tab of Claude Desktop). There is no claude.ai upload for this plugin. Use the `devran-install` package that this guide came with; one installer handles all six Devran plugins.
+Claude Code only (terminal, IDE or the Code tab of Claude Desktop). There is no claude.ai upload for this plugin. Use the `devran-install` package that this guide came with; one installer handles all seven Devran plugins.
 {{/if}}
 {{#if single}}
-Claude Code only (terminal, IDE or the Code tab of Claude Desktop). There is no claude.ai upload for this plugin. Use the `test-port-install` package that this guide came with; it installs this plugin only. The combined package `devran-install` installs all six Devran plugins.
+Claude Code only (terminal, IDE or the Code tab of Claude Desktop). There is no claude.ai upload for this plugin. Use the `test-port-install` package that this guide came with; it installs this plugin only. The combined package `devran-install` installs all seven Devran plugins.
 {{/if}}
 - [ ] Close Claude (the app and any Claude Code session) before you run the installer; open it again afterwards. On Windows the installer stops while Claude runs; on a Mac it only warns.
 {{#if combined}}
-- [ ] Windows: double-click `install-windows.cmd`. It installs all six plugins.
-- [ ] Mac: double-click `install-mac.command` (if macOS blocks it: System Settings > Privacy & Security > Open Anyway), or run `bash install.sh` in that folder. It installs all six plugins.
+- [ ] Windows: double-click `install-windows.cmd`. It installs all seven plugins.
+- [ ] Mac: double-click `install-mac.command` (if macOS blocks it: System Settings > Privacy & Security > Open Anyway), or run `bash install.sh` in that folder. It installs all seven plugins.
 - [ ] To install only this plugin: Mac `bash install.sh test-port`; Windows (PowerShell, in the folder) `powershell -ExecutionPolicy Bypass -File install.ps1 test-port`.
 {{/if}}
 {{#if single}}
 - [ ] Windows: double-click `install-windows.cmd`. It installs this plugin only.
 - [ ] Mac: double-click `install-mac.command` (if macOS blocks it: System Settings > Privacy & Security > Open Anyway), or run `bash install.sh` in that folder. It installs this plugin only.
-- [ ] To get all six Devran plugins instead, use the combined package `devran-install` (see its README.txt). Installing several packages one after the other adds them to the same `devran` catalogue.
+- [ ] To get all seven Devran plugins instead, use the combined package `devran-install` (see its README.txt). Installing several packages one after the other adds them to the same `devran` catalogue.
 {{/if}}
 - [ ] Restart Claude.
 - [ ] Check: typing `{{cmd}}` offers the skill, and `claude plugin list` shows `test-port@devran` with version {{version}} and the Status line enabled.
