@@ -20,7 +20,7 @@ Security carries the most weight on purpose. The points inside each domain are i
 
 ## Scoring one sub-check
 - **Full points:** the criterion holds everywhere you looked, and the evidence says so.
-- **Partial points:** only where the criterion has a measurable share, for example "input validated on 8 of 10 endpoints". Give the share of the points, rounded down to a whole point, and name the share in the evidence. The only other partial scores are the fixed ones written in `domains.md`: dead code (2, 1, 0), a documentation-example or placeholder secret (2 of 4), a type checker configured but not strict (1 of 3), and the dependency scan (3, 2, 0).
+- **Partial points:** only where the criterion has a measurable share, for example "input validated on 8 of 10 endpoints". Give the share of the points, rounded down to a whole point, and name the share in the evidence. The only other partial scores are the fixed ones written in `domains.md`: dead code (2, 1, 0), performance anti-patterns (2, 1, 0), a documentation-example or placeholder secret (2 of 4), a type checker configured but not strict (1 of 3), and the dependency scan (3, 2, 0).
 - **0 points:** the criterion fails, or it could not be verified (core rule 2).
 - **One cause, several checks:** a single problem costs points in every check it breaks (PII in logs fails both the privacy check and the log check). List the finding once, under the domain where it costs most, and name the other check in it.
 - **N/A:** the check cannot apply to this kind of project, for example Core Web Vitals for a command-line tool. Write the reason. N/A is never a way around a failing check: "we have no tests" is a 0, not an N/A. A missing tracker, linter, CI or runbook is a 0 for that check and for the checks that depend on it (no tracker means the milestone check cannot be verified: 0). An unauthenticated network service is not "no authenticated surface": it scores 0 on authentication.
@@ -39,6 +39,15 @@ A check **fails** when everything you can read shows it is absent or wrong. It i
 | Medium | Fix in the next sprint. |
 | Low | Backlog. |
 
+Fixed severities, so that two scans of the same project agree. These zero scores always carry the severity shown; any other finding takes the meaning above.
+
+| Finding | Severity |
+|---|---|
+| A network service with no authentication on routes that are not public; a live or unverifiable secret in the repository; a failing test assertion or a red CI run on the release commit; a destructive migration without a safeguard | Critical |
+| No test suite; a test runner that does not start; no CI at all; a placeholder or example secret in code that ships; a High or Critical advisory with a fix not applied | High |
+| No linter, formatter or type checker configured; no tracker; no specs; no runbook; no baseline measurement; no alerting | Medium |
+| A check that is only partly met and has no effect on safety or reliability (for example a changelog that is one version behind) | Low |
+
 ## Blocker rules
 Evaluate all four and show every row in the scorecard. The first rule that triggers, in this order, is named as the decider; later triggered rules are listed as well. Only the Quality Floor lets the total decide the rest of the verdict.
 
@@ -53,7 +62,7 @@ With no blocker triggered, the total decides.
 | Total | Verdict | What it means |
 |---|---|---|
 | 85 or more | Production Ready | May go on to the release step. The owner still decides. |
-| 70 to 84.9 | Conditional | Fix the Medium and High findings, then rescan. |
+| 70 up to (not including) 85 | Conditional | Fix the Medium and High findings, then rescan. |
 | below 70 | Not Ready | Fix the Critical and High findings, then rescan. |
 
 ## Partial scans
