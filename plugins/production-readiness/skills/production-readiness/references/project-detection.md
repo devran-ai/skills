@@ -22,7 +22,7 @@ State the result in two or three lines, then list the checks you mark N/A and wh
 | Library | Health check, runbook, alerting, bundle size (unless front-end), Web Vitals, p95, authentication |
 | Command-line tool | Health check, Web Vitals, bundle size, p95, HTTPS and headers, alerting |
 | API without a UI | Accessibility, Web Vitals, bundle size |
-| Static site | p95, authentication, error tracking depending on forms, health check |
+| Static site of public content | p95, authentication (nothing non-public is served), error tracking depending on forms, health check |
 | Infrastructure code | User journeys (replace with the operator's journeys), Web Vitals, p95, bundle size |
 
 ## The checked-out state only
@@ -32,6 +32,8 @@ Assess what is checked out. Do not switch branches, check out a tag, stash, rese
 Take them from the project, not from a template. Prefer these sources in order: the CI workflow (it is what the team treats as the check), the `scripts` or `Makefile` targets, then the ecosystem default.
 
 Before you run any project command, read what it will execute: the script body in `package.json`, `Makefile` or CI file, and its hooks (`pre` and `post` scripts, `prebuild`, make dependencies). If any of it pushes, publishes, deploys, migrates, or reaches a remote or a network service, do not run it: ask, or treat the check as unverified.
+
+The script body is not the whole command. A build or test run also does what its tool configuration and its environment tell it to: a bundler plugin that uploads source maps or creates a release, a test setup that loads a `.env` file. Read the build and test config and the environment files the command loads (`.env`, `.env.test`, CI variables you can see). If any of them holds a production-looking database URL, API endpoint or token, or a deploy, upload or release step, ask first, or run the command with those variables unset; if neither is possible, treat the check as unverified.
 
 Allowed without asking, once that read is clean: lint, type check, test, build, formatter in check mode, an audit tool, `git log`, `git diff`, `git status`, `gh run list`, reading files.
 

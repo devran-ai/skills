@@ -61,7 +61,7 @@ Indicative only: no Go/No-Go verdict from this scan.
 | Domain | Score | Percent | Status | Key finding |
 |---|---|---|---|---|
 
-Blocker rules checkable from these domains: {Security Floor, Quality Floor: result}
+Blocker rules checkable from these domains: {Zero Domain, Open Critical, and Security Floor (needs D5) or Quality Floor (needs D4) where those domains were scanned: result of each}
 Findings: {as in the full scan}
 Next: run a full scan before a release decision.
 ```
