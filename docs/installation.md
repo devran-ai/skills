@@ -39,7 +39,7 @@ Requires Claude Code 2.1.215 or later (2.1.292 or later for `aidd-orchestrator`)
 3. Load the plugin: run `/reload-plugins` in an open session, or start a new session.
 4. Check the result: `claude plugin list` shows the plugin with a Status line that shows it enabled. Typing `/` in a session lists its skills as `/<plugin>:<skill>`.
 
-Plugin names: `casework`, `model-testing`, `test-port`, `wiki-pages`, `author-voice`, `aidd-orchestrator`, `production-readiness`. `production-readiness` installs only once its catalog tag `production-readiness--v1.0.0` is pushed; until then the install stops with `Remote branch production-readiness--v1.0.0 not found`. The start command of each is in [Usage](../README.md#usage).
+Plugin names: `casework`, `model-testing`, `test-port`, `wiki-pages`, `author-voice`, `aidd-orchestrator`, `production-readiness`. Its catalog tag `production-readiness--v1.0.0` was pushed on 2026-12-01, and the marketplace install was checked after that. The start command of each is in [Usage](../README.md#usage).
 
 Scope. `claude plugin install` installs for you, in every project, by default (user scope). Add `--scope project` to enable the plugin for everyone who works in a repository (it writes to `.claude/settings.json`), or `--scope local` for yourself in one repository only.
 
@@ -49,7 +49,7 @@ Private repository. While the repository is private, Claude Code clones it with 
 
 ### From Windows PowerShell
 
-The marketplace route needs no release asset: the catalog entries are git references, so a draft or missing release does not matter. It does need access to the private repository (a GitHub account that can read `devran-ai/skills`) and a plugin whose release tag has been pushed. Checked 2026-12-01 on macOS, by a clean add and install into an empty configuration directory; not run on Windows.
+The marketplace route needs no release asset: the catalog entries are git references, so a draft or missing release does not matter. It does need access to the private repository (a GitHub account that can read `devran-ai/skills`) and a plugin whose catalog tag exists on the remote (all seven do). Checked 2026-12-01 on macOS, by a clean add and install into an empty configuration directory; not run on Windows.
 
 1. Prerequisites, once: Claude Code 2.1.215 or later, [Git for Windows](https://git-scm.com/download/win) on `PATH` (open a new terminal after installing it), and `git config --global core.longpaths true`.
 2. Give git a credential: `gh auth login`, then `gh auth setup-git`. Check with `git ls-remote https://github.com/devran-ai/skills.git`, which must list refs without a prompt.

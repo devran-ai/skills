@@ -40,7 +40,7 @@ A plugin that your repository enables in `.claude/settings.json` does not load u
 1. Check the name against the list in the [README](../README.md#packages).
 2. Run `claude plugin marketplace list`. If `devran` is missing, run `claude plugin marketplace add devran-ai/skills`.
 3. Run `claude plugin marketplace update devran`, then install again.
-4. If the install fails while it fetches the plugin, the catalog entry points to a release tag (`<plugin>--v<version>`) that exists only after the tag is pushed ([packaging.md](packaging.md)). The error then reads `Remote branch <plugin>--v<version> not found in upstream origin`. A draft release is not needed: the tag alone is enough (checked 2026-12-01 for `model-testing`; `production-readiness` failed this way because its tag was not pushed).
+4. If the install fails while it fetches the plugin, the catalog entry points to a release tag (`<plugin>--v<version>`) that exists only after the tag is pushed ([packaging.md](packaging.md)). The error then reads `Remote branch <plugin>--v<version> not found in upstream origin`. A draft release is not needed: the tag alone is enough (checked 2026-12-01: `model-testing` installed without a release, and `production-readiness` failed this way until its tag was pushed, then installed).
 
 ## The marketplace cannot be added
 
