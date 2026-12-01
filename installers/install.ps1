@@ -29,6 +29,10 @@ $descriptions = @{
   'aidd-orchestrator' = 'Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.'
   'production-readiness' = 'Assesses whether a codebase is ready for production: a weighted score across 10 audit domains, blocker rules for security and quality, evidence for every point and a human Go/No-Go.'
 }
+# Plugin folders (those with a plugin.json) in a local catalogue folder: the plugins of this package and any others in it.
+function Get-CatalogueNames($root) { @(Get-ChildItem (Join-Path $root 'plugins') -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName '.claude-plugin\plugin.json') } | ForEach-Object { $_.Name }) }
+# Every plugin this script may have installed: its own list plus whatever the catalogue folder holds, once each.
+function Get-AllNames($root) { @(@($all) + (Get-CatalogueNames $root) | Select-Object -Unique) }
 function Start-Command($p) { if ($p -eq 'test-port') { return '/test-port:migrate' } else { return "/${p}:${p}" } }
 
 # Run claude without letting its stderr (warnings, "not found") stop the script; return the exit code too.
@@ -100,7 +104,7 @@ if (-not $Force) {
 # ---- uninstall ----
 if ($Uninstall) {
   Step "Removing the Devran plugins"
-  foreach ($p in $all) { Invoke-Claude plugin uninstall "$p@$market" | Out-Null }
+  foreach ($p in (Get-AllNames (Join-Path $Dest $market))) { Invoke-Claude plugin uninstall "$p@$market" | Out-Null }
   Invoke-Claude plugin marketplace remove $market | Out-Null
   $t = Join-Path $Dest $market
   if (Test-Path $t) { Rename-Item $t ("$market.removed-" + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
@@ -168,15 +172,15 @@ if (Test-Path $target) {
   while (Test-Path $old) { $old = "$target.old-$stamp-$n"; $n++ }
   Rename-Item $target (Split-Path $old -Leaf)
   # Devran plugins installed earlier and not named now stay as they are.
-  foreach ($p in $all) {
+  foreach ($p in (Get-CatalogueNames $old)) {
     if (($sel -notcontains $p) -and (Test-Path (Join-Path $old "plugins\$p"))) { Copy-Item (Join-Path $old "plugins\$p") (Join-Path $new "plugins\$p") -Recurse }
   }
 }
 
 $entries = @()
-foreach ($p in $all) {
+foreach ($p in (Get-CatalogueNames $new)) {
   if (Test-Path (Join-Path $new "plugins\$p")) {
-    $entries += [ordered]@{ name = $p; description = $descriptions[$p]; source = "./plugins/$p" }
+    $entries += [ordered]@{ name = $p; description = $(if ($descriptions.ContainsKey($p)) { $descriptions[$p] } else { 'Claude Code plugin.' }); source = "./plugins/$p" }
   }
 }
 $catalog = [ordered]@{
@@ -196,11 +200,11 @@ if (Test-Path $guides) { Copy-Item (Join-Path $guides '*') $newGuides -Recurse -
 Move-Item $new $target
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
-function Get-InstalledNames { @(Get-ChildItem (Join-Path $target 'plugins') -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) }
+function Get-InstalledNames { Get-CatalogueNames $target }
 
 function Install-From {
   # Keep each plugin's saved data across an update.
-  foreach ($p in $all) { Invoke-Claude plugin uninstall "$p@$market" --keep-data | Out-Null }
+  foreach ($p in (Get-AllNames $target)) { Invoke-Claude plugin uninstall "$p@$market" --keep-data | Out-Null }
   Invoke-Claude plugin marketplace remove $market | Out-Null
   $r = Invoke-Claude plugin marketplace add $target
   if ($r.Code -ne 0) { $r.Out | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }

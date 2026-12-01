@@ -28,6 +28,7 @@ description() {
     author-voice) echo "Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer. Never publishes.";;
     aidd-orchestrator) echo "Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.";;
     production-readiness) echo "Assesses whether a codebase is ready for production: a weighted score across 10 audit domains, blocker rules for security and quality, evidence for every point and a human Go/No-Go.";;
+    *) echo "Claude Code plugin.";;
   esac
 }
 
@@ -39,6 +40,11 @@ start_command() {
 }
 
 in_list() { case " $2 " in *" $1 "*) return 0;; *) return 1;; esac; }
+
+# Plugin folders (those with a plugin.json) in a local catalogue folder: the plugins of this package and any others in it.
+catalogue_names() { local d; for d in "$1"/plugins/*/; do [ -f "$d/.claude-plugin/plugin.json" ] && basename "$d"; done; return 0; }
+# Every plugin this script may have installed: its own list plus whatever the catalogue folder holds, once each.
+all_names() { { for p in $ALL; do echo "$p"; done; catalogue_names "$1"; } | sort -u; }
 
 # ---- arguments ----
 UNINSTALL=0
@@ -112,7 +118,7 @@ fi
 # ---- uninstall ----
 if [ "$UNINSTALL" = "1" ]; then
   step "Removing the Devran plugins"
-  for p in $ALL; do "$CLAUDE" plugin uninstall "$p@$MARKET" >/dev/null 2>&1 || true; done
+  for p in $(all_names "$DEST/$MARKET"); do "$CLAUDE" plugin uninstall "$p@$MARKET" >/dev/null 2>&1 || true; done
   "$CLAUDE" plugin marketplace remove "$MARKET" >/dev/null 2>&1 || true
   if [ -d "$DEST/$MARKET" ]; then mv "$DEST/$MARKET" "$DEST/$MARKET.removed-$(date +%Y%m%d-%H%M%S)"; fi
   echo "Removed. The files are kept in $DEST (folders named $MARKET.removed-*); delete them when you no longer need them."
@@ -170,7 +176,7 @@ if [ -d "$DEST/$MARKET" ]; then
   n=1; while [ -e "$OLD" ]; do OLD="$DEST/$MARKET.old-$(date +%Y%m%d-%H%M%S)-$n"; n=$((n+1)); done
   mv "$DEST/$MARKET" "$OLD"
   # Devran plugins installed earlier and not named now stay as they are.
-  for p in $ALL; do
+  for p in $(catalogue_names "$OLD"); do
     if ! in_list "$p" "$SEL" && [ -d "$OLD/plugins/$p" ]; then cp -R "$OLD/plugins/$p" "$NEW/plugins/$p"; fi
   done
 fi
@@ -185,7 +191,7 @@ fi
   echo '  "allowCrossMarketplaceDependenciesOn": ["Pega"],'
   echo '  "plugins": ['
   first=1
-  for p in $ALL; do
+  for p in $(catalogue_names "$NEW"); do
     [ -d "$NEW/plugins/$p" ] || continue
     if [ "$first" = "1" ]; then first=0; else printf ',\n'; fi
     printf '    { "name": "%s", "description": "%s", "source": "./plugins/%s" }' "$p" "$(description "$p")" "$p"
@@ -200,16 +206,12 @@ if [ -n "$OLD" ] && [ -d "$OLD/guides" ]; then cp -R "$OLD/guides/." "$NEW/guide
 if [ -d "$HERE/guides" ]; then cp -R "$HERE/guides/." "$NEW/guides/"; fi
 mv "$NEW" "$DEST/$MARKET"
 
-installed_names() {
-  local d
-  for d in "$DEST/$MARKET"/plugins/*/; do [ -d "$d" ] && basename "$d"; done
-  return 0
-}
+installed_names() { catalogue_names "$DEST/$MARKET"; }
 
 install_from() {
   local p out
   # Keep each plugin's saved data across an update.
-  for p in $ALL; do "$CLAUDE" plugin uninstall "$p@$MARKET" --keep-data >/dev/null 2>&1 || true; done
+  for p in $(all_names "$DEST/$MARKET"); do "$CLAUDE" plugin uninstall "$p@$MARKET" --keep-data >/dev/null 2>&1 || true; done
   "$CLAUDE" plugin marketplace remove "$MARKET" >/dev/null 2>&1 || true
   out="$("$CLAUDE" plugin marketplace add "$DEST/$MARKET" 2>&1)" || { echo "$out"; return 1; }
   for p in $(installed_names); do
