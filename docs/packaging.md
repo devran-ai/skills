@@ -36,7 +36,7 @@ Determinism: entries sorted by UTF-8 bytes, explicit directory entries, every ti
 ## Install packages
 
 ```
-node scripts/build-installers.mjs [--commit <rev>] [--repo <dir>] [--dist <dir>] [--out <dir>]
+node scripts/build-installers.mjs [--commit <rev>] [--repo <dir>] [--dist <dir>] [--out <dir>] [--only <a,b>]
 ```
 
 Defaults: `HEAD`, current directory, `dist-install/` (gitignored). The sources are exported from the commit with `git archive <rev> plugins/ installers/`. With `--dist <dir>` (the release workflow and CI) the plugin and skill ZIPs inside the packages are the ones `build-dist` wrote there, so they are byte-identical to the released ZIPs. Without `--dist` the ZIPs are built from the commit first, so **one command builds everything**, including the combined `devran-install.zip` that is not a release asset:
@@ -46,6 +46,8 @@ node scripts/build-installers.mjs --out dist-install
 ```
 
 It is a separate script, not an option of `build-dist`: `build-dist` has one input (`plugins/`) and one kind of output that `dist-complete` pins to an exact file list, and the install packages need other inputs (`installers/`, the ZIPs) and write folders as well as ZIPs. The script reuses `scripts/lib/zip.mjs`, `common.mjs` and `build.mjs`. `--out` must be empty or hold only earlier output of this script.
+
+**Standalone build (`--only`).** `--only model-testing,test-port` writes one package per named plugin and nothing else: no combined package, no `skills/` folder, no start-here README. The installers list only the named plugins, and the README, the guide and the changelog copy name no other plugin, no `devran-install` and no count of the whole set (`scripts/lib/standalone.mjs`; the build stops if a text still does). The catalogue folder is still read from disk, so a machine whose `devran` catalogue holds other plugins keeps them on install and loses them all on `--uninstall`, as before. The packages are not what a release builds: their bytes, and the installer scripts inside them, differ from the released packages, so they carry no release checksum and are not covered by the release workflow. The text inside the plugin and skill ZIPs is not touched. Use it for a distribution that must show only some plugins. Tests: `tests/scripts/installers.test.mjs` (real installer sources, every plugin alone and one pair).
 
 Output (flat, one folder per package):
 

@@ -11,6 +11,7 @@ import { readZip, writeZip } from '../../scripts/lib/zip.mjs';
 import { COMBINED_PACKAGE, buildPackages, installZipName, packageEntries, prepareInstallerOutDir, toEol, writeInstallerOutput } from '../../scripts/lib/installers.mjs';
 import { FIXED_DATE, cleanup, put, tempDir } from './fixtures.mjs';
 import { NAMES, PLUGINS, makeInstallerTree, putInstallerSources } from './installer-fixtures.mjs';
+import { assertStandalone, standaloneChangelog, standaloneScripts, standaloneText } from '../../scripts/lib/standalone.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/build-installers.mjs', import.meta.url));
 const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 120_000 });
@@ -301,4 +302,86 @@ test('run: a string given as input reaches the child on stdin (the launcher scen
   const r = run(process.execPath, ['-e', "process.stdin.on('data', (d) => process.stdout.write(String(d).toUpperCase()))"], { input: 'enter\n' });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, 'ENTER\n');
+});
+
+// ---- standalone builds (--only) ----
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const stubZip = () => Buffer.from('zip');
+
+test('standalone: every plugin alone, and a pair, build from the real installer sources and name nothing else', () => {
+  const all = ['aidd-orchestrator', 'author-voice', 'casework', 'model-testing', 'production-readiness', 'test-port', 'wiki-pages'];
+  for (const only of [...all.map((n) => [n]), ['model-testing', 'test-port']]) {
+    const built = buildPackages(REPO_ROOT, stubZip, { only });
+    assert.deepEqual(Object.keys(built.packages).sort(), only.map((n) => `${n}-install`).sort());
+    assert.equal(built.startHere, null);
+    for (const n of only) {
+      const files = built.packages[`${n}-install`];
+      const sh = files.get('install.sh').data.toString('utf8');
+      const ps = files.get('install.ps1').data.toString('utf8');
+      assert.match(sh, new RegExp(`^ALL="${only.join(' ')}"$`, 'm'), `${n}: ALL in install.sh`);
+      assert.ok(ps.includes(`$all = @(${only.map((x) => `'${x}'`).join(', ')})`), `${n}: $all in install.ps1`);
+      assert.ok(!/\},\n\)/.test(ps), `${n}: a comma is left behind the last earlier-plugin entry`);
+      assert.ok(!/\ball (seven|six)\b/i.test(files.get('README.txt').data.toString('utf8')));
+      assertStandalone(files, only, all);
+    }
+  }
+});
+
+test('standalone: the installer script of a single package is valid shell, and the full build is unchanged by the option', { skip: process.platform === 'win32' }, () => {
+  const built = buildPackages(REPO_ROOT, stubZip, { only: ['model-testing'] });
+  const dir = tempDir('devran-sa-');
+  try {
+    writeFileSync(join(dir, 'install.sh'), built.packages['model-testing-install'].get('install.sh').data);
+    const r = spawnSync('bash', ['-n', join(dir, 'install.sh')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const full = buildPackages(REPO_ROOT, stubZip);
+    assert.ok(Object.keys(full.packages).includes(COMBINED_PACKAGE), 'a full build still has the combined package');
+    assert.ok(full.startHere, 'a full build still has the start-here README');
+    const allLine = /^ALL="([^"]*)"$/m.exec(full.packages[COMBINED_PACKAGE].get('install.sh').data.toString('utf8'))[1].split(' ').sort();
+    assert.deepEqual(allLine, ['aidd-orchestrator', 'author-voice', 'casework', 'model-testing', 'production-readiness', 'test-port', 'wiki-pages']);
+  } finally { cleanup(dir); }
+});
+
+test('standalone: unknown or empty --only is an error that says so', () => {
+  assert.throws(() => buildPackages(REPO_ROOT, stubZip, { only: ['no-such-plugin'] }), /unknown plugins: no-such-plugin/);
+  assert.throws(() => buildPackages(REPO_ROOT, stubZip, { only: [] }), /names no plugin/);
+});
+
+test('standalone: assertStandalone stops on a leaked plugin name, devran-install or a count of the set', () => {
+  const files = (t) => new Map([['README.txt', { data: Buffer.from(t) }]]);
+  assert.throws(() => assertStandalone(files('see wiki-pages'), ['casework'], ['casework', 'wiki-pages']), /names wiki-pages/);
+  assert.throws(() => assertStandalone(files('use devran-install'), ['casework'], ['casework', 'wiki-pages']), /devran-install/);
+  assert.throws(() => assertStandalone(files('installs all seven plugins'), ['casework'], ['casework', 'wiki-pages']), /counts the whole set/);
+  assertStandalone(files('only casework here'), ['casework'], ['casework', 'wiki-pages']);
+  assertStandalone(new Map([['x.zip', { data: Buffer.from('wiki-pages') }]]), ['casework'], ['casework', 'wiki-pages']);
+});
+
+test('standalone: text and changelog helpers remove only what names the rest of the set', () => {
+  const keep = ['model-testing'];
+  const all = ['model-testing', 'casework'];
+  const guide = 'Plugin `model-testing`. The combined guide `devran-user-guide.md` is in the combined package `devran-install`, not in this folder.\n- [ ] To get all seven Devran plugins instead, use the combined package `devran-install` (see its README.txt).\n- [ ] Windows: double-click.\nThis removes the `devran` marketplace and all Devran plugins together.';
+  const out = standaloneText(guide, keep, all);
+  assert.equal(out, 'Plugin `model-testing`.\n- [ ] Windows: double-click.\nThis removes the `devran` marketplace and all plugins installed through it together.');
+  assert.equal(standaloneChangelog('a\nuses casework here\nb', keep, all), 'a\nb');
+  const sc = standaloneScripts({ 'install.sh': 'ALL="model-testing casework"\n', 'install.ps1': "$all = @('model-testing', 'casework')\n", 'install-mac.command': '# bash install.sh casework wiki-pages\n', 'install-windows.cmd': 'rem install.ps1 casework wiki-pages\n' }, keep, all);
+  assert.equal(sc['install.sh'], 'ALL="model-testing"\n');
+  assert.equal(sc['install.ps1'], "$all = @('model-testing')\n");
+  assert.equal(sc['install-mac.command'], '# bash install.sh model-testing\n');
+  assert.equal(sc['install-windows.cmd'], 'rem install.ps1 model-testing\n');
+});
+
+test('CLI: --only writes one package per named plugin, with no combined package, skills folder or start-here README', () => {
+  withRepo((repo) => {
+    const dist = join(repo, '.out-dist');
+    const out = join(repo, '.out-only');
+    const dr = spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/build-dist.mjs', import.meta.url)), '--repo', repo, '--out', dist], { encoding: 'utf8', timeout: 120_000 });
+    assert.equal(dr.status, 0, dr.stderr);
+    let r = cli('--repo', repo, '--dist', dist, '--out', out, '--only', 'casework, wiki-pages');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /wrote 2 standalone install ZIPs/);
+    assert.deepEqual(readdirSync(out).sort(), ['SHA256SUMS.txt', 'casework-install', 'casework-install.zip', 'wiki-pages-install', 'wiki-pages-install.zip']);
+    r = cli('--repo', repo, '--dist', dist, '--out', join(repo, '.out-bad'), '--only', 'nope');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /unknown plugins: nope/);
+  });
 });

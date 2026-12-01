@@ -46,7 +46,9 @@ Claude Code {{claude_min}} or later.
 {{#if has_requirements}}
 {{requirements}}
 {{/if}}
+{{#if !standalone}}
 Plugins: {{plugin_list}}
+{{/if}}
 {{#if earlier}}
 Earlier: {{earlier}}
 {{/if}}

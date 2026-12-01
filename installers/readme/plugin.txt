@@ -21,8 +21,10 @@ START HERE - Claude Code plugin: {{plugin}} {{version}} (Devran set, one plugin)
 3. READ THE GUIDE (folder guides/)
    {{plugin}}-user-guide.md   what it does, use cases, limits
    CHANGELOG.md          the changelog of this plugin
+{{#if !standalone}}
    The combined guide devran-user-guide.md (install, update, remove, earlier names, troubleshooting) is in
    the combined package devran-install, not in this folder.
+{{/if}}
 
 REQUIREMENTS
    - Claude Code {{claude_min}} or later (https://code.claude.com/docs/en/setup). The installer needs the
@@ -32,6 +34,7 @@ REQUIREMENTS
 {{requirements}}
 {{/if}}
 
+{{#if !standalone}}
 THE REST OF THE DEVRAN SET
    This is one package for one plugin. The set has seven plugins:
    {{plugin_list}}.
@@ -39,6 +42,13 @@ THE REST OF THE DEVRAN SET
    several packages one after the other ADDS the plugins to the same local catalogue named 'devran'
    (folder claude-plugins/devran in your home folder); installing a second package does not
    remove the first one. Installing this package again updates the plugin.
+{{/if}}
+{{#if standalone}}
+THE LOCAL CATALOGUE
+   The installer builds a local catalogue named 'devran' (folder claude-plugins/devran in your home folder)
+   and installs the plugin from it. Installing another package of the same kind later ADDS its plugin to
+   the same catalogue; it does not remove this one. Installing this package again updates the plugin.
+{{/if}}
 {{#if earlier}}
    The earlier plugin with the same purpose ({{earlier}}) is not removed by this installer. If it is
    installed, the installer prints a warning, because with both installed Claude sees the same skill twice,
@@ -66,10 +76,18 @@ CLAUDE.AI AND CLAUDE DESKTOP CHAT
 TO REMOVE
    Mac:     bash install.sh --uninstall
    Windows: powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+{{#if !standalone}}
    WARNING: this removes the 'devran' catalogue and ALL Devran plugins that are installed through it, not
    only {{plugin}}, and Claude Code deletes their saved data. The files stay in claude-plugins as
    devran.removed-* folders until you delete them. To keep the other plugins, install them again afterwards
    with their own packages.
+{{/if}}
+{{#if standalone}}
+   WARNING: this removes the 'devran' catalogue and ALL plugins that are installed through it, not
+   only {{plugin}}, and Claude Code deletes their saved data. The files stay in claude-plugins as
+   devran.removed-* folders until you delete them. To keep another plugin from this catalogue, install it
+   again afterwards with its own package.
+{{/if}}
 
 Windows: the installer runs PowerShell with a one-time execution-policy bypass for this script only. If your
 organisation enforces the policy by group policy, ask IT.

@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { writeZip } from './zip.mjs';
 import { MARKETPLACE_NAME, UPLOAD_CAPABLE_SKILLS, discover, pluginZipName, skillZipName } from './common.mjs';
 import { renderTemplate } from './template.mjs';
+import { assertStandalone, standaloneChangelog, standaloneScripts, standaloneText } from './standalone.mjs';
 
 export const COMBINED_PACKAGE = `${MARKETPLACE_NAME}-install`;
 export const packageName = (plugin) => `${plugin}-install`;
@@ -169,29 +170,42 @@ function render(text, source, src, own, flags) {
  * Builds the packages in memory. Returns { packages: { <name>: Map(relPath -> { data, mode }) }, top: Map }.
  * `readDist(name)` returns the Buffer of a ZIP in dist (plugin ZIPs and skill ZIPs).
  */
-export function buildPackages(treeRoot, readDist) {
+export function buildPackages(treeRoot, readDist, { only = null } = {}) {
   const src = loadSources(treeRoot);
   const packages = {};
+  // Standalone: only the named plugins, one package each, with nothing about the rest of the set in the texts.
+  const keep = only ? src.names.filter((n) => only.includes(n)) : null;
+  if (only) {
+    const unknown = only.filter((n) => !src.names.includes(n));
+    if (unknown.length) throw new Error(`--only names unknown plugins: ${unknown.join(', ')} (known: ${src.names.join(', ')})`);
+    if (!keep.length) throw new Error('--only names no plugin');
+  }
+  const scripts = keep ? standaloneScripts(src.scripts, keep, src.names) : src.scripts;
   const eolText = (text, eol = 'lf') => Buffer.from(toEol(text, eol), 'utf8');
   const launchers = (files) => {
-    for (const f of INSTALLER_FILES) files.set(f.name, { data: eolText(src.scripts[f.name], f.eol), mode: f.mode });
+    for (const f of INSTALLER_FILES) files.set(f.name, { data: eolText(scripts[f.name], f.eol), mode: f.mode });
   };
   const sums = (files, names) => names.slice().sort().map((n) => `${sha256(files.get(n).data)}  ${n}`).join('\n') + '\n';
   const text = (data) => ({ data: eolText(data), mode: 0o644 });
 
   // One package per plugin.
-  for (const n of src.names) {
+  for (const n of (keep ?? src.names)) {
     const i = src.info[n];
     const files = new Map();
     const zip = pluginZipName({ name: n, version: i.version });
     files.set(zip, { data: readDist(zip), mode: 0o644 });
     launchers(files);
-    files.set('README.txt', text(render(src.readme.plugin, 'installers/readme/plugin.txt', src, i, ['single'])));
+    const flags = keep ? ['single', 'standalone'] : ['single'];
+    const shape = (t) => (keep ? standaloneText(t, keep, src.names) : t);
+    files.set('README.txt', text(shape(render(src.readme.plugin, 'installers/readme/plugin.txt', src, i, flags))));
     files.set(CHECKSUMS_FILE, text(sums(files, [zip])));
-    files.set(`guides/${n}-user-guide.md`, text(render(src.guides[n], `installers/guides/${n}-user-guide.md`, src, i, ['single'])));
-    files.set('guides/CHANGELOG.md', text(src.changelogs[n]));
+    files.set(`guides/${n}-user-guide.md`, text(shape(render(src.guides[n], `installers/guides/${n}-user-guide.md`, src, i, flags))));
+    files.set('guides/CHANGELOG.md', text(keep ? standaloneChangelog(src.changelogs[n], keep, src.names) : src.changelogs[n]));
+    if (keep) assertStandalone(files, keep, src.names);
     packages[packageName(n)] = files;
   }
+
+  if (keep) return { packages, startHere: null, names: keep };
 
   // The combined package.
   {
@@ -272,7 +286,7 @@ export function writeInstallerOutput(out, built, { mtime }) {
     results.push({ file: `${name}.zip`, sha256: sha256(buf), bytes: buf.length });
   }
   results.sort((a, b) => (a.file < b.file ? -1 : 1));
-  writeFileSync(join(out, 'README.txt'), built.startHere.data);
+  if (built.startHere) writeFileSync(join(out, 'README.txt'), built.startHere.data);
   writeFileSync(join(out, CHECKSUMS_FILE), results.map((r) => `${r.sha256}  ${r.file}`).join('\n') + '\n');
   return results;
 }
