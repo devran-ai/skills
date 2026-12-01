@@ -87,6 +87,16 @@ function install(w, pkgDir, plugins = [], { uninstall = false, force = false, in
 }
 
 const tail = (text, n = 25) => text.split('\n').slice(-n).join('\n');
+/** The Result part of an installer's output: from its heading to the "Done." line. */
+const resultBlock = (out) => { const i = out.indexOf('==> Result'); const j = out.indexOf('Done.', i); return i < 0 ? '' : out.slice(i, j < 0 ? undefined : j); };
+/** The Result block lists each plugin of the devran marketplace once, with one Status line each, and nothing else. */
+function checkResultBlock(out, expected, d, label) {
+  const block = resultBlock(out);
+  const headers = block.split('\n').filter((l) => /@devran\s*$/.test(l)).length;
+  const statuses = block.split('\n').filter((l) => /^\s*Status:/.test(l)).length;
+  if (headers !== expected || statuses !== expected) d.push(`${label}: the Result block shows ${headers} plugin(s) and ${statuses} Status line(s), expected ${expected} of each\n${tail(block, 20)}`);
+  if (WIN && /[^\x00-\x7f]/.test(out)) d.push(`${label}: the output contains characters outside ASCII (a Windows console shows them as garbage)`);
+}
 const installedIds = (w) => {
   const f = join(w.cfg, 'plugins', 'installed_plugins.json');
   return existsSync(f) ? Object.keys(JSON.parse(readFileSync(f, 'utf8')).plugins ?? {}).sort() : [];
@@ -138,6 +148,7 @@ scenario('b', 'a per-plugin package installs exactly its plugin; a second packag
   r = install(w, unpack(w, `${p2.name}-install`));
   if (r.status !== 0) d.push(`${p2.name}: installer exit ${r.status}\n${tail(r.out)}`);
   if (!same(installedIds(w), ids([p1.name, p2.name]))) d.push(`after ${p2.name}: installed [${installedIds(w).join(' ')}], expected ${p1.name} and ${p2.name}`);
+  checkResultBlock(r.out, 2, d, `after ${p2.name}`);
   for (const p of [p1, p2]) compareInstalled(w, p, d);
   return d;
 });
