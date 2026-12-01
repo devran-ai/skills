@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 LTS (unreleased)
+
+- Fixed: Blueprint B (`generate --bdd`) failed on Windows with `ENOENT … open '…\src\flows\<case type>\given-….ts'`. A business flow was named after every Tosca name of its Gherkin step, so long block names gave a file name of about 270 characters, over the 255-character limit of Windows (macOS and Linux refuse it too, at 255 bytes). A flow function name or flow file name longer than 80 characters now keeps its first 71 characters and ends in `_` (function) or `-` (file) plus the first 8 hex digits of the SHA-256 of the full name, for example `givenPEGABlockOpenTheLoanRequestPortalAndMakeSureEveryPreconditionOfSte_680d0232` in `given-pegablock-open-the-loan-request-portal-and-make-sure-every-precon-4e68ed82.ts`. The same Tosca names always give the same name, so a rerun rewrites the same files; the step definitions import and call the capped names. Names of 80 characters or fewer, and Blueprint A, are unchanged.
+
+**Upgrade note (Blueprint B projects generated with 1.0.3 or earlier on macOS or Linux).** Only a flow whose name was over 80 characters is affected. A regenerate writes it under the new short name and changes the step definition file that imports it, so the proof hash of the tests using that step changes and L3 to L5 reopen for them. The flow file under the old long name is no longer referenced and is not removed: delete it by hand. If you edited that old flow, copy your change into the new file first.
+
 ## 1.0.3 LTS (2026-11-20)
 
 - Fixed: the mutation check (L3) left a mutant `inconclusive` instead of `killed` when the project folder was reached through a symbolic link or a Windows short name, for example under the macOS temp folder (`/var` is a link to `/private/var`). Stack frames name real paths, so they were not matched to the project. The project folder and every frame are now compared by their real paths. Generated files and the proof hash are unchanged, so existing proofs stay valid.

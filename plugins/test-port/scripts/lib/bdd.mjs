@@ -8,6 +8,7 @@
 //     what is really there, including the team's later edits.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
+import { createHash } from "node:crypto";
 import { ident, kebab } from "./generate.mjs";
 import { dirs } from "./layout.mjs";
 
@@ -30,6 +31,12 @@ const quoteGherkin = (v) => `"${String(v).replace(/"/g, '\\"')}"`;
 const cellEsc = (v) => String(v).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n/g, "\\n");
 const cellUnesc = (v) => String(v).replace(/\\(\\|\||n)/g, (_, c) => (c === "n" ? "\n" : c));
 const relImport = (fromRel, toRel) => { let r = relative(dirname(fromRel), toRel).replace(/\\/g, "/"); if (!r.startsWith(".")) r = "./" + r; return r; };
+// A business flow is named after the Tosca names of its Gherkin step, which can be hundreds of characters long, over
+// the 255-character file-name limit of Windows. Names longer than NAME_MAX keep their first characters and end in
+// sep + the first 8 hex digits of the SHA-256 of the full name: the same Tosca names always give the same short name,
+// so a rerun rewrites the same files, and different long names with the same start stay apart.
+export const NAME_MAX = 80;
+export const capName = (s, sep) => (s.length <= NAME_MAX ? s : `${s.slice(0, NAME_MAX - 9).replace(/[-_]+$/, "")}${sep}${createHash("sha256").update(s).digest("hex").slice(0, 8)}`);
 
 // ---------------------------------------------------------------- code scanning
 // Split one line into code and trailing comment (a // outside strings).
@@ -316,10 +323,11 @@ export function buildBdd(recs, { gen, caseType, pega }) {
     let t = text, v = 2;
     while (usedText.has(t)) t = text.replace(/( with)?$/, ` \\(variant ${v++}\\)$1`);
     usedText.add(t);
+    base = capName(base, "_");
     let fn = base, f = 2;
     while (usedFn.has(fn)) fn = `${base}${f++}`;
     usedFn.add(fn);
-    flows.push({ part: p0.kind, asWhen: !!p0.asWhen, inlined: p0.inlined ?? null, key: k, fn, file: `src/flows/${ct}/${kebab(fn)}.ts`, text: t, params, persona, others, code, names: p0.names, r0 });
+    flows.push({ part: p0.kind, asWhen: !!p0.asWhen, inlined: p0.inlined ?? null, key: k, fn, file: `src/flows/${ct}/${capName(kebab(fn), "-")}.ts`, text: t, params, persona, others, code, names: p0.names, r0 });
   }
   const flowOf = (pt) => flows.find((f) => f.key === groupKey(pt));
   const valuesOf = (flow, pt) => { const lits = literals(pt.code); return Object.fromEntries(flow.params.map((p) => [p.key, lits[p.firstPos].value])); };
