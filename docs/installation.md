@@ -39,13 +39,31 @@ Requires Claude Code 2.1.215 or later (2.1.292 or later for `aidd-orchestrator`)
 3. Load the plugin: run `/reload-plugins` in an open session, or start a new session.
 4. Check the result: `claude plugin list` shows the plugin with a Status line that shows it enabled. Typing `/` in a session lists its skills as `/<plugin>:<skill>`.
 
-Plugin names: `casework`, `model-testing`, `test-port`, `wiki-pages`, `author-voice`, `aidd-orchestrator`. The start command of each is in [Usage](../README.md#usage).
+Plugin names: `casework`, `model-testing`, `test-port`, `wiki-pages`, `author-voice`, `aidd-orchestrator`, `production-readiness`. Its catalog tag `production-readiness--v1.0.0` was pushed on 2026-12-01, and the marketplace install was checked after that. The start command of each is in [Usage](../README.md#usage).
 
 Scope. `claude plugin install` installs for you, in every project, by default (user scope). Add `--scope project` to enable the plugin for everyone who works in a repository (it writes to `.claude/settings.json`), or `--scope local` for yourself in one repository only.
 
 Pinning. The catalog entries point to release tags. To pin the marketplace itself to a tag or branch, Claude Code accepts a `#ref` suffix on a GitHub source, for example `devran-ai/skills#<ref>`.
 
-Private repository. While the repository is private, Claude Code clones it with the git credentials already on your machine and never prompts. For HTTPS, `gh auth login` and `gh auth setup-git` provide them. For SSH, the host must already be in `known_hosts` and the key must work without a passphrase prompt.
+Private repository. While the repository is private, Claude Code clones it with the git credentials already on your machine and never prompts. For HTTPS, `gh auth login` and `gh auth setup-git` provide them. For SSH, the host must already be in `known_hosts` and the key must work without a passphrase prompt. A `GITHUB_TOKEN` variable alone does not authenticate the background update check: it counts only through a git credential helper such as the one `gh` installs ([Claude Code docs](https://code.claude.com/docs/en/discover-plugins), read 2026-12-01).
+
+### From Windows PowerShell
+
+The marketplace route needs no release asset: the catalog entries are git references, so a draft or missing release does not matter. It does need access to the private repository (a GitHub account that can read `devran-ai/skills`) and a plugin whose catalog tag exists on the remote (all seven do). Checked 2026-12-01 on macOS, by a clean add and install into an empty configuration directory; not run on Windows.
+
+1. Prerequisites, once: Claude Code 2.1.215 or later, [Git for Windows](https://git-scm.com/download/win) on `PATH` (open a new terminal after installing it), and `git config --global core.longpaths true`.
+2. Give git a credential: `gh auth login`, then `gh auth setup-git`. Check with `git ls-remote https://github.com/devran-ai/skills.git`, which must list refs without a prompt.
+3. Remove an earlier `tosca` or `tosca-companion` plugin or skill first ([migration.md](migration.md)): a new name does not replace it, and both would answer the same requests.
+4. Add the catalog and install:
+
+```powershell
+claude plugin marketplace add devran-ai/skills
+claude plugin install model-testing@devran
+```
+
+5. Run `/reload-plugins` in an open session, or start a new one, then check with `claude plugin list`: it must show `model-testing@devran`, its version and `enabled`. Start with `/model-testing:model-testing help`.
+
+If the shorthand `devran-ai/skills` fails, Claude Code tried SSH first and fell back to HTTPS; set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` to skip the SSH attempt, or see [troubleshooting.md](troubleshooting.md#the-marketplace-cannot-be-added). The installer packages remain the route for people without access to the repository.
 
 ### casework needs Pega's Infinity Authoring plugin
 

@@ -5,7 +5,7 @@
 
 Claude Code plugins and agent skills for test engineering, case-based application work, wiki writing, author-voice drafting, AI-driven-development orchestration and production-readiness assessment. This repository is also a Claude Code plugin marketplace named `devran`.
 
-> **Status: pre-release.** The repository is private. Release drafts are built but not published, and the marketplace catalog names release tags that are not promoted yet. Installing from GitHub worked for all six plugins with git credentials ([docs/compatibility.md](docs/compatibility.md#install-from-the-github-marketplace)); it is not open to anyone without access to the repository.
+> **Status: pre-release.** The repository is private. Release drafts are built but not published, and the marketplace catalog names release tags that are not promoted yet. Installing from GitHub worked for the six earlier plugins on 2026-11-21 and for `production-readiness` and `model-testing` on 2026-12-01, with git credentials ([docs/compatibility.md](docs/compatibility.md#install-from-the-github-marketplace)); it is not open to anyone without access to the repository.
 
 **Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, PBC; Pegasystems Inc.; Tricentis GmbH; Microsoft Corporation; or Atlassian Pty Ltd, nor, for `author-voice`, by the social platforms its channel guides name. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
 
