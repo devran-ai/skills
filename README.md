@@ -29,7 +29,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 |---|---|---|---|
 | [`casework`](plugins/casework/README.md) | 1.0.8 (skill 4.1.6) | Designs, builds and tests case-based applications: case design, stories, rule fixes, PegaUnit, logs and results. | Pega Platform and Pega Infinity, through Pega's Infinity Authoring plugin |
 | [`model-testing`](plugins/model-testing/README.md) | 1.0.5 (skill 2.1.4) | Explains failed runs, errors and logs; reviews Modules; writes TestCases, TCPs and ExecutionLists. | Tricentis Tosca Commander (MCP server, TCShell or TCAPI) |
-| [`test-port`](plugins/test-port/README.md) | 1.0.3 | Migrates Tosca tests to a layered Playwright Test framework in TypeScript and proves every migrated test. | Tricentis Tosca and Playwright Test; optional Pega layer |
+| [`test-port`](plugins/test-port/README.md) | 1.0.4 | Migrates Tosca tests to a layered Playwright Test framework in TypeScript and proves every migrated test. | Tricentis Tosca and Playwright Test; optional Pega layer |
 | [`wiki-pages`](plugins/wiki-pages/README.md) | 1.0.1 (skill 1.2.3) | Writes, updates and reviews wiki pages such as runbooks, how-to guides and knowledge articles, and prepares them for publication. | Confluence and other wikis |
 | [`author-voice`](plugins/author-voice/README.md) | 2.0.3 (skill 2.0.3) | Drafts and reviews posts, articles and replies in your own voice, with an independent read-only reviewer agent. Never publishes. | LinkedIn, blogs and other channels (drafts only) |
 | [`aidd-orchestrator`](plugins/aidd-orchestrator/README.md) | 1.0.1 (skill 1.3.2) | Turns a Claude Code session into an orchestrator: scores and routes work to subagents and gates changes on re-run tests plus an independent review. | Claude Code |
@@ -125,7 +125,7 @@ Claude Code's documentation names plugin skills as `/<plugin>:<skill>`, so the c
 | `casework` | 1.0.8 | skill 4.1.x | 2026-11-17 |
 | `model-testing` | 1.0.5 | skill 2.1.x | 2026-11-17 |
 | `wiki-pages` | 1.0.1 | skill 1.2.x | 2026-11-17 |
-| `test-port` | 1.0.3 | plugin 1.0.x | 2026-11-17 |
+| `test-port` | 1.0.4 | plugin 1.0.x | 2026-11-17 |
 | `author-voice` | 2.0.3 | skill 2.0.x | 2026-11-18 |
 | `aidd-orchestrator` | 1.0.1 | skill 1.3.x | 2026-11-19 |
 

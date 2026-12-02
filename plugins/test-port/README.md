@@ -1,4 +1,4 @@
-# test-port (1.0.3 LTS)
+# test-port (1.0.4 LTS)
 
 A Claude Code plugin that migrates Tricentis Tosca Commander test suites to a Playwright Test (TypeScript) framework that the team owns afterwards, with a proven layer for Pega Platform™ and Pega Infinity™ applications. It has three parts:
 - a skill (`/test-port:migrate`);
@@ -22,7 +22,7 @@ It reads Tosca only through Commander's own MCP server, read-only, and installs 
 
 Docs: `CHANGELOG.md`, `skills/migrate/references/support-matrix.md` (proven combinations), `skills/migrate/references/data-boundary.md`, and in every generated Pega project `docs/runbooks.md` (in an existing project `<src>/docs/runbooks.md`).
 
-## Status (1.0.0 LTS, 2026-11-17; 1.0.1 changes no code; 1.0.2 changes only generator header text, see the upgrade note; 1.0.3 fixes mutation verdicts behind symlinked folders)
+## Status (1.0.0 LTS, 2026-11-17; 1.0.1 changes no code; 1.0.2 changes only generator header text, see the upgrade note; 1.0.3 fixes mutation verdicts behind symlinked folders; 1.0.4 shortens long Blueprint B flow names for Windows)
 
 **Upgrade note (1.0.2).** The generator header changed from `tosca-to-playwright` to `test-port` in every generated file. Regenerating a project proven with an earlier version rewrites that header; the proof hash changes, so L3 to L5 reopen and must be re-proven; files you edited receive `.t2p-new` copies: the newly generated version, which differs from the earlier generated version only in that header (your edited file is left as it is). Details: `CHANGELOG.md`. The evidence below was gathered with 1.0.0 code and counts for a project only while its generated code is unchanged.
 
@@ -50,7 +50,7 @@ Docs: `CHANGELOG.md`, `skills/migrate/references/support-matrix.md` (proven comb
 
 ## Maintenance window (best effort)
 - **What it covers:** Tosca Commander 26.1.x with its MCP add-in; Pega Infinity 26.1 Constellation; @playwright/test 1.65.x (migrated code compiles from 1.44); playwright-bdd 9.2.1; Node.js 22 and 24; Windows 11 and macOS.
-- **LTS line:** plugin 1.0.x (this plugin has no separate skill version), 12 months from 2026-11-17 (1.0.0 LTS release); current plugin 1.0.3.
+- **LTS line:** plugin 1.0.x (this plugin has no separate skill version), 12 months from 2026-11-17 (1.0.0 LTS release); current plugin 1.0.4.
 - **What gets a patch release (1.0.x):** security and correctness fixes only. A published version is never rebuilt: every change gets a new version number and its own CHANGELOG entry.
 - **A new Playwright minor:** taken in through the generated Dependabot canary and `npm run check` (`check-ci`), then recorded in the support matrix.
 - **Install and update:** from the `devran` marketplace (`claude plugin marketplace add devran-ai/skills`, then `claude plugin install test-port@devran`); the catalog becomes installable with the first promoted release.
