@@ -38,8 +38,21 @@ function Start-Command($p) { if ($p -eq 'test-port') { return '/test-port:migrat
 # Run claude without letting its stderr (warnings, "not found") stop the script; return the exit code too.
 function Invoke-Claude {
   $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  try { $out = & $script:ClaudeExe @args 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $old }
+  # claude writes UTF-8; read it as UTF-8 whatever code page the console has (this can fail without a console).
+  $oldEnc = $null
+  try { $oldEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { $oldEnc = $null }
+  try { $out = & $script:ClaudeExe @args 2>&1 | ForEach-Object { "$_" } } finally {
+    $ErrorActionPreference = $old
+    if ($oldEnc) { try { [Console]::OutputEncoding = $oldEnc } catch { } }
+  }
   return [pscustomobject]@{ Out = $out; Code = $LASTEXITCODE }
+}
+
+# One line of claude's output as plain ASCII: the check mark, cross, pointer and dash become words or signs, any other
+# character outside ASCII is dropped (a console with a legacy code page shows them as garbage).
+function ConvertTo-AsciiLine($line) {
+  $s = "$line".Replace([string][char]0x2714, 'ok').Replace([string][char]0x2718, 'FAILED').Replace([string][char]0x276F, '>').Replace([string][char]0x2014, '-')
+  return ($s -replace '[^\x20-\x7E]', '').TrimEnd()
 }
 
 # ---- arguments ----
@@ -207,10 +220,10 @@ function Install-From {
   foreach ($p in (Get-AllNames $target)) { Invoke-Claude plugin uninstall "$p@$market" --keep-data | Out-Null }
   Invoke-Claude plugin marketplace remove $market | Out-Null
   $r = Invoke-Claude plugin marketplace add $target
-  if ($r.Code -ne 0) { $r.Out | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
+  if ($r.Code -ne 0) { $r.Out | Select-Object -Last 8 | ForEach-Object { Write-Host (ConvertTo-AsciiLine $_) }; return $false }
   foreach ($p in (Get-InstalledNames)) {
     $r = Invoke-Claude plugin install "$p@$market"
-    if ($r.Code -ne 0) { $r.Out | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
+    if ($r.Code -ne 0) { $r.Out | Select-Object -Last 8 | ForEach-Object { Write-Host (ConvertTo-AsciiLine $_) }; return $false }
   }
   return $true
 }
@@ -231,7 +244,15 @@ Get-ChildItem $Dest -Directory -Filter "$market.old-*" -ErrorAction SilentlyCont
 
 Step "Result"
 $after = (Invoke-Claude plugin list).Out
-$after | Select-String -Pattern '@devran|Version:|Status:|Error:'
+# Only the blocks of plugins from the devran marketplace: a header line (plugin@marketplace) opens a block, and the next
+# header, of any marketplace, closes it, so other plugins' Version and Status lines are not attributed to ours.
+$show = $false
+foreach ($raw in $after) {
+  $line = ConvertTo-AsciiLine $raw
+  $t = $line.TrimStart()
+  if ($t -match '^(>\s+)?\S+@\S+$') { $show = $t -like '*@devran' }
+  if ($show -and ($t -match '^(>\s+)?\S+@devran$|^(Version|Status|Error):')) { Write-Host $line }
+}
 if (((Get-InstalledNames) -contains 'casework') -and (($after -join "`n") -like '*Dependency "infinity-authoring@Pega"*')) {
   Write-Host ""
   Write-Host "NOTE: casework is installed but cannot load yet. It needs Pega's Infinity Authoring plugin (infinity-authoring@Pega), which this package does not contain." -ForegroundColor Yellow

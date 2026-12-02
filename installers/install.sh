@@ -235,7 +235,9 @@ ls -d "$DEST/$MARKET".old-* 2>/dev/null | sort -r | tail -n +3 | while read -r d
 
 step "Result"
 LIST="$("$CLAUDE" plugin list 2>&1 || true)"
-printf '%s\n' "$LIST" | grep -A5 '@devran' | grep -E '@devran|Version:|Status:|Error:' || true
+# Only the blocks of plugins from the devran marketplace: a header line (plugin@marketplace) opens a block, and the next
+# header, of any marketplace, closes it, so other plugins' Version and Status lines are not attributed to ours.
+printf '%s\n' "$LIST" | awk '/^[^A-Za-z0-9]*[A-Za-z0-9._-]+@[A-Za-z0-9._-]+ *$/ { show = ($0 ~ /@devran *$/) } show && (/@devran *$/ || /^ *(Version|Status|Error):/)' || true
 if in_list casework "$(installed_names | tr '\n' ' ')" && printf '%s\n' "$LIST" | grep -A5 'casework@devran' | grep -qF 'infinity-authoring'; then
   echo
   echo "NOTE: casework is installed but cannot load yet. It needs Pega's Infinity Authoring plugin (infinity-authoring@Pega), which this package does not contain."
