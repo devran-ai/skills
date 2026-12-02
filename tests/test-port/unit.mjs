@@ -9,7 +9,7 @@ import { join, dirname } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { compare } from "../../plugins/test-port/scripts/lib/compare.mjs";
-import { label, regexShape, toWords, fromWords } from "../../plugins/test-port/scripts/lib/bdd.mjs";
+import { label, regexShape, toWords, fromWords, expandBdd } from "../../plugins/test-port/scripts/lib/bdd.mjs";
 import { writeProject, buildProject, negativeNameNote } from "../../plugins/test-port/scripts/lib/project.mjs";
 import { ciFiles } from "../../plugins/test-port/scripts/lib/ci.mjs";
 const results = [];
@@ -176,6 +176,39 @@ check("bdd: Tosca dates in words round-trip exactly; other values unchanged", ["
     tests: [{ ...test("T3", "Change password", "Welcome, *"), steps: [{ ...test("T3", "x", "y").steps[0], values: [v("T3-1", "U", "User name", "{CP[User]}"), v("T3-2", "P", "Password", "<t2p:secret>"), v("T3-4", "N", "New password", "<t2p:secret>")] }] }] };
   const cpAll = Object.entries(buildProject(cp, { layered: true }).files).filter(([k]) => /\.ts$/.test(k)).map(([, x]) => x).join("\n");
   check("a step with two hidden values (change password) never falls back to the account password", /t2p\.secret\("Password"\)/.test(cpAll) && !/\{ user: /.test(cpAll), cpAll.match(/t2p\.secret\([^)]*\)[^;]*/g)?.join(" | "));
+}
+// 1.0.4 (backlog item 20): Blueprint B named a business flow and its file after every Tosca name of the Gherkin step;
+// long block names gave a 269-character file name, which Windows refuses (ENOENT). Names are now capped with a hash.
+{
+  const mod = { id: "M", name: "Form", nodePath: "/M", type: "XModule", props: { Engine: "Html" }, engine: "Html", attrs: {
+    A: { id: "A", name: "Amount", props: { Id: "a", Tag: "INPUT" }, interfaceType: "TextBox" },
+    R: { id: "R", name: "Result", props: { Id: "r", Tag: "P" } } } };
+  const v = (id, attrId, name, value, actionMode = "Input") => ({ id, name, attrId, actionMode, value, dataType: "String", operator: null, property: null, condition: null, disabled: false, children: [] });
+  const step = (id, name, values) => ({ kind: "step", id, name, moduleId: "M", moduleMissing: false, condition: null, repetition: null, disabled: false, values });
+  const folder = (id, name, children) => ({ kind: "folder", id, name, condition: null, disabled: false, children });
+  // Two long names per precondition: together far over 255 characters. Tests T1/T2 share theirs, T3 has three others that
+  // start with the same 100 characters, so only the hash keeps the two flows apart.
+  const LONG = (i) => `PEGA - Block - Open the loan request portal and make sure every precondition of step ${i} is satisfied for the officer persona before anything else runs`;
+  const test = (id, name, amount, pre) => ({ id, name, nodePath: `/T/${name}`, key: `tosca:tc:${id}`, workState: "COMPLETED", manual: false, isTemplate: false, disabled: false, template: null, unresolved: [], ownTcps: {}, configs: [], sourceHash: id,
+    steps: [folder(`${id}-p`, "Precondition", pre.map((n, i) => folder(`${id}-p${i}`, LONG(n), [step(`${id}-s${i}`, "Fill", [v(`${id}-v${i}`, "A", "Amount", String(n))])]))),
+      folder(`${id}-x`, "Process", [step(`${id}-c`, "Fill", [v(`${id}-3`, "A", "Amount", amount)])]),
+      folder(`${id}-v`, "Verify", [step(`${id}-d`, "Check", [v(`${id}-4`, "R", "Result", "OK", "Verify")])])] });
+  const model = { format: 1, snapshot: null, modules: { M: mod }, blocks: {}, configs: [], unresolved: [],
+    tests: [test("T1", "Loan - Submit - Small amount", "100", [1, 2]), test("T2", "Loan - Submit - Large amount", "900", [1, 2]), test("T3", "Loan - Submit - Other start", "500", [3, 4, 5])] };
+  const opts = { layered: true, bdd: true, caseType: "Loan Request" };
+  const built = buildProject(model, opts);
+  const paths = Object.keys(built.files);
+  const longest = Math.max(...paths.flatMap((p) => p.split("/").map((s) => s.length)));
+  const givens = paths.filter((p) => /^src\/flows\/loan-request\/given-/.test(p));
+  check("bdd: long Tosca names give flow file names under 100 characters (Windows limit 255)", longest < 100 && givens.length === 2 && LONG(1).length * 2 > 255, `${longest}: ${paths.filter((p) => p.split("/").some((s) => s.length >= 100)).join(", ")}`);
+  check("bdd: capped names are the same on a rerun, so a regenerate rewrites the same files", JSON.stringify(Object.keys(buildProject(model, opts).files)) === JSON.stringify(paths) && JSON.stringify(Object.keys(buildProject({ ...model, tests: [...model.tests].reverse() }, opts).files).sort()) === JSON.stringify([...paths].sort()), paths.join(", "));
+  const fns = givens.map((p) => /export async function (\w+)\(/.exec(built.files[p])?.[1]);
+  const steps = built.files["steps/loan-request/given.steps.ts"] ?? "";
+  check("bdd: capped flow names stay unique, short, and the step definitions import and call them", new Set(fns).size === 2 && fns.every((f) => f && f.length <= 81 && /_[0-9a-f]{8}$/.test(f) && steps.includes(`await ${f}(`)) && givens.every((p) => steps.includes(`from '../../${p.replace(/\.ts$/, "")}'`)), JSON.stringify({ fns, steps: steps.slice(0, 600) }));
+  const dir = mk("t2p-unit-bdd-long-");
+  for (const [rel, content] of Object.entries(built.files)) { mkdirSync(join(dir, dirname(rel)), { recursive: true }); writeFileSync(join(dir, rel), content); }
+  const expanded = expandBdd(dir);
+  check("bdd: every scenario step resolves to its definition and business flow on disk", expanded.length === 3 && expanded.every((s) => !s.missing.length && s.steps.filter((st) => st.keyword === "Given").every((st) => st.flow && fns.includes(st.flow.name))), JSON.stringify(expanded.map((s) => [s.name, s.missing, s.steps.map((st) => st.flow?.name ?? null)])));
 }
 {
   const out = execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "..", "..", "plugins", "test-port", "scripts", "t2p.mjs"), "--help"], { encoding: "utf8" });
