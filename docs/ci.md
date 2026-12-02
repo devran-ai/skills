@@ -32,7 +32,7 @@ Coverage is Node's built-in (`--experimental-test-coverage`, macOS and Linux) fo
 
 Windows jobs set `core.longpaths=true` before checkout, because without it a long path can be dropped silently. `check-checkout.sh` fails the job when any tracked file is missing from the working tree or the working tree differs from the commit.
 
-**Installer job (`installer`).** `scripts/check-installers.mjs` is the one script behind it (scenarios a to f), so the same run works locally. It builds nothing itself: the job builds `dist/` and `dist-install/` first and runs `check-packages --installers` on them.
+**Installer job (`installer`).** `scripts/check-installers.mjs` is the one script behind it (scenarios a to f, and g with `--standalone`), so the same run works locally. It builds nothing itself: the job builds `dist/`, `dist-install/` and a standalone build `dist-install-standalone/` (`build-installers.mjs --only model-testing,test-port`) first and runs `check-packages --installers` on `dist-install/`. Scenario g takes the standalone packages: no other plugin name and no `devran-install` in any of their files, a first and a second package install, the Result block shows each plugin once with one `Status:` line, a standalone package installed over a catalogue that holds every plugin leaves them all in place, and its `--uninstall` removes the whole catalogue.
 
 | Scenario | What runs | Passes when |
 |---|---|---|
@@ -195,8 +195,9 @@ node tests/run-plugin-tests.mjs          # light; add --full for the Playwright 
 node scripts/build-dist.mjs --out dist
 node scripts/check-packages.mjs --dist dist
 node scripts/build-installers.mjs --dist dist --out dist-install
+node scripts/build-installers.mjs --dist dist --only model-testing,test-port --out dist-install-standalone
 node scripts/check-packages.mjs --dist dist --installers dist-install
-CLAUDE_BIN=<claude> node scripts/check-installers.mjs --installers dist-install --dist dist
+CLAUDE_BIN=<claude> node scripts/check-installers.mjs --installers dist-install --dist dist --standalone dist-install-standalone
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/check-install-parity.mjs \
   --dist dist --repo "$PWD" --sha "$(git rev-parse HEAD)"
 CLAUDE_BIN=<claude> CLAUDE_CONFIG_DIR=<empty dir> node scripts/measure-install-paths.mjs \

@@ -262,16 +262,17 @@ jobs:
           [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "HEAD is not the expected commit" >&2; exit 1; }
           node scripts/build-dist.mjs --out dist
           node scripts/build-installers.mjs --dist dist --out dist-install
+          node scripts/build-installers.mjs --dist dist --only model-testing,test-port --out dist-install-standalone
 
       - name: Package checks of the install packages (files, ZIPs, checksums, line endings, exec bits)
         if: steps.have.outputs.present == 'true'
         run: node scripts/check-packages.mjs --dist dist --installers dist-install
 
-      - name: Run the installers (combined and per-plugin package, missing ZIP, Claude running, uninstall, launcher)
+      - name: Run the installers (combined, per-plugin and standalone package, missing ZIP, Claude running, uninstall, launcher)
         if: steps.have.outputs.present == 'true'
         # Every child gets its own CLAUDE_CONFIG_DIR and DEST under the system temp dir (scripts/check-installers.mjs);
         # CLAUDE_BIN comes from the setup-claude action. Nothing here calls a model or needs a login.
-        run: node scripts/check-installers.mjs --installers dist-install --dist dist 2>&1 | tee "$RUNNER_TEMP/installer.log"
+        run: node scripts/check-installers.mjs --installers dist-install --dist dist --standalone dist-install-standalone 2>&1 | tee "$RUNNER_TEMP/installer.log"
 
       - name: Installer result in the job summary
         if: always()
