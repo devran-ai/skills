@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.0.4 LTS (unreleased)
+## 1.0.4 LTS (2026-12-02)
 
 - Fixed: Blueprint B (`generate --bdd`) failed on Windows with `ENOENT … open '…\src\flows\<case type>\given-….ts'`. A business flow was named after every Tosca name of its Gherkin step, so long block names gave a file name of about 270 characters, over the 255-character limit of Windows (macOS and Linux refuse it too, at 255 bytes). A flow function name or flow file name longer than 80 characters now keeps its first 71 characters and ends in `_` (function) or `-` (file) plus the first 8 hex digits of the SHA-256 of the full name, for example `givenPEGABlockOpenTheLoanRequestPortalAndMakeSureEveryPreconditionOfSte_680d0232` in `given-pegablock-open-the-loan-request-portal-and-make-sure-every-precon-4e68ed82.ts`. The same Tosca names always give the same name, so a rerun rewrites the same files; the step definitions import and call the capped names. Names of 80 characters or fewer, and Blueprint A, are unchanged.
+- Checked on Windows (2 December 2026, a Tosca machine, the pilot workspace of 17 tests): Blueprint B `generate` exits 0 and writes 3 feature files and 6 flows, the longest file name 83 characters (269 before); `verify --run --stability 2 --mutate-checks full` gives 17 of 17 tests L1 to L4 and 108 of 108 mutants killed; `compare` gives the same verdict as Tosca for all 17 and `report --strict` exits 0. Blueprint A output is unchanged.
 
 **Upgrade note (Blueprint B projects generated with 1.0.3 or earlier on macOS or Linux).** Only a flow whose name was over 80 characters is affected. A regenerate writes it under the new short name and changes the step definition file that imports it, so the proof hash of the tests using that step changes and L3 to L5 reopen for them. The flow file under the old long name is no longer referenced and is not removed: delete it by hand. If you edited that old flow, copy your change into the new file first.
 
