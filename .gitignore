@@ -6,6 +6,7 @@ __MACOSX/
 node_modules/
 dist/
 dist-install/
+dist-install-standalone/
 __pycache__/
 *.pyc
 

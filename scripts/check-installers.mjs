@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Runs the built install packages for real, in an isolated Claude config dir and an isolated DEST, and checks what
 // they install. Needs the Claude Code CLI ($CLAUDE_BIN, default "claude" on PATH); calls no model and needs no login.
-// Usage: node scripts/check-installers.mjs --installers <dir> --dist <dir>
+// Usage: node scripts/check-installers.mjs --installers <dir> --dist <dir> [--standalone <dir>]
 //   --installers  the output of scripts/build-installers.mjs
+//   --standalone  optional: the output of build-installers.mjs --only <a,b> (two or more plugins); adds scenario g
 //   --dist        the folder build-dist wrote; the installed trees are compared with the plugin ZIPs in it
 // Scenarios (docs/ci.md, job "installer"):
 //   a  the combined package installs all plugins; each installed tree equals its plugin ZIP
@@ -12,6 +13,8 @@
 //   e  --uninstall removes every Devran plugin and the devran marketplace
 //   f  the double-click launcher works without a terminal: install-windows.cmd without stdin (Windows),
 //      install-mac.command with only Enter on stdin (macOS and Linux)
+//   g  (with --standalone) a standalone package names no plugin outside its set, installs, adds the second one, leaves
+//      a catalogue that holds other plugins whole, and --uninstall removes the whole catalogue
 // Every child process gets its own CLAUDE_CONFIG_DIR and DEST under the system temp dir; the real ~/.claude and
 // ~/claude-plugins are never touched. Exit: 0 all scenarios passed, 1 a scenario failed, 2 usage error.
 import './lib/require-node.mjs';
@@ -28,11 +31,12 @@ const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
 const INSTALL_TIMEOUT_MS = 600_000;
 
 const args = (() => {
-  try { return parseArgs(process.argv.slice(2), { installers: { default: null }, dist: { default: null } }); } catch (e) { console.error(`error: ${e.message}`); process.exit(2); }
+  try { return parseArgs(process.argv.slice(2), { installers: { default: null }, dist: { default: null }, standalone: { default: null } }); } catch (e) { console.error(`error: ${e.message}`); process.exit(2); }
 })();
-if (!args.installers || !args.dist) { console.error('usage: check-installers.mjs --installers <dir> --dist <dir>'); process.exit(2); }
+if (!args.installers || !args.dist) { console.error('usage: check-installers.mjs --installers <dir> --dist <dir> [--standalone <dir>]'); process.exit(2); }
 const installersDir = resolve(args.installers);
 const distDir = resolve(args.dist);
+const standaloneDir = args.standalone ? resolve(args.standalone) : null;
 
 const root = mkdtempSync(join(tmpdir(), 'devran-e2e-'));
 let counter = 0;
@@ -67,8 +71,8 @@ function world(label) {
   return { cfg, dest, unz, env };
 }
 
-function unpack(w, name) {
-  extractZip(readFileSync(join(installersDir, `${name}.zip`)), w.unz);
+function unpack(w, name, dir = installersDir) {
+  extractZip(readFileSync(join(dir, `${name}.zip`)), w.unz);
   return join(w.unz, name);
 }
 
@@ -225,6 +229,61 @@ scenario('f', WIN ? 'install-windows.cmd installs without a terminal (no stdin)'
   if (!same(installedIds(w), ids([p1.name]))) d.push(`installed: [${installedIds(w).join(' ')}], expected ${p1.name}`);
   return d;
 });
+
+/** Every file of a folder (relative paths) except ZIPs, for text checks of an unpacked package. */
+function textFiles(dir, base = dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...textFiles(p, base));
+    else if (!e.name.endsWith('.zip')) out.push(p.slice(base.length + 1));
+  }
+  return out;
+}
+
+if (standaloneDir) {
+  scenario('g', 'a standalone package names no other plugin, installs, adds the second one, keeps a catalogue that holds others, and uninstall removes it all', () => {
+    const d = [];
+    const set = readdirSync(standaloneDir).filter((n) => n.endsWith('-install.zip')).map((n) => n.replace(/-install\.zip$/, '')).sort();
+    if (set.length < 2) return [`--standalone ${standaloneDir} holds fewer than two packages: [${set.join(' ')}]`];
+    const outside = plugins.map((p) => p.name).filter((n) => !set.includes(n));
+    const [s1, s2] = set;
+
+    const w1 = world('g1');
+    const p1 = unpack(w1, `${s1}-install`, standaloneDir);
+    const p2 = unpack(w1, `${s2}-install`, standaloneDir);
+    for (const pkg of [p1, p2]) {
+      for (const f of textFiles(pkg)) {
+        const text = readFileSync(join(pkg, f), 'utf8');
+        for (const n of [...outside, 'devran-install']) if (text.includes(n)) d.push(`${pkg.split(/[\\/]/).pop()}/${f} names ${n}`);
+      }
+    }
+    let r = install(w1, p1);
+    if (r.status !== 0) d.push(`${s1}: installer exit ${r.status}\n${tail(r.out)}`);
+    if (!same(installedIds(w1), ids([s1]))) d.push(`after ${s1}: installed [${installedIds(w1).join(' ')}], expected only ${s1}`);
+    checkResultBlock(r.out, 1, d, `after ${s1}`);
+    r = install(w1, p2);
+    if (r.status !== 0) d.push(`${s2}: installer exit ${r.status}\n${tail(r.out)}`);
+    if (!same(installedIds(w1), ids([s1, s2]))) d.push(`after ${s2}: installed [${installedIds(w1).join(' ')}], expected ${s1} and ${s2}`);
+    checkResultBlock(r.out, 2, d, `after ${s2}`);
+
+    // A catalogue that already holds every plugin: a standalone package must leave the others in it, and its uninstall removes all.
+    const w2 = world('g2');
+    const all = plugins.map((p) => p.name);
+    r = install(w2, unpack(w2, 'devran-install'));
+    if (r.status !== 0) { d.push(`combined install: exit ${r.status}\n${tail(r.out)}`); return d; }
+    const sp = unpack(w2, `${s1}-install`, standaloneDir);
+    r = install(w2, sp);
+    if (r.status !== 0) d.push(`${s1} over the full catalogue: exit ${r.status}\n${tail(r.out)}`);
+    if (!same(installedIds(w2), ids(all))) d.push(`after ${s1} over the full catalogue: installed [${installedIds(w2).join(' ')}], expected all [${all.join(' ')}]`);
+    if (!same(devranPlugins(w2), [...all].sort())) d.push(`the catalogue folder holds [${devranPlugins(w2).join(' ')}], expected all [${all.join(' ')}]`);
+    r = install(w2, sp, [], { uninstall: true });
+    if (r.status !== 0) d.push(`standalone uninstall: exit ${r.status}\n${tail(r.out)}`);
+    if (installedIds(w2).length) d.push(`after the standalone uninstall: still installed [${installedIds(w2).join(' ')}]`);
+    if (marketplaceListed(w2)) d.push('after the standalone uninstall: the devran marketplace is still registered');
+    return d;
+  });
+}
 
 let failed = 0;
 try {
