@@ -63,7 +63,7 @@ Score once with the rubric in `${CLAUDE_SKILL_DIR}/references/routing.md`: spec 
 
 Parts below D 4 are merged into one task and routed again. S/M/L stay as report labels (S ≈ R0, M ≈ R1, L ≈ R2/R3).
 
-**Model and effort** come from `routing.md` §3 and are passed on every Agent call (`model`, `effort`): cheap models for lookups and docs, `sonnet` for implementation, `opus` for architecture, and a reviewer on a model different from the author's. No `xhigh`, `max` or `fable` unless the user asks.
+**Model and effort** come from `routing.md` §3 and are passed on every Agent call (`model`, `effort`); the reviewer runs on a model different from the author's. No `xhigh`, `max` or `fable` unless the user asks.
 
 **Hard limits** — count every Agent call in `spawns` and check the cap (`routing.md` §4) before each one: R1 = 1 writer + 1 reviewer per round; R2 = ≤ 3 writers at once; R3 = ≤ 1 per task, ≤ 2 open at once, never for a part R1 can do. Within the cap no OK is needed; beyond it, the user's.
 
@@ -78,7 +78,7 @@ A worker reports **blocked** → send the decision or information to the same wo
 ## Step 4 — Verification gate
 
 Follow `${CLAUDE_SKILL_DIR}/references/review-protocol.md`. In short:
-1. Pin the commit (`rev-parse HEAD`); the worktree must be clean. Run the checks yourself on it, output to a log, **exit code kept**; non-zero is red whatever the tail shows. A new commit needs a new run.
+1. Pin the commit (`rev-parse HEAD`), then run `git -C <worktree> status --porcelain --untracked-files=all`: any output goes back to the author, before any check. Run the checks yourself on it, output to a log, **exit code kept**; non-zero is red whatever the tail shows. A new commit needs a new run.
 2. Scope and integrity: diff against the declared file set; changes to what the checks run, deleted assertions and new skips are caught here.
 3. Green → one fresh reviewer on the real diff of that commit. Required for every subagent writer change; R0 changes get one only when risk = 2. **Risk 2, any route:** the same single reviewer runs at high effort and also checks the security scenarios.
 4. You judge: valid BLOCKER/MAJOR → one fix list to the author; invalid → rejected with a reason (shown in the report); MINORs → for the user.
@@ -120,7 +120,7 @@ T-XXX <title> — verified | partial | blocked
 Route: D=<n> risk=<n> <R0–R3>; workers <role:model/effort>; spawns <n>
 Change: <1–2 sentences>
 Where: <branch refs/heads/…, worktree path, or files>
-Evidence: <checks on <sha> (clean tree) + exit code, merge-candidate checks, criteria met>
+Evidence: <status --porcelain on <sha>: empty | what it listed>; <checks + exit code, merge-candidate checks, criteria met>
 Review: <reviewer model/effort and verdict, or "none (R0, risk < 2)">; rejected BLOCKER/MAJOR: <each with the reason, or "none">
 Not verified / risks: <if any>
 Needs your decision: <merge, MINOR findings, follow-ups>
