@@ -1,6 +1,6 @@
-# aidd-orchestrator 1.3.2 LTS
+# aidd-orchestrator 1.3.3 LTS
 
-Turns one Claude Code session into the orchestrator for one directory. It clarifies each task, writes acceptance criteria, scores difficulty and risk, and takes the cheapest route that can do the work (the session itself, one subagent, parallel subagents, or a side session only when needed), with model and effort chosen before hand-over. Delegated and non-trivial changes are gated on tests plus an independent review. It never merges, pushes or deletes without your yes.
+Turns one Claude Code session into the orchestrator for one directory. It clarifies each task, writes acceptance criteria, scores difficulty and risk, and takes the cheapest route that can do the work (the session itself, one subagent, parallel subagents, or a side session only when needed), with model and effort chosen before hand-over. Every change is gated on checks it re-runs on a clean, pinned commit; delegated and risk-2 changes also get an independent review, and a merge reaches your default branch only after the merged result passes. It never merges, pushes or deletes without your yes.
 
 Status: the marketplace and the release assets become available with the first promoted release of https://github.com/devran-ai/skills. Until then, the steps below describe the intended channels. The commands come from Claude Code's documentation and have not been run against this repository yet.
 
@@ -28,13 +28,16 @@ The plugin ships the nine agents as `aidd-orchestrator:<name>`. The skill's setu
 
 ## Use
 1. In the project directory, run `/aidd-orchestrator:aidd-orchestrator setup`. Approve the items it proposes: git, `CLAUDE.md`, `docs/tasks/LEDGER.md`, `.claude/agents/` and, with a git remote, `worktree.baseRef: "head"` in `.claude/settings.json` (so new worktrees include your local merges).
-2. If `.claude/agents/` was created, restart the session, as the skill will ask you to. New agents load only after a restart.
+2. Until you restart, the skill uses the plugin's own agents (`aidd-orchestrator:<name>`); project copies in `.claude/agents/` load after a restart. After a plugin update, setup offers to update project copies that are older than the plugin.
 3. Give tasks with `/aidd-orchestrator:aidd-orchestrator <task>`. The ledger keeps state, so a new session picks up where the last one stopped.
 
 The skill only runs when you invoke it (`disable-model-invocation: true`).
 
 ## Cost
 Multi-agent work uses several times the tokens of a single session, and each side session pays a full session start before any work. The skill keeps this down: small work stays in the session, side sessions are opened only when needed (at most one per task), at most 3 writers run at once, and each worker gets the cheapest model and effort that fit the task. Check `/usage` after the first few tasks.
+
+## Scope
+This is a development workflow for one Claude Code session and one repository. It is not an agent runtime, it does not make Claude Code compliant with any regulation, and it does not decide where your data is processed. For data residency, use Claude Code's own Amazon Bedrock or Google Vertex AI settings; for an audit trail of tool calls, Claude Code's OpenTelemetry export. Questions about legal obligations need your own legal review.
 
 ## Support
 LTS line 1.3.x, supported for 12 months from 2026-11-19. Patch releases carry security and correctness fixes only, each with a CHANGELOG entry; a published version is never rebuilt. Results on your projects depend on your test suite.

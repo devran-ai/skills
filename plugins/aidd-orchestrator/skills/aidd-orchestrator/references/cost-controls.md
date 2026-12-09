@@ -24,7 +24,7 @@ Spend scales with how often this conversation is re-sent and how large it is, pl
 - One ledger update per state change; no polling; few session-management calls.
 - Keep this session's model and effort unchanged within a task: a change can invalidate the prompt cache, and the next request then pays for the whole context again.
 - Long idle gaps also expire the prompt cache; another reason to keep this conversation lean.
-- After 3 closed tasks or ~40 of your own turns, suggest a fresh session; `/aidd-orchestrator` resumes from the ledger. `/clear` (or a new session) between unrelated work; `/compact <focus>` keeps decisions, open issues and active workers.
+- After 3 closed tasks or ~40 of your own turns, suggest a fresh session; `/aidd-orchestrator:aidd-orchestrator` resumes from the ledger. `/clear` (or a new session) between unrelated work; `/compact <focus>` keeps decisions, open issues and active workers.
 
 ## Monitoring
 

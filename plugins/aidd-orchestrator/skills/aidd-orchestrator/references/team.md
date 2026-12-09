@@ -12,7 +12,7 @@ Read before the first writer of an R1–R3 task. Ten roles: you (the orchestrato
 | `debugger` | A failure whose cause is unknown | sonnet / high | Yes, minimal fix |
 | `reviewer` | Every delegated writer change, and any risk-2 change (R0 included) | opus / medium | No |
 | `security-reviewer` | Only a concrete specialist need (crypto, authentication protocol, sandboxing) | opus / high | No |
-| `docs-writer` | Public behavior, API or setup changed | haiku / low | Yes, docs only |
+| `docs-writer` | Public behavior, API or setup changed | haiku / medium | Yes, docs only |
 | `integrator` | After merging the parts of an R2/R3 task | sonnet / medium | No — runs the full suite and reports |
 
 The values you pass on the Agent call (table in `routing.md`) override these defaults.
@@ -20,7 +20,8 @@ The values you pass on the Agent call (table in `routing.md`) override these def
 Why these choices:
 - The reviewer runs on a **different model** from the author, because judges favor their own outputs.
 - Read-only roles have no Edit/Write tools and are told not to modify files. They still have Bash (to run tests), so this is a strong default, not a hard guarantee; add a PreToolUse hook if you need enforcement.
-- Writer roles have `disallowedTools: Agent`, so they cannot spawn subagents and bypass the limits.
+- Writer roles have an explicit `tools` list (files and Bash) and `disallowedTools: Agent`: they cannot spawn subagents, and they get no MCP tools from the session (mail, chat, cloud consoles). A project that needs one for a writer (for example a browser for end-to-end tests) adds it to its own copy in `.claude/agents/`.
+- Plugin agents (`aidd-orchestrator:<role>`) and project copies carry the same files. Use the project copies when they exist (they may be adapted to the project); otherwise the plugin's, which need no restart.
 - Cheap models for gathering and docs; the strongest model only where judgment decides quality.
 
 ## Worktrees and base branch

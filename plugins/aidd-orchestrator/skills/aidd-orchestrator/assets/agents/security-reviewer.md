@@ -12,3 +12,5 @@ Look for: injection (SQL, command, path, template), broken authn/authz, secrets 
 For each finding: `[BLOCKER|MAJOR|MINOR] path:line — vulnerability — exploit scenario (attacker input → impact) — fix`. No exploit scenario → MINOR or omit.
 
 End with `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`. Report ≤ 1,200 tokens.
+
+<!-- aidd-orchestrator agent 1.3.3 -->
