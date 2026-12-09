@@ -30,7 +30,7 @@ A check worktree is a throwaway checkout of one commit, holding only tracked fil
 git worktree add --detach .claude/worktrees/aidd-check-<sha8> <sha>
 ```
 
-Copy into it the files that `.worktreeinclude` lists (from the main checkout, only if they exist), run the install step from `CLAUDE.md` with lifecycle scripts disabled where the package manager allows it (`security.md`), then the checks as in Order step 2. Remove it afterwards with `git worktree remove --force .claude/worktrees/aidd-check-<sha8>`. Without git there are no check worktrees: say that the run was in place.
+Copy into it the files that `.worktreeinclude` lists (from the main checkout, only if they exist), run the install step from `CLAUDE.md`, then the checks as in Order step 2. Remove it afterwards with `git worktree remove --force .claude/worktrees/aidd-check-<sha8>`. Without git there are no check worktrees: say that the run was in place.
 
 ## Reviewer brief
 

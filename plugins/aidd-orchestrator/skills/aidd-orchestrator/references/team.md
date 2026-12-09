@@ -19,8 +19,8 @@ The values you pass on the Agent call (table in `routing.md`) override these def
 
 Why these choices:
 - The reviewer runs on a **different model** from the author, because judges favor their own outputs.
-- Read-only roles have no Edit/Write tools and are told not to modify files. They still have Bash (to run tests), so this is a strong default, not a hard guarantee. The plugin's guard hook blocks outward commands in every plugin agent (`security.md`).
-- Writer roles have an explicit `tools` list (files and Bash) and `disallowedTools: Agent`: they cannot spawn subagents, and they get no MCP tools from the session (mail, chat, cloud consoles). A project that needs one for a writer (for example a browser for end-to-end tests) adds it to its own copy in `.claude/agents/`.
+- Read-only roles have no Edit/Write tools and are told not to modify files. They still have Bash (to run tests), so this is a strong default, not a hard guarantee.
+- Roles inherit the session's tools, MCP included (a browser for end-to-end tests, an issue tracker, a cloud console), so a worker can do what the brief needs. Read-only roles disallow Edit, Write and NotebookEdit; writers cannot spawn subagents (`disallowedTools: Agent`).
 - Plugin agents (`aidd-orchestrator:<role>`) and project copies carry the same files. Use the project copies when they exist (they may be adapted to the project); otherwise the plugin's, which need no restart.
 - Cheap models for gathering and docs; the strongest model only where judgment decides quality.
 

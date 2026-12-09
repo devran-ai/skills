@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.0 LTS - 2026-12-09
+New LTS line: the same orchestrator with less friction. The 1.5.x, 1.4.x and 1.3.x lines are unchanged and stay supported.
+
+Principle: the user gives the task, and the orchestrator asks only when it needs a decision that is the user's. Claude's agents already follow the safety rules of the host; the skill no longer adds a layer of its own on top.
+
+- **Removed (added in 1.4.0):** `references/security.md` (the Rule of Two table, the three side-effect classes with a yes per action, the install with scripts disabled), setup §10 "Security checks", the guard hook (`hooks/`) and its tests, the untrusted-content paragraph in the nine agent files, the Step 1 rule and the Step 3 pointer in `SKILL.md`, and the `injected-issue` eval. A build that needs `postinstall` runs again as the project says. A worker's `gh pr create` or `git push` is no longer blocked by a hook.
+- **Workers keep the session's tools.** The 1.3.3 `tools` lists are gone: writers and read-only roles now inherit the session's tools, MCP included (a browser for end-to-end tests, an issue tracker). Read-only roles disallow Edit, Write and NotebookEdit; writers still cannot spawn subagents.
+- **Resume asks less (1.5.0 rule).** Leftover `aidd-check-*` worktrees, a finished `aidd-merge/T-XXX`, and branches of merged rows are cleaned up without asking. A merge that was cut short restarts on the user's earlier yes recorded in the ledger. A branch that is gone and unmerged is reported and the task is redone from the spec. The user is asked only before discarding commits that exist nowhere else, or before taking over another session's row.
+- **Kept:** the clean-tree gate and the check-config integrity check, merge through a merge candidate, the failing-git stop, turn limits, failure signatures, the multi-session ledger, resume, and the human gates that were already there (merge, push, PR, deletion).
+- SKILL.md is 11,556 bytes (budget 11,800).
+
 ## 1.5.0 LTS - 2026-12-09
 New LTS line: control rules for long and interrupted work. The 1.4.x and 1.3.x lines are unchanged and stay supported.
 
