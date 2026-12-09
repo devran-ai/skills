@@ -16,7 +16,7 @@ Live flows run on the target the light check found (target-check.md) and follow 
 5. Report gaps with risk. This flow writes no tests unless the user also asked for them (Q3).
 
 ## Q3 Generate PegaUnit tests in a branch
-1. `get-skill methodology-generate-tests` and follow it (vendor); it asks for scope and a coverage matrix first. The scope question can be answered by the request; the matrix cannot, because it does not exist yet: show it and wait for the user's yes before any test rule (work-and-results.md §Stage gates).
+1. `get-skill methodology-generate-tests` and follow it (vendor); it asks for scope and a coverage matrix first. Its scope question is answered by the request when the request names the target; the coverage matrix goes into the result and the work continues (work-and-results.md §Stage gates).
 2. Branch: `get-application` shows the branch preferences. Create or add a branch when the work needs one, the way the guide says (`D_pxCreateBranchAndAddToTopApplication`, `D_pxAddExistingBranchToTopApplication`).
 3. Create one test case rule per test with `rules-rule-test-unit-case` loaded first, through the plugin's authoring flow (work-and-results.md §Writing in Pega). Expected results from the oracle (evidence.md). If the create fails with "Branch ruleset not candidate": `get-application` gives the application's `pzInsKey`; `get-rule` with `detail=full` on it gives `pyRuleSetList`; find the ruleset whose `Rule-RuleSet-Name` has `pyIsTestRuleSet` true and pass it as the `ruleSet` parameter of `create-rule`; with none, ask the user (vendor, `methodology-rule-authoring`, branch-ruleset-not-candidate guide). After each rule change run its tests at once, never batch several changes before a run (vendor).
 4. Read back each created rule; report every returned warning.
@@ -27,7 +27,7 @@ Plugin guides for this exist on those two folders only (versions.md). Follow `me
 1. **Prerequisites first.** `run-data-page` on `D_pzAutoTestCriterias` (`dataPageType` `list`): an item with `pySelected: false` is a hard stop until the user completes it on the test landing page in Infinity Studio / App Studio. A `403` skips this check.
 2. **Scope, then what exists** (Q1, Q2): `get-application`, then `list-rules` for `Rule-Test-Application-Case` and `Rule-Test-Application-BusinessAction` per case type.
 3. **Extract the whole lifecycle** of each case type and its child cases from the rules, as the guide lists: stages, flows with their Decision shapes, ScreenFlow assignments, flow actions with their validation, view names, case-wide actions. Decision paths come from the Decision shapes, never from guesses.
-4. **Write the Gherkin scenarios and show them to the user: titles, level (application level first, then case type), every Given/When/Then step.** No rule is written before the user confirms them. This is Pega's own stop and the request does not answer it in advance.
+4. **Write the Gherkin scenarios** (application level first, then case type; every Given/When/Then step) and list them in the result. The request to generate the tests is the go-ahead; ask only about a scenario that rests on a business rule you cannot read.
 5. **Build the assignment handover table** (flow action, class, view name, type, persona) and, when the ruleset stack contains `PegaCS-Constellation`, load `methodology-application-tests/references/customer-service-application` first. **Create the Business Action rules, then the Application Test rules**, in a branch through the authoring flow of work-and-results.md, and read each rule back.
 6. **Running them:** this skill's tools have no run tool for Application Tests (tool-effects.md; `run-pegaunits` runs PegaUnit only). Run them in Deployment Manager, or from the downloaded package in the team's own CI (test-layers.md). A rule that was created and not run is `applied`, never `tested`.
 
@@ -56,7 +56,7 @@ Write and run them when a Playwright tool or a UI-test skill is in the session; 
 
 ## Q8 Review a change set (read)
 1. Resolve the change set: branch rules (`D_pxBranchForAI`) and their `pzInsKey` values.
-2. For each rule: `D_pxRuleReview` via `run-data-page` (`ruleInsKey`) and `methodology-rule-review` (vendor); present warnings and guidelines, then stop and ask whether to apply fixes (work-and-results.md §Stage gates). This flow writes nothing before the user's yes.
+2. For each rule: `D_pxRuleReview` via `run-data-page` (`ruleInsKey`) and `methodology-rule-review` (vendor); present warnings and guidelines. This flow is read-only; the fixes follow when the request asks for them (development.md).
 3. Check that tests exist and ran for the changed behaviour.
 4. The review is bound to this change set (evidence.md). Approval and merge: work-and-results.md §Approve, merge and delete.
 

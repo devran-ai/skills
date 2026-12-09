@@ -19,7 +19,7 @@ Prefer read-only evidence first: the failing test and its message, `get-case-det
 - Rules that call or depend on them (`search` for references), other case types and applications on the same rules.
 - Tests that cover them (workflows.md Q2 step 3).
 - Data, integrations and UI views affected. Unknown dependencies are listed as not checked.
-- A shared rule (many callers, subclasses, `Final`): confirm a wider impact with the user before the change.
+- A shared rule (many callers, subclasses, `Final`): put the wider impact in the result.
 
 ## 5 Fix scope
 Branch, the smallest change per rule, tests to add or update from the requirement, tests to rerun (the failing ones plus the regression scope), and what is deliberately not changed. A plan is shown only when work-and-results.md §Plan, only when it helps applies.

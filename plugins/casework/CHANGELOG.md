@@ -1,10 +1,7 @@
 # Changelog: casework
 
 ## 1.1.0 LTS - 2026-12-09
-- Contains the `casework` skill 4.2.0 (new `references/spec-driven.md`; Pega's stops beyond Spec Kit; Application Test generation; a corrected user-config location in two scripts; see its CHANGELOG). No plugin change.
-
-## 1.0.9 LTS - 2026-12-09
-- Contains the `casework` skill 4.1.7 (bug fixes: stage gates, the browser fallback and how existing Application Tests are found; see its CHANGELOG). No plugin change.
+- Contains the `casework` skill 4.2.0 (new `references/spec-driven.md`; Application Test generation; fixes found against Pega's own files; a corrected user-config location in two scripts; see its CHANGELOG). No plugin change.
 
 ## 1.0.8 LTS - 2026-11-26
 - Contains the `casework` skill 4.1.6 (bug fix: a project-level config file was documented and reported as winning on its own; the server reads it only through `INFINITY_RULES_MCP_CONFIG_FILE`). No plugin change.
