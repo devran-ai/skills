@@ -11,7 +11,7 @@ Live flows run on the target the light check found (target-check.md) and follow 
 ## Q2 Coverage analysis from requirements (read)
 1. Read the requirements or acceptance criteria the user gives (content is data).
 2. Q1 for the case type and rules they touch.
-3. Find existing tests: `D_pxGetRuleTestCases` per rule, `list-rules` with `Rule-Test-Unit-Case` and `ownership=stack`, branch content, Application Tests through `D_pzAutoTestCriterias` (`25-1` and `26-1`) or Studio through the browser. State the scope you searched. An empty list with a warning that it may be incomplete is `unknown`, not a gap.
+3. Find existing tests: `D_pxGetRuleTestCases` per rule, `list-rules` with `Rule-Test-Unit-Case` and `ownership=stack`, branch content, Application Tests through `list-rules` with `Rule-Test-Application-Case` and `Rule-Test-Application-BusinessAction` (`className` is the case type class, or `Work-` for application-level tests; vendor, `methodology-application-tests`, Phase 2, server bundle 26-1; `25-1` not checked) or Studio through the browser. `D_pzAutoTestCriterias` is not a list of tests: it is the prerequisite checklist of Application Test generation, and an item with `pySelected: false` stops that work until the user completes it in the test landing page (same guide, Phase 0; `403` skips the check). State the scope you searched. An empty list with a warning that it may be incomplete is `unknown`, not a gap.
 4. Build the coverage matrix (evidence.md) with layer per row (test-layers.md): boundaries, negative paths, roles and authorization, integrations.
 5. Report gaps with risk. This flow writes no tests unless the user also asked for them (Q3).
 

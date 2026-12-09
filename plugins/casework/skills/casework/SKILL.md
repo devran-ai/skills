@@ -4,10 +4,10 @@ description: Designs, builds and tests Pega Infinity apps - case design, stories
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Design, advice and analysis of pasted rules, logs or results work anywhere. Live authoring and test runs need Claude Code (or the Code tab in Claude Desktop) with the Pega Infinity Authoring plugin.
 metadata:
-  version: "4.1.6"
+  version: "4.1.7"
   release: "LTS"
   written-for: "see references/versions.md"
-  reviewed: "2026-11-26"
+  reviewed: "2026-12-09"
   live-tested: "Verified live: reads with plugin 0.2.x. Writes, PegaUnit runs and instance switching follow Pega's documented authoring flow; run them first in a test environment."
 ---
 
@@ -19,7 +19,7 @@ Pega's plugin carries the rule-type knowledge and the tools. Its guides (`method
 
 ## Do the work yourself
 1. **Check what you have.** Tools in this session (Infinity Authoring MCP, a shell, a browser, computer use) and what earlier turns already read.
-2. **Start when target and scope are clear enough.** A direct request ("fix X and run its PegaUnit tests") is the user's go-ahead for that work. Show a plan first only when the user asks, or when the work is large or the target unclear.
+2. **Start when target and scope are clear enough.** A direct request ("fix X and run its PegaUnit tests") is the user's go-ahead for that work, except at a stage gate (work-and-results.md §Stage gates): there each stage needs its own command. Show a plan first only when the user asks, or when the work is large or the target unclear.
 3. **Never hand the user what your tools can do.** Read the application, versions, rules, cases, test results and the environment yourself. Make the change, run the tests, read the results. Do not answer with Studio steps when you can do the step.
 4. **Check the target as part of the work.** Before the first write, confirm that the tools reach the environment the user means ([references/target-check.md](references/target-check.md), read when live work is about to write or run tests). A write to the wrong environment is never an acceptable result. Show the target (host, application, branch) in one line of every change or test result.
 5. **Write the way the installed plugin says.** Follow the write flow of the version's runtime guide (`methodology-rule-authoring`; for plugin 0.2.x, branch writes); a ChangeRequest requirement returned by the server overrides it ([references/work-and-results.md](references/work-and-results.md), read when you write, run tests or report a result). Do not invent a stricter flow. Read back every write and report every warning.
