@@ -90,5 +90,6 @@ test('the verification gate checks a clean tree, the integrity of the checks, an
 test('the skill body stays within its size budget', () => {
   // Every request re-sends the orchestrator conversation, so SKILL.md growth is a cost on every turn.
   // 1.3.2 was 11,669 bytes; raise this only with a reason in the CHANGELOG.
-  assert.ok(Buffer.byteLength(read(join(SKILL, 'SKILL.md'))) <= 11_700);
+  // 1.4.0 added one pointer to references/security.md (+2 lines); everything else lives in the reference files.
+  assert.ok(Buffer.byteLength(read(join(SKILL, 'SKILL.md'))) <= 11_800);
 });

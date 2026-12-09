@@ -96,6 +96,15 @@ With git and a remote, propose adding `{"worktree": {"baseRef": "head"}}` to the
 
 Run `claude --version`. Per-call subagent model and effort need 2.1.292 or later; on older versions the defaults in the agent files apply, the reviewer cannot be raised to `high` per call, and the user should update Claude Code. If `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, it overrides what the orchestrator passes; say so.
 
-## 10. Confirm
+## 10. Security checks
+
+Read `${CLAUDE_SKILL_DIR}/references/security.md` once, then:
+
+- **What this session can reach.** List the MCP servers (`claude mcp list`) and the plugins enabled in this session, and name for the user the ones with external effects (mail, chat, issue trackers, cloud consoles, databases). Writers never get them; the orchestrator has them, and uses one only with the user's yes for that action.
+- **Guard hook.** With the plugin installed, its `PreToolUse` hook blocks outward commands (`git push`, forced git operations, package publishing, GitHub writes through `gh`, a download piped into a shell) in the plugin's subagents. It runs through `sh` (Git Bash on Windows). Where `sh` is missing, the hook does not run and nothing is blocked; say so. It only covers agents named `aidd-orchestrator:<role>`. With project copies in `.claude/agents/`, offer instead deny rules in the project's `.claude/settings.json`, for example `"permissions": {"deny": ["Bash(git push *)", "Bash(npm publish *)"]}`. These apply to the whole session, this one included, so the user pushes themselves. Never add them without a yes.
+- **Sandbox (optional).** Claude Code's sandbox confines Bash, and only Bash: file edits and MCP tools are outside it. Offer it for projects with untrusted dependencies; do not turn it on yourself.
+- **`.worktreeinclude`.** Check that every listed file holds only development or test values (section 1).
+
+## 11. Confirm
 
 Summarize what was created and wait for the first task (or for the restart).

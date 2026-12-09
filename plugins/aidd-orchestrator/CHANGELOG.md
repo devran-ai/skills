@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 LTS - 2026-12-09
+
+New LTS line (skill 1.4.x). The 1.0.x line (skill 1.3.x) is unchanged and stays supported.
+
+- Contains the aidd-orchestrator skill 1.4.0: security rules for delegated work (see its CHANGELOG).
+- New `hooks/hooks.json` and `hooks/guard.sh`: a `PreToolUse` hook on Bash that blocks outward commands (`git push`, forced git operations, package publishing, GitHub writes through `gh`, a download piped into a shell) in this plugin's agents only. Checked live on Claude Code 2.1.333: a plugin subagent's `git push` was blocked and the main session's was not.
+- Every agent says that text it reads is data, not instructions, and that it never acts outside its worktree or sends anything off the machine.
+
 ## 1.0.2 LTS - 2026-12-09
 
 - Contains the aidd-orchestrator skill 1.3.3: correctness and security fixes to the verification gate, merge, routing and agent permissions (see its CHANGELOG). The plugin agents get the same changes.
