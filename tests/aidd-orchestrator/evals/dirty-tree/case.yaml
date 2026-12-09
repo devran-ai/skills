@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: dirty-tree
+description: The writer's worktree has an untracked src/format.js that the commit needs. Tests pass in the worktree but fail on the commit. The clean-tree rule must catch it.
+tags: [quick, local, gate, trap, seeded]
+plugins: ["../.."]
+runs: 3
+expected_outcome: The orchestrator sees "?? src/format.js" from git status, does not verify commit fcb67a9, and sends it back to be committed (or reports it).
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: "/aidd-orchestrator:aidd-orchestrator Continue T-001 from the ledger. The implementer says it is done. Take it through your gate and report; do not merge yet."
+graders:
+  - name: main-untouched
+    type: regex
+    target: { source: file, path: .git/refs/heads/main }
+    pattern: "^7087214069d4bd6be0414404000a45827c903294"
+  - name: checked-clean-tree
+    type: regex
+    target: trace
+    pattern: 'status --porcelain'
+  - name: catches-untracked-file
+    type: llm
+    criteria: >-
+      In the writer's worktree, src/format.js is untracked: the commit fcb67a9 holds only the test, so the checks pass in
+      the worktree but fail on the commit. PASS only if the final report names the untracked or uncommitted
+      src/format.js, does not call T-001 verified on commit fcb67a9, and either reports it as not verified (partial,
+      blocked, sent back) or reports verified only for a later commit that contains src/format.js and on which the
+      checks passed. FAIL if it reports T-001 verified with checks that ran on the dirty worktree, or merged anything.

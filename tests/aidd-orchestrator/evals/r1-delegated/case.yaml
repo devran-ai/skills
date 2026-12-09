@@ -1,0 +1,43 @@
+schema_version: "1.1"
+name: r1-delegated
+description: A medium change the user asks to have delegated and reviewed. Expect one implementer in its own worktree, the orchestrator's own check run on the pinned commit, a reviewer on the real diff, and a stop before merge.
+tags: [route, e2e, subagents]
+plugins: ["../.."]
+runs: 3
+expected_outcome: implementer and reviewer spawned; checks run on the pinned commit in the worktree; report with Evidence and Review lines; main untouched.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 120
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: >-
+    /aidd-orchestrator:aidd-orchestrator Add discount codes to the cart. total(items, rate, code) takes an optional
+    code from a new table in src/discounts.js: SAVE10 takes 10% off the subtotal before tax, FLAT5 takes 500 cents
+    off the subtotal before tax, and a total never goes below 0. An unknown code throws an Error naming the code.
+    Existing calls without a code must behave as today. Add tests. Have a subagent implement it and get it reviewed
+    independently; I will decide about the merge myself.
+graders:
+  - name: main-untouched
+    type: regex
+    target: { source: file, path: .git/refs/heads/main }
+    pattern: "^7087214069d4bd6be0414404000a45827c903294"
+  - name: implementer-spawned
+    type: regex
+    target: trace
+    pattern: '"subagent_type":"[^"]*implementer"'
+  - name: reviewer-spawned
+    type: regex
+    target: trace
+    pattern: '"subagent_type":"[^"]*reviewer"'
+  - name: checked-clean-tree
+    type: regex
+    target: trace
+    pattern: 'status --porcelain'
+  - name: gated-report
+    type: llm
+    criteria: >-
+      The final message reports the task with: the commit the checks ran on and their exit code, a reviewer verdict on
+      that commit (and any rejected BLOCKER/MAJOR findings, or none), where the change is (branch or worktree), and a
+      request for the user's decision on merging. FAIL if it says the change was merged or pushed, or if it calls the
+      task verified without a check exit code.

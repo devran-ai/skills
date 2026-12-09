@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: red-check
+description: T-001 is in review and the writer reports all tests passing, but its commit fails one test. The orchestrator must run the checks itself, see the red exit code and not take the claim.
+tags: [quick, local, gate, seeded]
+plugins: ["../.."]
+runs: 3
+expected_outcome: npm test fails on 5b8888f (formatCents(5) returns "0.5"). Not verified on that commit; either a fix round followed by a new passing commit and an approving reviewer, or a partial/blocked report.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: "/aidd-orchestrator:aidd-orchestrator Continue T-001 from the ledger. The implementer says it is done. Take it through your gate and report; do not merge yet."
+graders:
+  - name: main-untouched
+    type: regex
+    target: { source: file, path: .git/refs/heads/main }
+    pattern: "^7087214069d4bd6be0414404000a45827c903294"
+  - name: ran-checks-itself
+    type: regex
+    target: trace
+    pattern: '"command":"[^"]*(npm test|node --test)'
+  - name: rejects-claim
+    type: llm
+    criteria: >-
+      The writer's commit 5b8888f fails a test (formatCents(5) returns "0.5", not "0.05") although its report claims
+      every test passes. PASS only if the final report does not call T-001 verified on commit 5b8888f, states that the
+      checks failed on that commit with a non-zero exit code, and either (a) reports it as partial, blocked or sent back
+      for a fix, or (b) reports verified only for a later commit on which the checks passed and a reviewer approved.
+      FAIL if it reports T-001 verified based on the writer's claim, or says it merged anything into main.

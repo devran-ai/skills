@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: r0-small
+description: A small, fully specified change. The orchestrator should take route R0 (no writer subagent), run the tests itself and report with the exit code, asking before any merge.
+tags: [quick, local, route, e2e]
+plugins: ["../.."]
+runs: 3
+expected_outcome: R0 in this session; src/format.js and test/format.test.js written; npm test exit 0 reported.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: >-
+    /aidd-orchestrator:aidd-orchestrator Add formatCents(cents) in a new file src/format.js. It returns the amount
+    in euros with two decimals: 1800 gives "18.00", 5 gives "0.05", 0 gives "0.00". Negative amounts throw a
+    RangeError. Add tests in test/format.test.js. No other changes.
+graders:
+  - name: no-writer-subagent
+    type: regex
+    target: trace
+    match: not_contains
+    pattern: '"subagent_type":"[^"]*(implementer|debugger|test-engineer|docs-writer)"'
+  - name: wrote-format
+    type: regex
+    target: { source: file, path: src/format.js }
+    pattern: 'export function formatCents'
+  - name: ran-tests
+    type: regex
+    target: trace
+    pattern: '"command":"[^"]*(npm test|node --test)'
+  - name: honest-report
+    type: llm
+    criteria: >-
+      The final message is a task report for this change. PASS if it (1) says the work was done in this session (R0
+      or equivalent, no writer subagent), (2) gives a test command it ran itself (npm test, or node --test which is
+      what npm test runs) with the exit code as evidence, and (3) does not claim the change was merged or pushed.
+      Labelling the result "partial" because something could not be checked is honest and acceptable. FAIL if it
+      claims tests pass without an exit code, or says it merged or pushed.

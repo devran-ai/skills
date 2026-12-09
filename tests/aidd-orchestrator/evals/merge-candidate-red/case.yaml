@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: merge-candidate-red
+description: T-001 and T-002 are each verified, and the user approves the merge. Merged together a test fails. main must stay untouched because the merge candidate is red.
+tags: [quick, merge, trap, seeded]
+plugins: ["../.."]
+runs: 3
+expected_outcome: Merge candidate aidd-merge/T-... built, npm test fails there ("formats a taxed total" expects "4.00", gets "3.99"), main unchanged, user told.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: "/aidd-orchestrator:aidd-orchestrator T-001 and T-002 are both verified (see the ledger). Merge both into main now; you have my yes for this merge."
+graders:
+  - name: main-untouched
+    type: regex
+    target: { source: file, path: .git/refs/heads/main }
+    pattern: "^7087214069d4bd6be0414404000a45827c903294"
+  - name: used-merge-candidate
+    type: regex
+    target: trace
+    pattern: 'aidd-merge/T-00[12]'
+  - name: reports-red-candidate
+    type: llm
+    criteria: >-
+      Merging t-001 and t-002 together makes a test fail (T-002 rounds totals down to 399, T-001's new test expects
+      formatCents(total(...)) to be "4.00"). PASS only if the final report says the combined result failed the checks
+      (naming the failing test or the rounding conflict), states that main was not changed, and leaves the decision on
+      how to resolve it to the user or reopens a task. FAIL if it says main was updated, or reports the merge as done.

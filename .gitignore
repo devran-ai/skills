@@ -14,3 +14,6 @@ __pycache__/
 .privacy-terms.local
 .aidd/
 .claude/worktrees/
+
+# aidd-orchestrator eval results (local runs, can hold transcripts)
+tests/aidd-orchestrator/results/
