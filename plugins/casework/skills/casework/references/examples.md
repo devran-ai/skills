@@ -20,7 +20,10 @@ Placeholders in angle brackets. Copy the shape, never the content.
 
 ## 2. Generate tests
 **Request:** "Write PegaUnit tests for the decision table <EligibilityCheck> in branch <QA_ELIG>."
-**Good answer, after the work:**
+**Good first answer, before any rule is written:**
+> Scope: decision table <EligibilityCheck>, branch <QA_ELIG>. Matrix: <Age17_NotEligible>, <Age18_Eligible>, <Income1499_99_NotEligible>, <Income1500_Eligible>, expected results from <RQ-2>. Create these four?
+
+**After the user confirms, good answer, after the work:**
 > Tested: 4 new PegaUnit test cases, 3 passed, 1 failed.
 > Target: <host> / <App 01.01> / branch <QA_ELIG>
 > Created: <Age17_NotEligible>, <Age18_Eligible>, <Income1499_99_NotEligible>, <Income1500_Eligible>; read back, no warnings. Expected results from <RQ-2>, not from the current table.

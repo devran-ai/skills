@@ -160,7 +160,7 @@ o, rc = withproject({"pega_base_url": URL}, cwd_project={"pega_base_url": "https
 expect("--project: the current folder's project file is ignored", o["base_url"] == "match", o)
 r = subprocess.run(["node", str(S), "--project"], capture_output=True, text=True)
 expect("--project without a value is refused", r.returncode != 0)
-# INFINITY_AUTHORING_HOME: user file and log both come from it.
+# INFINITY_AUTHORING_HOME moves the log; the user file stays in the OS home (4.2.0).
 def withhome(cfg, log=None, home_cfg=None):
     home = tmp / f"a{next(COUNT)}"; (home / ".infinity-rules-mcp").mkdir(parents=True)
     if home_cfg is not None: (home / ".infinity-rules-mcp/config.json").write_text(json.dumps(home_cfg), encoding="utf-8", newline="\n")
@@ -171,7 +171,7 @@ def withhome(cfg, log=None, home_cfg=None):
     r = subprocess.run(["node", str(S), "--base-url", URL], capture_output=True, text=True, cwd=cwd, env=base_env(home, INFINITY_AUTHORING_HOME=alt.as_posix()))
     return dict(l.split(": ", 1) for l in r.stdout.splitlines() if ": " in l), r.returncode
 o, rc = withhome({"pega_base_url": URL}, home_cfg={"pega_base_url": "https://old.example"})
-expect("INFINITY_AUTHORING_HOME: user file read from it", o["default_file"] == "ok" and o["base_url"] == "match", o)
+expect("INFINITY_AUTHORING_HOME does not move the user file (the server reads the OS home)", o["default_file"] == "ok" and o["base_url"] == "no-match", o)
 o, rc = withhome({"pega_base_url": URL}, log=logtext(URL))
 expect("INFINITY_AUTHORING_HOME: log read from the same home", o["latest_start_base_url"] == "match" and rc == 0, o)
 o, rc, _ = withlog(logtext(URL, when="2099-01-01 10:00:00,123"))

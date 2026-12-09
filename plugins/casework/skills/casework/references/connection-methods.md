@@ -1,6 +1,6 @@
 # Ways to connect AI and Pega
 
-These are different layers, not four versions of one connection: design, build, in-product build, runtime execution, plus APIs and agent protocols. Pega's product page separates Infinity Build MCP from Infinity Run MCP (official, [pega.com/mcp](https://www.pega.com/mcp)).
+These are different layers, not four versions of one connection: design, build, in-product build, runtime execution, plus APIs and agent protocols. Pega's product page separates Infinity Build MCP from Infinity Run MCP (official, [pega.com/mcp](https://www.pega.com/mcp)). The plugin's own README (read 2026-12-09) says "Infinity Authoring plugins" and "Pega MCP" and never "Infinity Build MCP": in answers, use the plugin's names for the plugin and mention the product-page names only when the user uses them.
 
 ## Decision guide
 | The user wants to | Method | Audience |

@@ -14,7 +14,7 @@ read · target (changes where later calls go) · write (creates or changes a rul
 | `list-application-objects` | Case and data objects with their default list data view |
 | `list-rules` | Rules of one rule type (paged). Default scope: `ownership=owned`, `visibility=effective`. Use `ownership=stack` to include built-on applications. An empty result with a warning that it may be incomplete is `unknown` |
 | `get-rule` | One rule or data instance by key (`RULE-` or `DATA-`) |
-| `get-rule-resolve-handle` | Effective key for a search handle, for withdrawn or outdated versions. It does not prove what runs for a given operator or circumstance. Carries no read-only hint; it plainly reads |
+| `get-rule-resolve-handle` | Resolves a search handle to its effective key and returns the rule (`pzInsKey`, optional `detail`), for withdrawn or outdated versions. It does not prove what runs for a given operator or circumstance. Carries no read-only hint; it plainly reads |
 | `search` | Rule or data-instance search; `targetSource=Data` also reaches email accounts, authentication profiles and system settings |
 | `list-skills` / `search-skills` / `get-skill` | Pega runtime guides (methodology, rule types, library) |
 | `get-case-details` / `get-case-assignments` / `get-assignment` / `list-cases` | Case data and assignments; no audit history |
@@ -44,6 +44,13 @@ The effect depends on the data page, never on the tool name.
 - Target or write: `D_pxCreateBranchAndAddToTopApplication`, `D_pxAddExistingBranchToTopApplication`, `D_pxSetBranchDevelopmentPreferences`, `D_pxUpdateBranchContext` (durable branch notes are writes), `D_pxChangeStage`, `D_pxCreateSpecAttachments`, `D_pxLinkRequirementToSpecification` (`methodology-speckit`).
 - Run: `D_pxExecutePegaUnits`, which `run-pegaunits` uses.
 - Any other data page: classify it from its metadata (`get-data-view-metadata`) and the guide that names it. Call it when the work needs it; read back what it changed and report it.
+
+## Parameters worth knowing (vendor, tool schemas of plugin 0.2.2, read 2026-12-09)
+- `list-rules`: `ruleType` required; `applicationNames` (JSON array); `ownership` owned, stack or all; `visibility` effective, all-versions or `branch-only` (needs `branchID`, read-only; an inactive branch is an error, not an empty list); `pageSize` at most 100. The result has an `outcome` (`SUCCESS`, `EMPTY`, `INVALID_INPUT`, `AUTHORIZATION`, `TIMEOUT`, `BACKEND_FAILURE`, `UNSUPPORTED_CAPABILITY`) and `hasMore`.
+- `run-data-page`: `dataPageType` `page` is a GET with query parameters, `list` a POST with a full body; the payload is a JSON string. `get-application`: `appName`, `appVersion`. `get-case-details` and `get-case-assignments` take `pzInsKey`; `create-case` takes `caseTypeID` (the class name).
+- `list-cases` is a fallback: prefer `list-application-objects`, then `get-data-view-metadata`, then `run-data-page`.
+- Data pages: `D_pxGetRuleTestCases` takes `RecordsUnderTest` (rule name, upper case) and `RecordsUnderTestType` in `dataViewParameters` (flat on `24-2`); `D_pxRuleReview` takes `ruleInsKey`; `D_pyWorkHistory` takes only `CaseInstanceKey` (the case `pzInsKey`) and does not page (`methodology-retrieve-case-work-history`); `D_pxChangeStage` takes `caseID` and `stageID` and changes a case; `D_pxBranchForAI` shows `pyIsLocked`.
+- The plugin holds a 28th tool, `tell-me` (knowledge), that the server offers only when the connected system is version 27 or later; 27 tools is right for 26.1 and earlier.
 
 ## After a plugin update
 Compare the live tool list with this file and report new, removed and renamed tools once. Classify new tools from their live description and annotations. Permission rules are the user's (claude-code-permissions.md).

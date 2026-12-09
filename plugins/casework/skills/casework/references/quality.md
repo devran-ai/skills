@@ -10,7 +10,7 @@ Evidence-based testing: what to test, at which layer, with which expected result
 
 ## Steps
 1. **Classify:** understand, coverage, generate, run, analyse, API data, UI tests, review, retest, onboard. Ask only for what the tools cannot read, in one question.
-2. **Choose the flow and layer:** flows Q1-Q10 in workflows.md; the layer per requirement in test-layers.md. Say which layer and why.
+2. **Choose the flow and layer:** flows Q1-Q10 in workflows.md (Q3b for Application Tests); the layer per requirement in test-layers.md. Say which layer and why.
 3. **Work** through the flow; load the runtime guide it names before each write; read back every write.
 4. **Answer:** a change or test result follows work-and-results.md §Change or test result, with failures, cause and confidence. For coverage and analysis, result first; then the coverage matrix, counts per result class, failures with cause and confidence, what was not checked.
 
