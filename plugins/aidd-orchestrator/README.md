@@ -1,6 +1,6 @@
 # aidd-orchestrator
 
-Claude Code plugin that ships the `aidd-orchestrator` skill (version 1.3.2), together with its nine subagents.
+Claude Code plugin that ships the `aidd-orchestrator` skill (version 1.3.3), together with its nine subagents.
 
 The skill turns a session into an AI-driven-development orchestrator for one directory: it clarifies each task, writes acceptance criteria, scores difficulty and risk, takes the cheapest route that can do the work, and gates delegated changes on re-run tests plus an independent review.
 
@@ -17,12 +17,12 @@ The plugin ships the nine subagents of the skill (`architect`, `debugger`, `docs
 
 The skill's setup step copies the same agent files (byte for byte identical to the plugin's) into the project's `.claude/agents/`, where they have plain names such as `reviewer`. It does this only after you approve it and never overwrites an existing file. Which to use:
 
-- **For orchestrated work in a project, use the project copies.** The skill's bootstrap checks for the roster in `.claude/agents/`, and the orchestrator refers to the roles by their plain names. The copies can be adapted to the project and are versioned with it. Setup also removes `isolation: worktree` from the writer agents when the project has no git.
+- **For orchestrated work in a project, project copies are preferred.** When `.claude/agents/` holds the roster, the orchestrator calls the roles by their plain names. The copies can be adapted to the project and are versioned with it. Setup also removes `isolation: worktree` from the writer agents when the project has no git. Without project copies, or before the restart that loads new ones, the orchestrator uses the plugin's scoped agents. Each agent file ends with a version stamp, and setup offers to update project copies older than the plugin.
 - **To use one agent on its own without changing a project, use the plugin's scoped agents.**
 
 Claude Code documents project agents (`.claude/agents/`) as higher priority than plugin agents when two agents share a name. Whether that ranking applies between `reviewer` and `aidd-orchestrator:reviewer` is not yet verified for this repository.
 
-Maintenance window (best effort): LTS line skill 1.3.x, 12 months from 2026-11-19; plugin 1.0.1. Patch releases carry fixes only.
+Maintenance window (best effort): LTS line skill 1.3.x, 12 months from 2026-11-19; plugin 1.0.2. Patch releases carry fixes only.
 
 ## Licence and attribution
 Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Anthropic, PBC. Claude and Claude Code are trademarks of Anthropic, PBC. The names are used only to describe compatibility.

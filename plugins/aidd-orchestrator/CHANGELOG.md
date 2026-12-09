@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 LTS - 2026-12-09
+
+- Contains the aidd-orchestrator skill 1.3.3: correctness and security fixes to the verification gate, merge, routing and agent permissions (see its CHANGELOG). The plugin agents get the same changes.
+
 ## 1.0.1 LTS - 2026-11-20
 
 - Contains the aidd-orchestrator skill 1.3.2 (attribution line only; see its CHANGELOG). No functional change.

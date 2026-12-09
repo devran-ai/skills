@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.3 LTS - 2026-12-09
+Correctness and security fixes found by comparing the skill with current research on agent orchestration and by an independent review of the skill. No new features.
+
+- Verification gate: the worker's worktree must be clean (`git status --porcelain`) before the checks run, so uncommitted or untracked files can no longer make a commit look green. SKILL.md Step 4 names the exact command and the report's Evidence line states what it printed, because a behaviour eval showed the check skipped in 1 of 3 runs when only the protocol named it. A red check is re-run once on the base commit to tell a pre-existing failure from a new one.
+- Integrity check: a change to what the checks run (test or build config and scripts, CI, lockfiles, new dependencies) is out of scope unless the spec declares it, and then counts as risk 2. Deleted assertions and newly skipped tests are listed and passed to the reviewer.
+- Merge: approved branches are merged into a merge-candidate worktree, the full checks (and `integrator` for several parts) run there, and only a green candidate is fast-forwarded into the default branch. Before, the merge came first and a red integration only reopened the task.
+- Routing: "D ≥ 7 → architect first" now comes before parallel subagents, and R2 needs disjoint file sets with fixed interfaces. The text no longer claims that risk never picks the route: risk is part of D.
+- Reviewer model: a table for every author model, including an opus author after escalation (reviewer on sonnet at high effort). Rejected BLOCKER or MAJOR findings are listed in the report.
+- Least privilege: `implementer`, `debugger` and `test-engineer` have an explicit `tools` list, so they no longer inherit the session's MCP tools.
+- Agent files end with a version stamp; setup and Step 0 offer to update project copies older than the skill.
+- The plugin's own agents are used when the project has no copies, so a plugin install no longer needs a restart before the first task.
+- `docs-writer` default effort is `medium` (at `low`, Haiku may skip checks). `.worktreeinclude` guidance excludes production secrets. Command names use the plugin namespace (`/aidd-orchestrator:aidd-orchestrator`). The description no longer says every non-trivial change gets an LLM review. `evidence.md` records the limits of a same-family reviewer and the caveats of two cited figures. INSTALL.md has a short scope note.
+- Correction to the 1.3.2 entry: there is no skill ZIP for this skill; it ships only as a plugin.
+
 ## 1.3.2 LTS - 2026-11-20
 - NOTICE.txt: non-affiliation statement and trademark attribution, so the standalone skill ZIP carries them too. No behaviour change.
 - Attribution: `NOTICE.txt` names Devran as maintainer. No behaviour change.

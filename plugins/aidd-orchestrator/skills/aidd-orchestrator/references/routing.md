@@ -9,7 +9,7 @@ Read at Step 2. Score once per task; re-score only when the scope changes.
 | Spec clarity | Exact edit known | Criteria clear, approach open | Ambiguous, design needed |
 | Coupling | 1–2 files | Several files, one area | Cross-module, shared contracts |
 | Novelty | Routine, existing pattern | Some new logic | Unfamiliar domain, subtle bug, architecture |
-| Risk | Docs, config or tests only | Normal code | Auth, secrets, permissions, data loss, migrations, input parsing at trust boundaries, external network calls |
+| Risk | Docs, config or tests only | Normal code | Auth, secrets, permissions, data loss, migrations, input parsing at trust boundaries, external network calls; changes to what the checks run (test or build config and scripts, CI, lockfiles, new dependencies) |
 
 `D` = sum of the four (0–8). `risk` = the Risk value on its own. Flags:
 - `parts` = number of independent parts with disjoint file sets.
@@ -19,11 +19,11 @@ Score from what you know at intake; when unsure between two values, take the hig
 
 ## 2. Routes (first match wins)
 
-Risk never picks the route. It adds review to whatever route is chosen.
+Risk is one of the four dimensions of D, so it moves the route like the others. On top of that, risk 2 adds review to whatever route is chosen (Step 4).
 
 1. The user asked for a separate session, or a part must run unattended over many turns (> ~30 tool calls expected) and end in its own branch/PR → **R3** side session for that part.
-2. `parts` ≥ 2 and every part D ≥ 4 → **R2** parallel subagents. Parts below D 4 are merged into one task and routed again.
-3. D ≥ 7 → `architect` first; then R1 or R2 from its plan.
+2. D ≥ 7 → `architect` first; then route its plan again from row 3.
+3. `parts` ≥ 2, every part D ≥ 4, and the parts come with disjoint file sets and fixed interfaces (from `architect` or from the user's spec) → **R2** parallel subagents. Parts below D 4 are merged into one task and routed again. Without fixed interfaces, run the parts one after another as R1.
 4. D 4–6, or `reads` = y → **R1** one subagent.
 5. Otherwise → **R0** this session.
 
@@ -37,17 +37,27 @@ Pass both on every Agent call (`model` alias, `effort`). The agent files hold th
 |---|---|---|
 | `explorer`, lookups, log digests | haiku | low (medium for more than ~20 files) |
 | Mechanical writing (rename, boilerplate) when not done here | haiku | medium |
-| `docs-writer` | haiku | low |
+| `docs-writer` | haiku | medium (at `low`, Haiku may skip the checks the agent is told to run) |
 | `implementer`, `test-engineer`, D 4–5 | sonnet | medium |
 | `implementer` D 6, `debugger` | sonnet | high |
 | `architect` (D ≥ 7) | opus | medium |
-| `reviewer` | different from the author: opus when the author ran on sonnet or haiku, sonnet when the author is this session on opus | medium; high when risk = 2, and then it also checks the security scenarios |
+| `reviewer` | a model different from the author's, by the table below | medium; high when risk = 2, and then it also checks the security scenarios |
 | `security-reviewer`, only for a concrete specialist need (crypto, an authentication protocol, sandboxing) | opus | high |
 | `integrator` | sonnet | medium |
 
+**Reviewer model by author.** "Author" is the model that wrote the commit under review: the worker's model as passed (after any escalation), or this session's model for R0 changes.
+
+| Author | Reviewer |
+|---|---|
+| haiku or sonnet | opus |
+| opus | sonnet at `high` effort (also when risk < 2) |
+| unknown | sonnet, unless this session runs on Sonnet: then opus |
+
+All three are Claude models: a different model reduces a judge's preference for its own output, it does not remove the shared blind spots of one model family. That is why execution comes first (`review-protocol.md`), and why a rejected BLOCKER or MAJOR is shown to the user.
+
 - Effort follows the type of work, not a fresh decision per task.
 - Never `xhigh`, `max` or `fable` unless the user asks.
-- Your own model is named in your system prompt; if you cannot tell, pass `sonnet` for the reviewer of your own work unless you run on Sonnet, then `opus`.
+- Your own model is named in your system prompt; if you cannot tell, use the "unknown" row.
 - `CLAUDE_CODE_EFFORT_LEVEL` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` override what you pass; if they are set, say so in the report.
 
 ## 4. Limits

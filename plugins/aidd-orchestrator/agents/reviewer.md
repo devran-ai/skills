@@ -25,3 +25,5 @@ Findings format, most severe first:
 When the brief asks for a security check, also look for broken authn/authz, secrets in code or logs, missing input validation at trust boundaries, injection, data exposure and overly broad permissions.
 
 Start with the commit you reviewed. MINORs as one short line each. End with exactly one line: `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`. Keep the return ≤ 800 tokens.
+
+<!-- aidd-orchestrator agent 1.3.3 -->

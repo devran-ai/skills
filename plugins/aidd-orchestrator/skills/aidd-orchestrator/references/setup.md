@@ -8,7 +8,7 @@ If `git rev-parse --is-inside-work-tree` fails, propose `git init` plus a first 
 
 Add `.claude/worktrees/` and `.aidd/` to `.gitignore` and commit that change (with the user's yes): subagent worktrees are created in `.claude/worktrees/`, and `.aidd/` holds worker reports, reviews and check logs, which must never be merged. The entry must be committed so every new worktree has it. Also add both entries to `.git/info/exclude` (shared by all worktrees of the repository, needs no commit), so the ignore holds even before the commit reaches a worker's base branch.
 
-Fresh worktrees contain only tracked files. Propose a `.worktreeinclude` file listing needed gitignored files (e.g. `.env`, local config), and make sure CLAUDE.md names the install command, because every verification run in a worktree starts with it.
+Fresh worktrees contain only tracked files. Propose a `.worktreeinclude` file listing needed gitignored files (e.g. a `.env` with development or test values, local config). Every subagent worktree gets a copy, so never list files with production secrets or live credentials; and make sure CLAUDE.md names the install command, because every verification run in a worktree starts with it.
 
 ## 2. CLAUDE.md (≤ 200 lines)
 
@@ -34,7 +34,7 @@ Scan the project, then write only what Claude cannot infer by reading code:
 - <misleading code, undocumented decisions, things corrected more than once>
 
 ## Workflow
-- Tasks are tracked in docs/tasks/LEDGER.md and managed by /aidd-orchestrator.
+- Tasks are tracked in docs/tasks/LEDGER.md and managed by /aidd-orchestrator:aidd-orchestrator.
 ```
 
 Rules that must always hold (e.g. "never edit generated files") belong in hooks or permission deny rules, not only in CLAUDE.md — CLAUDE.md is advisory.
@@ -76,7 +76,9 @@ The plugin form of this skill already ships the same nine agent files, which Cla
 
 Copy every file from `${CLAUDE_SKILL_DIR}/assets/agents/` into the project's `.claude/agents/` without overwriting existing files (bash: `mkdir -p .claude/agents && cp -n "${CLAUDE_SKILL_DIR}"/assets/agents/*.md .claude/agents/`; PowerShell: `Copy-Item` each file only where `Test-Path` is false). If the project has no git, remove the `isolation: worktree` line from the writer agents (implementer, test-engineer, debugger, docs-writer). Then adapt language-specific notes to the project if needed. If a file with the same name exists, show the difference and ask.
 
-**Restart rule:** if `.claude/agents/` did not exist when this session started, the new agents are not registered until the session restarts. In that case stop after setup and tell the user to restart and run `/aidd-orchestrator` again. If the directory already existed, new files are picked up without a restart.
+**Keeping copies current.** Every agent file ends with a stamp line `<!-- aidd-orchestrator agent <version> -->`. At Step 0, compare the stamp of each project copy with the file in `${CLAUDE_SKILL_DIR}/assets/agents/`. A missing or older stamp means the copy predates fixes in this version (for example the writers' `tools` allowlist): show the user the difference and offer to update; keep the user's own changes on request, and never overwrite without a yes.
+
+**Restart rule:** if `.claude/agents/` did not exist when this session started, the new agents are not registered until the session restarts. Until then the orchestrator uses the plugin's agents (`aidd-orchestrator:<role>`); if they are not available either, stop after setup and tell the user to restart and run `/aidd-orchestrator:aidd-orchestrator` again. If the directory already existed, new files are picked up without a restart.
 
 ## 6. Test suite
 

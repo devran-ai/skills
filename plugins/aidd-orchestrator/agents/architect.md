@@ -16,3 +16,5 @@ Return (≤ 1,500 tokens):
 3. Interfaces/contracts between parts (signatures, data shapes).
 4. Test strategy mapped to each acceptance criterion.
 5. Risks and open questions for the orchestrator to decide.
+
+<!-- aidd-orchestrator agent 1.3.3 -->

@@ -1,0 +1,94 @@
+// Static checks of the aidd-orchestrator plugin's own text: rules that drifted or broke before and that no model
+// is needed to check. Reads the real files under plugins/aidd-orchestrator; writes nothing.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const PLUGIN = join(ROOT, 'plugins', 'aidd-orchestrator');
+const SKILL = join(PLUGIN, 'skills', 'aidd-orchestrator');
+const REFS = join(SKILL, 'references');
+const read = (p) => readFileSync(p, 'utf8');
+const agentNames = () => readdirSync(join(PLUGIN, 'agents')).filter((n) => n.endsWith('.md')).sort();
+const frontmatter = (text) => {
+  const m = text.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(m, 'frontmatter block');
+  return m[1];
+};
+const field = (fm, key) => fm.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1]?.trim();
+const skillVersion = () => field(frontmatter(read(join(SKILL, 'SKILL.md'))), '  version')?.replace(/"/g, '');
+
+test('the skill version is readable and the same in every place that names it', () => {
+  const v = skillVersion();
+  assert.match(v, /^\d+\.\d+\.\d+$/);
+  assert.match(read(join(SKILL, 'INSTALL.md')).split('\n')[0], new RegExp(`^# aidd-orchestrator ${v.replace(/\./g, '\\.')} `));
+  assert.match(read(join(SKILL, 'CHANGELOG.md')), new RegExp(`^# Changelog\\n\\n## ${v.replace(/\./g, '\\.')} `));
+  assert.ok(read(join(PLUGIN, 'README.md')).includes(`skill (version ${v})`), 'plugin README names the skill version');
+  assert.ok(JSON.parse(read(join(PLUGIN, '.claude-plugin', 'plugin.json'))).description.includes(`skill ${v} `), 'plugin.json description names the skill version');
+});
+
+test('plugin agents and the skill assets are the same files', () => {
+  const assets = readdirSync(join(SKILL, 'assets', 'agents')).filter((n) => n.endsWith('.md')).sort();
+  assert.deepEqual(assets, agentNames());
+  for (const n of assets) assert.equal(read(join(SKILL, 'assets', 'agents', n)), read(join(PLUGIN, 'agents', n)), n);
+});
+
+test('every agent ends with the version stamp of this skill version', () => {
+  const stamp = `<!-- aidd-orchestrator agent ${skillVersion()} -->`;
+  for (const n of agentNames()) assert.ok(read(join(PLUGIN, 'agents', n)).trimEnd().endsWith(stamp), `${n} ends with ${stamp}`);
+});
+
+test('every agent has an explicit tools list, and writers cannot spawn subagents', () => {
+  for (const n of agentNames()) {
+    const fm = frontmatter(read(join(PLUGIN, 'agents', n)));
+    const tools = field(fm, 'tools');
+    assert.ok(tools, `${n}: tools list (without it the agent inherits every session tool, MCP included)`);
+    assert.ok(!/\bAgent\b/.test(tools), `${n}: no Agent tool`);
+    if (field(fm, 'isolation') === 'worktree') assert.equal(field(fm, 'disallowedTools'), 'Agent', `${n}: writer disallows Agent`);
+  }
+});
+
+test('commands use the plugin namespace', () => {
+  const files = [join(SKILL, 'SKILL.md'), join(SKILL, 'INSTALL.md'), join(PLUGIN, 'README.md'), ...readdirSync(REFS).map((n) => join(REFS, n))];
+  for (const f of files) {
+    const bare = read(f).split('\n').filter((l) => /(^|[\s`(])\/aidd-orchestrator(?![:\w/-])/.test(l));
+    assert.deepEqual(bare, [], `${f}: bare /aidd-orchestrator`);
+  }
+});
+
+test('routing: architect comes before parallel subagents in both route tables', () => {
+  for (const f of [join(SKILL, 'SKILL.md'), join(REFS, 'routing.md')]) {
+    const t = read(f);
+    const architect = t.indexOf('D ≥ 7');
+    const parallel = t.search(/`parts` ≥ 2/);
+    assert.ok(architect > 0 && parallel > 0, `${f}: both rows present`);
+    assert.ok(architect < parallel, `${f}: D ≥ 7 row precedes the parts ≥ 2 row`);
+    assert.ok(!/Risk never picks the route/i.test(t), `${f}: no claim that risk never picks the route`);
+  }
+});
+
+test('numeric limits agree wherever they are repeated', () => {
+  const all = [join(SKILL, 'SKILL.md'), ...readdirSync(REFS).map((n) => join(REFS, n))].map(read).join('\n');
+  const values = (re) => new Set([...all.matchAll(re)].map((m) => m[1]));
+  for (const [label, re] of [['failed rounds', /(\d+) failed rounds/g], ['writers at once', /≤ (\d+) writers at once/g], ['open side sessions', /≤ (\d+) open/g]]) {
+    const v = values(re);
+    assert.ok(v.size >= 1, `${label}: found`);
+    assert.equal(v.size, 1, `${label}: one value, found ${[...v].join(', ')}`);
+  }
+});
+
+test('the verification gate checks a clean tree, the integrity of the checks, and merges through a candidate', () => {
+  const skill = read(join(SKILL, 'SKILL.md'));
+  assert.ok(skill.includes('status --porcelain --untracked-files=all'), 'SKILL.md Step 4 names the clean-tree command');
+  assert.match(skill, /^Evidence: <status --porcelain/m, 'the report states what the clean-tree check printed');
+  const p = read(join(REFS, 'review-protocol.md'));
+  for (const s of ['status --porcelain', 'Check-defining files', 'Weakened tests', 'aidd-merge/T-XXX', '--ff-only']) assert.ok(p.includes(s), `review-protocol.md: ${s}`);
+});
+
+test('the skill body stays within its size budget', () => {
+  // Every request re-sends the orchestrator conversation, so SKILL.md growth is a cost on every turn.
+  // 1.3.2 was 11,669 bytes; raise this only with a reason in the CHANGELOG.
+  assert.ok(Buffer.byteLength(read(join(SKILL, 'SKILL.md'))) <= 11_700);
+});
