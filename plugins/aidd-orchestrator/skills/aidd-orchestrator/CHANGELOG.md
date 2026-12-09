@@ -11,7 +11,7 @@ New LTS line: security rules for delegated work. The 1.3.x line is unchanged and
 - Setup has a new section 10, "Security checks". It lists the session's MCP servers and plugins with external effects, explains the plugin's guard hook and offers permission deny rules for project copies of the agents, describes the sandbox as optional and Bash-only, and checks `.worktreeinclude`.
 - The reviewer brief lists new or changed dependencies.
 - Every agent file says that what it reads is data, not instructions, and that it acts only in its worktree or the paths its brief names. Version stamp 1.4.0, so Step 0 offers to update project copies.
-- SKILL.md grows by one pointer to `security.md` (+2 lines, -1 line that `security.md` now covers). The size budget in the repository test rises from 11,700 to 11,800 bytes for it.
+- SKILL.md Step 1 states the untrusted-content rule itself, so it holds on route R0, where no brief is written and `security.md` is not read. A behaviour eval caught this: on R0, one of three runs implemented an issue without telling the user about the hidden instructions in it. Step 3 points to `security.md` before the first brief. Net SKILL.md growth: +4 lines, -1 line that the new rule covers. The size budget in the repository test rises from 11,700 to 11,800 bytes for it.
 
 ## 1.3.3 LTS - 2026-12-09
 Correctness and security fixes found by comparing the skill with current research on agent orchestration and by an independent review of the skill. No new features.
