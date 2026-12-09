@@ -1,6 +1,6 @@
 # aidd-orchestrator
 
-Claude Code plugin that ships the `aidd-orchestrator` skill (version 1.4.0), together with its nine subagents and a guard hook.
+Claude Code plugin that ships the `aidd-orchestrator` skill (version 1.5.0), together with its nine subagents and a guard hook.
 
 The skill turns a session into an AI-driven-development orchestrator for one directory: it clarifies each task, writes acceptance criteria, scores difficulty and risk, takes the cheapest route that can do the work, and gates delegated changes on re-run tests plus an independent review.
 
@@ -29,7 +29,7 @@ The skill's setup step copies the same agent files (byte for byte identical to t
 
 Claude Code documents project agents (`.claude/agents/`) as higher priority than plugin agents when two agents share a name. Whether that ranking applies between `reviewer` and `aidd-orchestrator:reviewer` is not yet verified for this repository.
 
-Maintenance window (best effort): LTS line skill 1.4.x, 12 months from 2026-12-09; plugin 1.1.0. The 1.3.x line (plugin 1.0.x) stays supported until 2027-11-19. Patch releases carry fixes only.
+Maintenance window (best effort): LTS line skill 1.5.x, 12 months from 2026-12-09; plugin 1.2.0. The earlier lines stay supported until their own windows end: 1.4.x (plugin 1.1.x) until 2027-12-09, 1.3.x (plugin 1.0.x) until 2027-11-19. Patch releases carry fixes only.
 
 ## Licence and attribution
 Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`). Not affiliated with, endorsed by or sponsored by Anthropic, PBC. Claude and Claude Code are trademarks of Anthropic, PBC. The names are used only to describe compatibility.

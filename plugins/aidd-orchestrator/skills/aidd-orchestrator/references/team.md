@@ -24,6 +24,15 @@ Why these choices:
 - Plugin agents (`aidd-orchestrator:<role>`) and project copies carry the same files. Use the project copies when they exist (they may be adapted to the project); otherwise the plugin's, which need no restart.
 - Cheap models for gathering and docs; the strongest model only where judgment decides quality.
 
+## Turn limits
+
+Every agent file sets `maxTurns` (writers 40–80, readers 40). A worker that reaches it stops, and its output comes back marked partial. Treat that like a `blocked` report, not like a result:
+- Read its report file and look at its worktree (`git -C <path> log`, `status`). Nothing it claims is verified until the gate has run.
+- It was making progress (commits that move criteria forward, a new failure each time) → resume the same worker once with what is left. Resuming is not a new spawn.
+- It was not (the same failure, no commits, or a second partial) → re-scope or split the part, or change the approach (`routing.md` §5). Never raise the limit to get past it.
+
+Writers also stop on their own when a check fails the same way after two different fixes, and report `blocked` with both attempts.
+
 ## Worktrees and base branch
 
 - With git, writer roles (`implementer`, `test-engineer`, `debugger`, `docs-writer`) carry `isolation: worktree`, so each run gets its own worktree. Without git, setup removes that line, writers run one at a time, R2 becomes sequential R1 parts and R3 is not available.

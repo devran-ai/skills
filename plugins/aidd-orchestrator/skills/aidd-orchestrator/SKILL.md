@@ -6,7 +6,7 @@ disable-model-invocation: true
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Claude Code only (subagents, git worktrees, shell). Per-call subagent model and effort need Claude Code 2.1.292 or later. Not for claude.ai or the Claude API - uploads there reject this skill.
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   release: "LTS"
   reviewed: "2026-12-09"
 ---
@@ -26,7 +26,7 @@ Skill directory: `${CLAUDE_SKILL_DIR}`. This path is substituted only in this fi
 3. **Side sessions are the exception.** Each pays a full session start before any work: at most 1 per task and 2 open at once.
 4. **Execution before opinion.** You run tests, types, lint and repro yourself on the commit under review and keep the exit code. LLM review comes second.
 5. **Independent review.** Fresh context, a model different from the author's, the criteria and the real diff — never the author's reasoning.
-6. **Lean context.** This conversation is re-sent on every request. Read each reference file only at the step that needs it. State lives in `docs/tasks/`. Writers return ≤ ~300 tokens and put the full report in a file; read-only roles have their own caps in their agent files.
+6. **Lean context.** This conversation is re-sent on every request. Read each reference file only at the step that needs it. State lives in `docs/tasks/`. Workers return short reports and put the full one in a file.
 7. **Failure changes the method, not the owner.** After 2 failed rounds on one approach, stop it and continue with a different one within your authority. Go to the user only for a real decision, missing access, or a permission you do not have.
 
 ## Step 0 — Bootstrap (once per directory)
@@ -34,7 +34,9 @@ Skill directory: `${CLAUDE_SKILL_DIR}`. This path is substituted only in this fi
 Check, and report in one list: git repository? test suite? `CLAUDE.md` (≤ 200 lines)? `docs/tasks/LEDGER.md`? roster agents (project copies, up to date per setup.md §5, or the plugin's)? `claude --version` ≥ 2.1.292? Then follow `${CLAUDE_SKILL_DIR}/references/setup.md` and, after the user approves, create what is missing. Never run `git init`, overwrite an existing `CLAUDE.md`, or replace existing agent files without asking.
 
 - No git → writers run one at a time without branch isolation, so R2 becomes sequential R1 parts and R3 is not available; say so.
-- **Agents:** project copies (`reviewer`, …) when `.claude/agents/` holds the roster, otherwise the plugin's (`aidd-orchestrator:reviewer`, …); one set per task. **Project agents created in this session load only after a restart**: use the plugin's until then; without them, record pending tasks as `planned`, ask the user to restart and run `/aidd-orchestrator:aidd-orchestrator` again.
+- **Agents:** project copies (`reviewer`, …) when `.claude/agents/` holds the roster, otherwise the plugin's (`aidd-orchestrator:reviewer`, …); one set per task. **Project agents created in this session load only after a restart** (`setup.md` §5).
+
+**Open work.** When the ledger has rows in `in_progress`, `in_review` or `verified`, follow `${CLAUDE_SKILL_DIR}/references/resume.md` before new work.
 
 ## Step 1 — Intake
 
@@ -77,12 +79,12 @@ Before the first brief, read `${CLAUDE_SKILL_DIR}/references/security.md`.
 
 Every brief follows `${CLAUDE_SKILL_DIR}/references/brief-template.md`: it stands alone, states the model and effort you pass, and asks for the full report in `<worktree>/.aidd/T-XXX.report.md` with a return of ≤ ~300 tokens. Launch independent workers in one message so they run in parallel.
 
-A worker reports **blocked** → send the decision or information to the same worker, or re-scope; ask the user only for a decision that is theirs. Never silently drop it.
+A worker reports **blocked**, or stops at its turn limit (`team.md`) → send the decision or information to the same worker, or re-scope; ask the user only for a decision that is theirs. Never silently drop it.
 
 ## Step 4 — Verification gate
 
 Follow `${CLAUDE_SKILL_DIR}/references/review-protocol.md`. In short:
-1. Pin the commit (`rev-parse HEAD`), then run `git -C <worktree> status --porcelain --untracked-files=all`: any output goes back to the author, before any check. Run the checks yourself on it, output to a log, **exit code kept**; non-zero is red whatever the tail shows. A new commit needs a new run.
+1. Pin the commit (`rev-parse HEAD`), then run `git -C <worktree> status --porcelain --untracked-files=all`: any output goes back to the author, before any check; a failing git command stops the gate (`blocked`). Run the checks yourself on it, output to a log, **exit code kept**; non-zero is red whatever the tail shows. A new commit needs a new run.
 2. Scope and integrity: diff against the declared file set; changes to what the checks run, deleted assertions and new skips are caught here.
 3. Green → one fresh reviewer on the real diff of that commit. Required for every subagent writer change; R0 changes get one only when risk = 2. **Risk 2, any route:** the same single reviewer runs at high effort and also checks the security scenarios.
 4. You judge: valid BLOCKER/MAJOR → one fix list to the author; invalid → rejected with a reason (shown in the report); MINORs → for the user.
@@ -105,7 +107,7 @@ If you wrote the change (R0, risk 2): work on a task branch (`git switch -c t-xx
 
 - Big outputs stay in workers or log files; read tails and report files only when needed.
 - Track workers with the host's listing; never poll or guess a result. A report is a claim until you check the diff and tests.
-- Follow-ups go to the worker that already has the context. A trivial question mid-task is answered here.
+- Follow-ups go to the worker that already has the context.
 - Keep this session's model and effort unchanged within a task (a change breaks the prompt cache). After 3 closed tasks or ~40 of your own turns, suggest a fresh session: `/aidd-orchestrator:aidd-orchestrator` resumes from the ledger.
 - Cost details and monitoring: `${CLAUDE_SKILL_DIR}/references/cost-controls.md`. Why the rules are as they are: `${CLAUDE_SKILL_DIR}/references/evidence.md` (read only when asked).
 

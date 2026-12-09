@@ -94,3 +94,26 @@ test('the skill body stays within its size budget', () => {
   // 1.4.0 added one pointer to references/security.md (+2 lines); everything else lives in the reference files.
   assert.ok(Buffer.byteLength(read(join(SKILL, 'SKILL.md'))) <= 11_800);
 });
+
+test('control: turn limits, failure signatures, git errors, resume and ledger claims', () => {
+  for (const n of agentNames()) {
+    const t = Number(field(frontmatter(read(join(PLUGIN, 'agents', n))), 'maxTurns'));
+    assert.ok(t >= 20 && t <= 100, `${n}: maxTurns between 20 and 100, found ${t}`);
+  }
+  for (const n of ['implementer.md', 'debugger.md', 'test-engineer.md']) {
+    assert.match(read(join(PLUGIN, 'agents', n)), /fails the same way after two different fixes, stop and report `blocked`/, `${n}: stops instead of looping`);
+  }
+  const skill = read(join(SKILL, 'SKILL.md'));
+  assert.ok(skill.includes('a failing git command stops the gate (`blocked`)'), 'Step 4: a git error never counts as a clean tree');
+  assert.ok(skill.includes('references/resume.md'), 'SKILL.md points to resume.md for open work');
+  assert.ok(skill.includes('stops at its turn limit'), 'Step 3: a partial worker is handled like blocked');
+  const p = read(join(REFS, 'review-protocol.md'));
+  assert.ok(p.includes('no output from a failed command is not a clean tree'), 'review-protocol: git failure stops the gate');
+  assert.ok(p.includes('**failure signature**'), 'review-protocol: rounds record a failure signature');
+  const r = read(join(REFS, 'resume.md'));
+  for (const s of ['git worktree list --porcelain', 'aidd-merge/', 'merge-base --is-ancestor', 'Never delete a branch or worktree']) assert.ok(r.includes(s), `resume.md: ${s}`);
+  assert.match(read(join(REFS, 'team.md')), /## Turn limits[\s\S]*Never raise the limit/, 'team.md: what to do with a partial worker');
+  const setup = read(join(REFS, 'setup.md'));
+  assert.ok(setup.includes('Several sessions, one ledger'), 'setup.md: ledger claims');
+  assert.match(setup, /## Review log — .*failure signature/, 'the spec template records the failure signature');
+});

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 LTS - 2026-12-09
+
+New LTS line (skill 1.5.x). The 1.1.x and 1.0.x lines are unchanged and stay supported until their windows end.
+
+- Contains the aidd-orchestrator skill 1.5.0: control rules for long and interrupted work (see its CHANGELOG).
+- Every agent sets `maxTurns` (writers 40 to 80, readers 40). Checked live on Claude Code 2.1.333: a plugin agent with `maxTurns: 2` stopped after two turns, and its output came back marked partial.
+- The writers (`implementer`, `debugger`, `test-engineer`) stop and report `blocked` when a check fails the same way after two different fixes.
+
 ## 1.1.0 LTS - 2026-12-09
 
 New LTS line (skill 1.4.x). The 1.0.x line (skill 1.3.x) is unchanged and stays supported.

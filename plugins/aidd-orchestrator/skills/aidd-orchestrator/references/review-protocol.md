@@ -4,7 +4,7 @@ Read at Step 4.
 
 ## Order
 
-1. **Pin the revision and check the tree is clean.** `SHA=$(git -C <worktree> rev-parse HEAD)`, then `git -C <worktree> status --porcelain --untracked-files=all` must print nothing. Uncommitted or untracked files would let the checks pass on something that is not the commit: anything listed goes back to the author to commit or remove (not a round). Every check and the review refer to `SHA`. A new commit by anyone means a new run.
+1. **Pin the revision and check the tree is clean.** `SHA=$(git -C <worktree> rev-parse HEAD)`, then `git -C <worktree> status --porcelain --untracked-files=all` must print nothing. Uncommitted or untracked files would let the checks pass on something that is not the commit: anything listed goes back to the author to commit or remove (not a round). Every check and the review refer to `SHA`. A new commit by anyone means a new run. If either git command fails (non-zero exit, or git cannot run at all), the gate stops there: no output from a failed command is not a clean tree. Report `blocked` with the error, and continue only once git works on that worktree.
 2. **Execution first — by you, on that commit.** Run build, lint, typecheck and tests in the worker's worktree with output to a log and the exit code kept:
    ```
    cd <worktree> && mkdir -p .aidd && ( <command> ) > .aidd/check-<sha8>.log 2>&1; echo "exit=$?"; tail -n 40 .aidd/check-<sha8>.log
@@ -63,6 +63,7 @@ Send the author **your fix list**, not the raw findings.
 ## Rounds and changing the approach
 
 - A round = one return to the author for red checks or accepted BLOCKER/MAJOR findings. Each re-review uses a new reviewer with the same minimal brief plus "previous round's accepted findings: …" so it can confirm they are fixed.
+- Every failed round gets a one-line **failure signature** in the spec's review log: the failing check with its first error line, or the title of the accepted finding. The same signature in two rounds means the approach is not converging: change it now (`routing.md` §5), even when the cap would allow another round. A new signature means progress, and the 2-round limit still applies.
 - Escalation and the change of approach after 2 failed rounds follow `routing.md` §5.
 
 ## Definition of verified

@@ -50,6 +50,8 @@ Rules that must always hold (e.g. "never edit generated files") belong in hooks 
 
 Status flow: `planned → in_progress → in_review → verified → merged → archived` (or `blocked`, with the reason in the spec).
 
+**Several sessions, one ledger.** Two orchestrator sessions may work in the same directory. Each one picks a short tag when it starts (its start time, for example `s-1412`) and writes it in the Owner column of every row it takes. Re-read `LEDGER.md` from disk right before each change, and change only your own rows, one row per edit; never rewrite the whole file. A row owned by another tag belongs to that session: take it over only after the user says that session has ended. Resuming after a crash is in `resume.md`.
+
 Below the table keep a `## Decisions` list: one line per decision that future tasks must respect (date, decision, reason). This is what a fresh orchestrator session reads to resume.
 
 ## 4. Task spec — `docs/tasks/T-XXX.md` (routes R1–R3)
@@ -66,7 +68,7 @@ Route: D=… risk=… parts=… reads=… route=R… workers=… spawns=0/…
 1. …
 ## Verification commands
 ## Parts (L only) — part, owner, file set, depends on
-## Review log — round, commit, check exit code, reviewer verdict, accepted findings
+## Review log — round, commit, check command → exit code, reviewer model/effort → verdict, accepted and rejected findings, failure signature
 ## Approach changes — what failed, why, what replaced it
 ```
 

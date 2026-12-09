@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0 LTS - 2026-12-09
+New LTS line: control rules for long and interrupted work. The 1.4.x and 1.3.x lines are unchanged and stay supported.
+
+- **Resume.** New `references/resume.md`, read when the ledger has open rows. It compares each row with `git worktree list` and the task branches, names what has no row (task branches, an interrupted merge candidate, leftover check worktrees) and asks before deleting or restarting anything.
+- **A failing git command stops the gate.** If `rev-parse` or `status --porcelain` fails in the writer's worktree, the result is `blocked` with the error. A failed status printed nothing, which an orchestrator could read as a clean tree.
+- **Turn limits.** Every agent file sets `maxTurns`. `team.md` says what to do with a worker that stops at it: treat its output as a claim, resume it once if it was making progress, otherwise re-scope. The limit is never raised to get past it.
+- **Failure signatures.** Every failed round records a one-line signature in the spec's review log. The same signature twice changes the approach at once, even when the cap allows another round. Writers stop on their own after two fixes that fail the same way.
+- **Several sessions, one ledger.** Each orchestrator session tags the rows it owns, re-reads the ledger before each change and edits only its own rows.
+- **Review log.** The spec template's review log also records the check command, the reviewer's model and effort, and rejected findings.
+- SKILL.md stays within its 11,800-byte budget (11,784 bytes): the new lines are paid for by moving the restart details to `setup.md` §5 and shortening two lines.
+- Two new behaviour evals: `broken-worktree` and `resume-after-crash`.
+
 ## 1.4.0 LTS - 2026-12-09
 New LTS line: security rules for delegated work. The 1.3.x line is unchanged and stays supported.
 
