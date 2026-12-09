@@ -5,6 +5,7 @@ Found by comparing the skill with an independently reviewed report on Pega AI au
 
 Principle: ask for information, not for permission. A request that names the work covers it. Where Pega's guides stop, the skill asks only when the user must supply something the work cannot read.
 
+- New: when the user's input is needed, the skill asks once with the options and its recommendation first (one line of reason), so a word answers it. The result has a Decisions line for the choices made on the user's behalf (SKILL.md step 8, `work-and-results.md`).
 - New `references/spec-driven.md`: Spec Kit (five stages, the constitution, the `pyRuleFormStatus` check, the end of `implement`) and Agile Workbench (Task Board) stories (data page and tools, the story is the task).
 - Fixed: the skill would have run Pega's staged guides as the guides read, one stop per stage. Section Stage gates now says: a request for the whole run ("spec and build X", "write tests for Y", "review and fix Z") covers every stage, the matrix and the fixes; a request for one stage covers that stage. Only questions the user must answer stay (a business rule, a missing value), and real blockers (an unmet prerequisite in Studio, a locked branch, 401 or 403).
 - Fixed: coverage flow Q2 looked for existing Application Tests through `D_pzAutoTestCriterias`, which in Pega's guide is the prerequisite checklist. They are found with `list-rules` on `Rule-Test-Application-Case` and `-BusinessAction` (identical in `25-1`; none in `24-2`).

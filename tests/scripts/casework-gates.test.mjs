@@ -96,3 +96,12 @@ test('Pega\'s test and tool facts the audit found are in the skill', () => {
   for (const f of ['Parameters worth knowing', '`tell-me`', 'pyIsLocked', 'returns the rule']) assert.ok(t.includes(f), `tool-effects.md: ${f}`);
   assert.ok(read('references', 'spec-driven.md').includes('Pending-Review'));
 });
+
+test('when input is needed the skill asks with a recommendation, and the result lists the choices it made', () => {
+  const skill = read('SKILL.md');
+  assert.ok(skill.includes('bring a recommendation'), 'SKILL.md step 8');
+  assert.ok(skill.includes('your recommended one first with a one-line reason'));
+  const w = read('references', 'work-and-results.md');
+  assert.ok(w.includes('Recommended option first, one line of reason'), 'Go-ahead: how to ask');
+  assert.ok(w.includes('- **Decisions:**'), 'Change or test result lists decisions');
+});
