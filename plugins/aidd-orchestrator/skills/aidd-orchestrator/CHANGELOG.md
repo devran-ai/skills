@@ -9,7 +9,8 @@ Principle: the user gives the task, and the orchestrator asks only when it needs
 - **Workers keep the session's tools.** The 1.3.3 `tools` lists are gone: writers and read-only roles now inherit the session's tools, MCP included (a browser for end-to-end tests, an issue tracker). Read-only roles disallow Edit, Write and NotebookEdit; writers still cannot spawn subagents.
 - **Resume asks less (1.5.0 rule).** Leftover `aidd-check-*` worktrees, a finished `aidd-merge/T-XXX`, and branches of merged rows are cleaned up without asking. A merge that was cut short restarts on the user's earlier yes recorded in the ledger. A branch that is gone and unmerged is reported and the task is redone from the spec. The user is asked only before discarding commits that exist nowhere else, or before taking over another session's row.
 - **Kept:** the clean-tree gate and the check-config integrity check, merge through a merge candidate, the failing-git stop, turn limits, failure signatures, the multi-session ledger, resume, and the human gates that were already there (merge, push, PR, deletion).
-- SKILL.md is 11,556 bytes (budget 11,800).
+- **Asks with a recommendation.** Where a decision is the user's, each question carries the orchestrator's recommended answer first with a one-line reason. The report has a `Decisions I made` line (route, model, assumptions, rejected findings) and `Needs your decision` items carry a recommendation, so the user knows what was decided for them.
+- SKILL.md is 11,770 bytes (budget 11,800).
 
 ## 1.5.0 LTS - 2026-12-09
 New LTS line: control rules for long and interrupted work. The 1.4.x and 1.3.x lines are unchanged and stay supported.

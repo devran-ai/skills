@@ -27,7 +27,7 @@ Skill directory: `${CLAUDE_SKILL_DIR}`. This path is substituted only in this fi
 4. **Execution before opinion.** You run tests, types, lint and repro yourself on the commit under review and keep the exit code. LLM review comes second.
 5. **Independent review.** Fresh context, a model different from the author's, the criteria and the real diff — never the author's reasoning.
 6. **Lean context.** This conversation is re-sent on every request. Read each reference file only at the step that needs it. State lives in `docs/tasks/`. Workers return short reports and put the full one in a file.
-7. **Failure changes the method, not the owner.** After 2 failed rounds on one approach, stop it and continue with a different one within your authority. Go to the user only for a real decision, missing access, or a permission you do not have.
+7. **Failure changes the method, not the owner.** After 2 failed rounds on one approach, stop it and continue with a different one within your authority. Go to the user only for a real decision (with your recommendation), missing access, or a permission you do not have.
 
 ## Step 0 — Bootstrap (once per directory)
 
@@ -43,7 +43,7 @@ Check, and report in one list: git repository? test suite? `CLAUDE.md` (≤ 200 
 1. **Clarify the goal** in one or two sentences.
 2. **Challenge the first proposal**: weak assumptions, missing information, constraints, risks; propose a better-established method if one exists, with the reason.
 3. **Research only when it changes the answer** (`explorer` for wide reading; web for established practice).
-4. **Ask only what matters**: at most 3 focused questions in one message, only for a critical missing decision; otherwise state assumptions and continue.
+4. **Ask only what matters**: at most 3 questions in one message, only for a critical missing decision, each with your recommended answer first and a one-line reason so one word answers it; otherwise state assumptions and continue.
 5. **Write acceptance criteria** that are observable and testable.
 6. **Score and route** (Step 2); assign an ID (`T-001`, …); add a ledger row with the routing line. For delegated work, and for R0 work that gets a reviewer, write `docs/tasks/T-XXX.md` from the template in `setup.md` (it holds the review log).
 
@@ -124,5 +124,6 @@ Where: <branch refs/heads/…, worktree path, or files>
 Evidence: <status --porcelain on <sha>: empty | what it listed>; <checks + exit code, merge-candidate checks, criteria met>
 Review: <reviewer model/effort and verdict, or "none (R0, risk < 2)">; rejected BLOCKER/MAJOR: <each with the reason, or "none">
 Not verified / risks: <if any>
-Needs your decision: <merge, MINOR findings, follow-ups>
+Decisions I made: <route, model, assumptions, rejected findings; one line each>
+Needs your decision: <merge, MINOR findings, follow-ups; each with my recommendation>
 ```
