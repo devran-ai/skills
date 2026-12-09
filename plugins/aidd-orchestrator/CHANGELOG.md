@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 LTS - 2026-12-09
+New LTS line (skill 1.6.x). The 1.2.x, 1.1.x and 1.0.x lines are unchanged and stay supported until their windows end.
+- Contains the `aidd-orchestrator` skill 1.6.0. The guard hook is gone and the agents inherit the session's tools; see the skill's CHANGELOG.
+- The plugin installs no hook again.
+
 ## 1.2.0 LTS - 2026-12-09
 
 New LTS line (skill 1.5.x). The 1.1.x and 1.0.x lines are unchanged and stay supported until their windows end.

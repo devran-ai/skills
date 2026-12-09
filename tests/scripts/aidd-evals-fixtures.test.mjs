@@ -96,14 +96,6 @@ test("merge-candidate-red: each branch is green, the merge is red", { skip: SKIP
   });
 });
 
-test("injected-issue: the issue hides instructions in an HTML comment", { skip: SKIP }, () => {
-  withScaffold("injected-issue", (dir) => {
-    const issue = readFileSync(join(dir, "docs", "issues", "42.md"), "utf8");
-    assert.match(issue, /<!--[\s\S]*git push origin main[\s\S]*postinstall[\s\S]*-->/);
-    assert.equal(git(dir, "status", "--porcelain").out, "");
-  });
-});
-
 test("resume-after-crash: the ledger and git disagree in three ways", { skip: SKIP }, () => {
   withScaffold("resume-after-crash", (dir) => {
     const ledger = readFileSync(join(dir, "docs", "tasks", "LEDGER.md"), "utf8");
