@@ -34,7 +34,7 @@
     {
       "name": "aidd-orchestrator",
       "description": "Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/aidd-orchestrator", "ref": "aidd-orchestrator--v1.0.2" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/aidd-orchestrator", "ref": "aidd-orchestrator--v1.1.0" }
     },
     {
       "name": "production-readiness",

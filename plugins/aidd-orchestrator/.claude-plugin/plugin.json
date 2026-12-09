@@ -1,8 +1,8 @@
 {
   "name": "aidd-orchestrator",
   "displayName": "AIDD Orchestrator",
-  "version": "1.0.2",
-  "description": "Turns a Claude Code session into an AI-driven-development orchestrator: clarifies tasks, writes acceptance criteria, scores difficulty and risk, routes work to the cheapest suitable route, and gates changes on re-run tests plus an independent review. Ships the aidd-orchestrator skill 1.3.3 and its subagents.",
+  "version": "1.1.0",
+  "description": "Turns a Claude Code session into an AI-driven-development orchestrator: clarifies tasks, writes acceptance criteria, scores difficulty and risk, routes work to the cheapest suitable route, and gates changes on re-run tests plus an independent review. Ships the aidd-orchestrator skill 1.4.0 and its subagents, plus a guard hook that blocks outward commands in those subagents.",
   "author": { "name": "Devran" },
   "license": "Apache-2.0",
   "repository": "https://github.com/devran-ai/skills",

@@ -30,7 +30,7 @@ A check worktree is a throwaway checkout of one commit, holding only tracked fil
 git worktree add --detach .claude/worktrees/aidd-check-<sha8> <sha>
 ```
 
-Copy into it the files that `.worktreeinclude` lists (from the main checkout, only if they exist), run the install step from `CLAUDE.md`, then the checks as in Order step 2. Remove it afterwards with `git worktree remove --force .claude/worktrees/aidd-check-<sha8>`. Without git there are no check worktrees: say that the run was in place.
+Copy into it the files that `.worktreeinclude` lists (from the main checkout, only if they exist), run the install step from `CLAUDE.md` with lifecycle scripts disabled where the package manager allows it (`security.md`), then the checks as in Order step 2. Remove it afterwards with `git worktree remove --force .claude/worktrees/aidd-check-<sha8>`. Without git there are no check worktrees: say that the run was in place.
 
 ## Reviewer brief
 
@@ -41,7 +41,7 @@ Review T-XXX at commit <sha>.
 Acceptance criteria: <paste them from the spec in the main checkout, never from the worker's worktree>
 Change: branch <refs/heads/…>, worktree <path>. Review the real diff yourself: `git -C <path> diff <default>...<sha>`; read the changed files where needed.
 Orchestrator's check run on <sha>: <command> → exit <code>, <pass/fail summary>
-Check-defining files changed: <list, or "none">
+Check-defining files changed: <list, or "none">; new or changed dependencies: <packages, or "none">
 Assertions removed or tests skipped: <list from the integrity check, or "none">
 Run additional tests only inside the worktree path above, never in the main checkout; keep their exit codes.
 [Risk 2 only] Also check the security scenarios for this change: authentication and authorization, secrets, input validation at trust boundaries, injection, data exposure, and permissions.

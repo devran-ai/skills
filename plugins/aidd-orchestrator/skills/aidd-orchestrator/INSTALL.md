@@ -1,4 +1,4 @@
-# aidd-orchestrator 1.3.3 LTS
+# aidd-orchestrator 1.4.0 LTS
 
 Turns one Claude Code session into the orchestrator for one directory. It clarifies each task, writes acceptance criteria, scores difficulty and risk, and takes the cheapest route that can do the work (the session itself, one subagent, parallel subagents, or a side session only when needed), with model and effort chosen before hand-over. Every change is gated on checks it re-runs on a clean, pinned commit; delegated and risk-2 changes also get an independent review, and a merge reaches your default branch only after the merged result passes. It never merges, pushes or deletes without your yes.
 
@@ -24,7 +24,7 @@ This is a Claude Code skill, shipped as a Claude Code plugin. There is no skill 
 - **Claude Code, from the plugin ZIP:** download `aidd-orchestrator-<plugin version>.zip` and `SHA256SUMS.txt` from the GitHub release and verify the checksum (macOS, Linux: `grep -F " <file>" SHA256SUMS.txt | shasum -a 256 -c -`; Windows PowerShell: `Get-FileHash -Algorithm SHA256 <file>`, then compare the value with `SHA256SUMS.txt`). Extract the ZIP and start Claude Code with `claude --plugin-dir <folder>/aidd-orchestrator`. This loads the plugin for one session only and nothing updates it. See https://github.com/devran-ai/skills/blob/main/docs/installation.md.
 - **Remove:** `claude plugin uninstall aidd-orchestrator@devran`. Files the skill created in a project (`docs/tasks/`, `.claude/agents/`) stay until you delete them.
 
-The plugin ships the nine agents as `aidd-orchestrator:<name>`. The skill's setup step copies the same agent files into the project's `.claude/agents/` only after you approve it; see `references/setup.md` and the plugin README for which to use when.
+The plugin ships the nine agents as `aidd-orchestrator:<name>`, and a guard hook (`hooks/hooks.json`) that blocks outward commands such as `git push` or `npm publish` in those agents. The hook runs through `sh` (Git Bash on Windows) and never acts outside the plugin's own agents. The skill's setup step copies the same agent files into the project's `.claude/agents/` only after you approve it; see `references/setup.md` and the plugin README for which to use when.
 
 ## Use
 1. In the project directory, run `/aidd-orchestrator:aidd-orchestrator setup`. Approve the items it proposes: git, `CLAUDE.md`, `docs/tasks/LEDGER.md`, `.claude/agents/` and, with a git remote, `worktree.baseRef: "head"` in `.claude/settings.json` (so new worktrees include your local merges).
