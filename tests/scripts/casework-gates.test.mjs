@@ -1,0 +1,107 @@
+// Static checks for what casework 4.2.0 fixed, and for the principle it follows: ask for information, never for
+// permission to do what the request names. They pin both so a later edit cannot bring the friction back. No model calls.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const SKILL = join(ROOT, 'plugins', 'casework', 'skills', 'casework');
+const read = (...p) => readFileSync(join(SKILL, ...p), 'utf8');
+
+test('a request that names the work is the go-ahead, also where Pega\'s guides stop between stages', () => {
+  const w = read('references', 'work-and-results.md');
+  assert.match(w, /## Stage gates/);
+  for (const f of ['covers every stage', 'go into the result', 'Ask for information, not for permission', 'Never ask whether to go on with what the request already names', '`/speckit.implement`']) assert.ok(w.includes(f), `work-and-results.md: ${f}`);
+  assert.match(read('SKILL.md'), /a request for the whole run covers every stage; ask for information, not for permission/);
+  assert.doesNotMatch(w, /Never chain stages|a hint for the user, not an instruction|is never answered in advance|wait for the user's yes/, 'the stage stops are gone');
+});
+
+test('a change made in Studio through the browser stays in a branch; only access control is asked about first', () => {
+  const w = read('references', 'work-and-results.md');
+  for (const s of ['make it in Studio through the browser or computer use', 'never in a base ruleset', 'operators, access groups and access records']) assert.ok(w.includes(s), `work-and-results.md: ${s}`);
+  assert.doesNotMatch(w, /confirms each single change/, 'no per-change confirmation');
+  const c = read('references', 'connection-methods.md');
+  assert.ok(c.includes('written in a branch and read back, like an MCP write'), 'connection-methods.md');
+});
+
+test('existing Application Tests are found with list-rules, and D_pzAutoTestCriterias is the prerequisite list', () => {
+  const q = read('references', 'workflows.md');
+  assert.doesNotMatch(q, /Application Tests through `D_pzAutoTestCriterias`/, 'the data page is not a list of tests');
+  for (const s of ['Rule-Test-Application-Case', 'Rule-Test-Application-BusinessAction', 'prerequisite checklist']) assert.ok(q.includes(s), `workflows.md: ${s}`);
+});
+
+test('spec-driven work, Application Test generation and stories have a route and keep Pega\'s stops', () => {
+  const skill = read('SKILL.md');
+  assert.match(skill, /\(references\/spec-driven\.md\)/, 'SKILL.md routes to spec-driven.md');
+  assert.ok(skill.includes('A tool listed only by name, as deferred, is available'), 'deferred MCP tools are not read as "no Pega tools"');
+  const s = read('references', 'spec-driven.md');
+  for (const f of ['/speckit.specify', '/speckit.implement', 'pyAppConstitution', '`pyRuleFormStatus` must be `Good`', 'D_pxWorkBenchUserStories', 'get-case-details', 'Task Board', 'The story is the task.', 'Scope is the criteria']) assert.ok(s.includes(f), `spec-driven.md: ${f}`);
+  const q = read('references', 'workflows.md');
+  assert.match(q, /## Q3b Generate Application Tests[\s\S]*no run tool for Application Tests/, 'Q3b keeps the run limit');
+  assert.ok(q.includes('retest scope not checked'), 'Q10 warns about the operator resolving branch rules');
+});
+
+test('verified with tests the agent wrote says so, and asks nobody', () => {
+  const r = read('references', 'reporting.md');
+  assert.ok(r.includes('tests written by the agent, not reviewed by a person'));
+  assert.doesNotMatch(r, /failed before the fix and passed after|A person's review of those tests/);
+});
+
+test('the version snapshot names the plugin releases it read, and says what it did not read', () => {
+  const v = read('references', 'versions.md');
+  for (const f of ['0.2.4 (7 Dec) is marked Latest', '0.7.17 with plugin 0.2.2', 'not read here']) assert.ok(v.includes(f), `versions.md: ${f}`);
+});
+
+test('no extra confirmation steps: matrix, scenarios, review fixes, shared rules', () => {
+  const q = read('references', 'workflows.md');
+  assert.ok(q.includes('the coverage matrix goes into the result and the work continues'), 'Q3');
+  assert.ok(q.includes('list them in the result. The request to generate the tests is the go-ahead'), 'Q3b');
+  assert.ok(q.includes('This flow is read-only; the fixes follow when the request asks for them'), 'Q8');
+  assert.doesNotMatch(q, /wait for the user's yes|before any rule is written|stop and ask whether to apply/, 'no stop left in the flows');
+  assert.doesNotMatch(read('references', 'examples.md'), /Good first answer, before any rule is written/, 'example 2 is one answer');
+  const w = read('references', 'work-and-results.md');
+  assert.ok(w.includes('put the wider impact in the result'), 'shared rule: report, not ask');
+  assert.ok(w.includes('a locked branch'), 'a real blocker stays');
+  const sd = read('references', 'spec-driven.md');
+  assert.doesNotMatch(sd, /Do not carry a stage's result into the next one|ask whether to take the next story/);
+});
+
+test('ChangeRequest is handed to the user, not improvised, because plugin 0.2.2 has no such tool', () => {
+  const w = read('references', 'work-and-results.md');
+  assert.ok(w.includes('Plugin 0.2.2 has no ChangeRequest tool'));
+  assert.ok(w.includes('do not improvise a ChangeRequest through `create-case`'));
+  assert.ok(read('references', 'spec-driven.md').includes('tell the user in the result which ChangeRequest steps are left for them'));
+});
+
+test('approving a review or a ChangeRequest and merging stay with the user, as Pega\'s plugin says', () => {
+  const w = read('references', 'work-and-results.md');
+  assert.ok(w.includes('Never approve on your own initiative'));
+  assert.doesNotMatch(w, /message written after the change set was shown/);
+});
+
+test('the user config file is the OS home one, whatever INFINITY_AUTHORING_HOME says', () => {
+  for (const f of ['check_effective_config.mjs', 'set_base_url.mjs']) {
+    const t = read('scripts', f);
+    assert.match(t, /join\(homedir\(\), "\.infinity-rules-mcp"/, `${f} uses the OS home for the user file`);
+  }
+  assert.ok(read('references', 'connection-setup.md').includes('moves the log, the guides and the launcher\'s cache, not the user file'));
+});
+
+test('Pega\'s test and tool facts the audit found are in the skill', () => {
+  const q = read('references', 'workflows.md');
+  for (const f of ['Branch ruleset not candidate', 'pyIsTestRuleSet', '`ruleSet` parameter', 'assignment handover table', 'PegaCS-Constellation', 'recommendedSkills', 'pageInstructions']) assert.ok(q.includes(f), `workflows.md: ${f}`);
+  const t = read('references', 'tool-effects.md');
+  for (const f of ['Parameters worth knowing', '`tell-me`', 'pyIsLocked', 'returns the rule']) assert.ok(t.includes(f), `tool-effects.md: ${f}`);
+  assert.ok(read('references', 'spec-driven.md').includes('Pending-Review'));
+});
+
+test('when input is needed the skill asks with a recommendation, and the result lists the choices it made', () => {
+  const skill = read('SKILL.md');
+  assert.ok(skill.includes('bring a recommendation'), 'SKILL.md step 8');
+  assert.ok(skill.includes('your recommended one first with a one-line reason'));
+  const w = read('references', 'work-and-results.md');
+  assert.ok(w.includes('Recommended option first, one line of reason'), 'Go-ahead: how to ask');
+  assert.ok(w.includes('- **Decisions:**'), 'Change or test result lists decisions');
+});

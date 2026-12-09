@@ -64,7 +64,7 @@ console.log(`${created ? "created" : "updated"} ${file}: ${keys}; other keys unc
 // A file in a project folder is not read on its own: the server reads only the file named by INFINITY_RULES_MCP_CONFIG_FILE and the user file.
 const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
 const abs = real(file);
-const userFile = real(join(process.env.INFINITY_AUTHORING_HOME || join(homedir(), ".infinity-rules-mcp"), "config.json"));
+const userFile = real(join(homedir(), ".infinity-rules-mcp", "config.json")); // the server reads this one, whatever INFINITY_AUTHORING_HOME says
 const active = !blank(process.env.INFINITY_RULES_MCP_CONFIG_FILE) && real(process.env.INFINITY_RULES_MCP_CONFIG_FILE) === abs;
 if (abs !== userFile && !active) {
   console.log("Note: this file takes effect only when INFINITY_RULES_MCP_CONFIG_FILE names it for the server. For one project, add this entry to <project>/.claude/settings.local.json (merge it into an existing \"env\" object; show it to the user first, this script does not edit Claude settings):");

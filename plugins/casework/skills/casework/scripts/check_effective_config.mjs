@@ -4,7 +4,8 @@
 // The server reads exactly two files: the file named by INFINITY_RULES_MCP_CONFIG_FILE (the override), then the
 // user file config.json in the plugin home; a key missing in the override falls back to the user file. Blank
 // values and unreadable files are skipped; file values win over the /plugin screen value. The plugin home is
-// INFINITY_AUTHORING_HOME when set, else ~/.infinity-rules-mcp; the user file and the log are both read from it.
+// INFINITY_AUTHORING_HOME when set, else ~/.infinity-rules-mcp; only the log is read from it. The user file is always
+// ~/.infinity-rules-mcp/config.json: the server takes it from the OS home, not from INFINITY_AUTHORING_HOME (4.2.0).
 // A project-level .infinity-rules-mcp/config.json in the project folder (--project, default the current folder)
 // is NOT read on its own: it is ACTIVE only when the override points to it. --override <file> stands in for the
 // INFINITY_RULES_MCP_CONFIG_FILE of the server when this shell does not have it. Without --base-url it reports
@@ -45,7 +46,7 @@ const out = {};
 
 const overridePath = overrideArg || process.env.INFINITY_RULES_MCP_CONFIG_FILE;
 const home = process.env.INFINITY_AUTHORING_HOME || join(homedir(), ".infinity-rules-mcp");
-const defaultPath = join(home, "config.json");
+const defaultPath = join(homedir(), ".infinity-rules-mcp", "config.json");
 function load(path) {
   if (blank(path)) return { state: "none" };
   try {

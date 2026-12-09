@@ -1,7 +1,7 @@
 # Evidence, oracles and results
 
 ## Test oracle
-The expected result comes from the requirement, acceptance criteria, an approved business rule or the user, never only from what the current implementation returns. If the implementation and the requirement disagree, show both and ask; do not weaken an assertion to make a test pass. A requirement without an expected result is a question for the business, not a guess.
+The expected result comes from the requirement, acceptance criteria, an approved business rule or the user, never only from what the current implementation returns. If the implementation and the requirement disagree, show both and ask; do not weaken an assertion to make a test pass. An expected value changes only when the requirement itself changed on purpose: cite the changed requirement and say so in the result (Pega's own triage allows this case, vendor). A requirement without an expected result is a question for the business, not a guess.
 
 ## Coverage matrix
 One row per requirement or decision path:

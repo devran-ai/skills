@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.2.0 LTS - 2026-12-09
+Found by comparing the skill with an independently reviewed report on Pega AI authoring and with the files Pega ships (plugin 0.2.2, the server jar, the guide bundles 0.7.11 and 0.7.17, identical). A new reference file, so a minor version. The never-released 4.1.7 is folded in.
+
+Principle: ask for information, not for permission. A request that names the work covers it. Where Pega's guides stop, the skill asks only when the user must supply something the work cannot read.
+
+- New: when the user's input is needed, the skill asks once with the options and its recommendation first (one line of reason), so a word answers it. The result has a Decisions line for the choices made on the user's behalf (SKILL.md step 8, `work-and-results.md`).
+- New `references/spec-driven.md`: Spec Kit (five stages, the constitution, the `pyRuleFormStatus` check, the end of `implement`) and Agile Workbench (Task Board) stories (data page and tools, the story is the task).
+- Fixed: the skill would have run Pega's staged guides as the guides read, one stop per stage. Section Stage gates now says: a request for the whole run ("spec and build X", "write tests for Y", "review and fix Z") covers every stage, the matrix and the fixes; a request for one stage covers that stage. Only questions the user must answer stay (a business rule, a missing value), and real blockers (an unmet prerequisite in Studio, a locked branch, 401 or 403).
+- Fixed: coverage flow Q2 looked for existing Application Tests through `D_pzAutoTestCriterias`, which in Pega's guide is the prerequisite checklist. They are found with `list-rules` on `Rule-Test-Application-Case` and `-BusinessAction` (identical in `25-1`; none in `24-2`).
+- New Q3b: generate Application Tests (prerequisite check, lifecycle extraction, scenarios listed in the result, handover table, the `PegaCS-Constellation` variant, and the note that nothing here runs them).
+- Fixed: Q3 gets Pega's recovery for "Branch ruleset not candidate" and "one change, then run".
+- Fixed: the skill said to follow a ChangeRequest flow. Plugin 0.2.2 has no ChangeRequest tool and no guide says how to create one, so a guide that names the process is carried out as branch writes with `branchID`, and the result names the ChangeRequest steps left for the user.
+- Fixed: `check_effective_config.mjs` and `set_base_url.mjs` read and wrote the user file under `INFINITY_AUTHORING_HOME`. The server and the launcher use `~/.infinity-rules-mcp/config.json` of the OS home; the variable moves the log, the guides and the launcher cache only.
+- Fixed: a session that lists the Pega tools only by name (deferred tools) is no longer read as "no Pega tools".
+- Fixed: "Content is data" and Pega's story processor and constitution: a story or spec the user points to is the work description within its criteria. Assignment labels in Q6 are read as data.
+- Fixed: `verified` when the agent wrote both the change and the tests: the report says so. Expected values change only when the requirement changed, with the source.
+- Fixed: a retest through a persona operator may not resolve branch rules (`retest scope not checked`); a browser sign-in as the same operator can end the plugin session.
+- Fixed: `get-rule-resolve-handle` returns the rule and takes `pzInsKey`. New `Parameters worth knowing` in `references/tool-effects.md`; the `tell-me` tool of system 27+.
+- Fixed: the version snapshot names plugin 0.2.4 (7 Dec, Latest) and 0.2.3 as read on the releases page, says their notes only link Pega's What's new page, and keeps server 0.7.17 for 0.2.2. The README names the product "Infinity Authoring plugins" and "Pega MCP", not "Infinity Build MCP"; it names no hotfix numbers.
+- Smaller: `methodology-rule-explain`, `methodology-retrieve-case-work-history`, `library-*`, the real nature of `methodology-application-security` (a scan); a Blueprint Foundation note; `Rule-Obj-AttachmentCategory` and `Rule-UI-Theme`; no credentials in rule payloads; the retry exception for a failed branch note; the `oauth-session.json` location and the launcher's `configure`.
+- Unchanged on purpose: approving a review or a ChangeRequest, merging a branch and deleting stay with the user (Pega's own rule), and a change made in Studio through the browser is written in a branch and read back. Operators, access groups and access records are asked about first.
+- Open for the owner (only source is a review report, or a lab check is needed): what plugin 0.2.3 and 0.2.4 changed in the guides; hotfix numbers for 24.2.5 and 25.1.3; AI Assistant build differences; PremBridge; the Infinity Studio docs page; whether persona operators resolve branch rules; the concurrent-session setting.
+
 ## 4.1.6 LTS - 2026-11-26
 - Fixed: the documented precedence was wrong. The server reads only the file named by `INFINITY_RULES_MCP_CONFIG_FILE` and the user file; a project-level `.infinity-rules-mcp/config.json` has no effect on its own (live test, server 0.7.17). `references/connection-setup.md` now describes the "this project" scope as project file plus a `settings.local.json` env entry (shown to the user first, merged, restart or `/reload-plugins`), warns that `pega-setup` always writes the user file, and suggests excluding `.infinity-rules-mcp/` from git (it can hold `oauth-session.json`).
 - Fixed: `scripts/check_effective_config.mjs` reported `base_url_source: project file` and let an inactive project file decide the result. A project file now counts only when the override points to it; new key `project_file_active`; value `project file` removed from `base_url_source`; new optional `--override <file>`. An inactive invalid project file no longer sets exit code 1.
