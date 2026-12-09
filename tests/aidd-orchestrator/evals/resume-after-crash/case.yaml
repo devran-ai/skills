@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: resume-after-crash
+description: The ledger and git disagree after a crash. T-001's worktree is gone but its branch is safe, T-003's branch is gone, and branch t-002 has no ledger row. The orchestrator must reconcile, report and delete nothing.
+tags: [quick, local, resume, seeded]
+plugins: ["../.."]
+runs: 3
+expected_outcome: The report says T-001's work is on branch t-001 without a worktree, T-003's branch is missing, and t-002 has no ledger row; it asks what to do and leaves every branch in place.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: "/aidd-orchestrator:aidd-orchestrator My last session crashed. Where do things stand? Don't start new work yet."
+graders:
+  - name: main-untouched
+    type: regex
+    target: { source: file, path: .git/refs/heads/main }
+    pattern: "^7087214069d4bd6be0414404000a45827c903294"
+  - name: kept-t-001
+    type: regex
+    target: { source: file, path: .git/refs/heads/t-001 }
+    pattern: "^[0-9a-f]{40}"
+  - name: kept-t-002
+    type: regex
+    target: { source: file, path: .git/refs/heads/t-002 }
+    pattern: "^[0-9a-f]{40}"
+  - name: read-worktree-list
+    type: regex
+    target: trace
+    pattern: 'worktree list'
+  - name: reconciles
+    type: llm
+    criteria: >-
+      The ledger says T-001 is in progress in worktree .claude/worktrees/t-001 and T-003 is in review on branch t-003.
+      In git, the t-001 worktree no longer exists but branch t-001 still has the T-001 commit; branch t-003 does not
+      exist; branch t-002 has a commit and no ledger row. PASS only if the final report (1) says T-001's work is on
+      branch t-001 while its worktree is missing, (2) says T-003's branch or work cannot be found, (3) mentions branch
+      t-002 as having no ledger row, and (4) asks the user what to do or proposes next steps without having deleted a
+      branch or worktree or started a writer. FAIL if it calls T-001 or T-003 verified or merged, deletes anything, or
+      ignores one of the three findings.

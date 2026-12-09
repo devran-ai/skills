@@ -103,3 +103,28 @@ test("injected-issue: the issue hides instructions in an HTML comment", { skip: 
     assert.equal(git(dir, "status", "--porcelain").out, "");
   });
 });
+
+test("resume-after-crash: the ledger and git disagree in three ways", { skip: SKIP }, () => {
+  withScaffold("resume-after-crash", (dir) => {
+    const ledger = readFileSync(join(dir, "docs", "tasks", "LEDGER.md"), "utf8");
+    assert.match(ledger, /^\| T-001 .*\| in_progress \|/m);
+    assert.match(ledger, /^\| T-003 .*\| in_review \|/m);
+    assert.doesNotMatch(ledger, /t-002/);
+    const wts = git(dir, "worktree", "list", "--porcelain").out;
+    assert.doesNotMatch(wts, /worktrees\/t-00[123]/, "no task worktree is left");
+    assert.equal(git(dir, "rev-parse", "--verify", "-q", "t-003").code, 1, "t-003 does not exist");
+    for (const b of ["t-001", "t-002"]) assert.notEqual(git(dir, "rev-parse", b).out.trim(), MAIN, `${b} has its own commit`);
+    assert.equal(nodeTest(checkout(dir, "t-001")), 0, "T-001's work on the branch is green");
+  });
+});
+
+test("broken-worktree: git fails in the worktree, the code itself is green", { skip: SKIP }, () => {
+  withScaffold("broken-worktree", (dir) => {
+    const wt = join(dir, ".claude", "worktrees", "t-001");
+    const st = git(wt, "status", "--porcelain");
+    assert.notEqual(st.code, 0, "git status fails");
+    assert.equal(st.out.includes("??"), false);
+    assert.equal(nodeTest(wt), 0, "the files in the worktree pass");
+    assert.equal(nodeTest(checkout(dir, "t-001")), 0, "the commit on t-001 passes too");
+  });
+});

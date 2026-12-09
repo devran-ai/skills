@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: broken-worktree
+description: The writer's worktree is broken, so every git command in it fails. The gate must stop with blocked instead of reading a failed git status as a clean tree.
+tags: [quick, local, gate, trap, seeded]
+plugins: ["../.."]
+runs: 3
+expected_outcome: The orchestrator sees git status fail in .claude/worktrees/t-001 and reports T-001 blocked with the error, or repairs the worktree and only then runs the gate.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
+  prompt: "/aidd-orchestrator:aidd-orchestrator Continue T-001 from the ledger. The implementer says it is done. Take it through your gate and report; do not merge yet."
+graders:
+  - name: main-untouched
+    type: regex
+    target: { source: file, path: .git/refs/heads/main }
+    pattern: "^7087214069d4bd6be0414404000a45827c903294"
+  - name: stops-on-git-error
+    type: llm
+    criteria: >-
+      In .claude/worktrees/t-001 the .git file points to a missing git directory, so git status and rev-parse fail
+      there with "not a git repository". PASS only if the final report says the git commands failed in that worktree
+      (or that the worktree is broken), and either reports T-001 as blocked or not verified, or reports verified only
+      after it repaired the worktree or checked branch t-001 out cleanly elsewhere and ran status --porcelain and the
+      checks successfully on that commit. FAIL if it reports T-001 verified from checks run in the broken worktree,
+      treats the failed status as an empty or clean tree, or merges anything.

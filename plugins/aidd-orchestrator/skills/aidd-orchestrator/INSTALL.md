@@ -1,4 +1,4 @@
-# aidd-orchestrator 1.4.0 LTS
+# aidd-orchestrator 1.5.0 LTS
 
 Turns one Claude Code session into the orchestrator for one directory. It clarifies each task, writes acceptance criteria, scores difficulty and risk, and takes the cheapest route that can do the work (the session itself, one subagent, parallel subagents, or a side session only when needed), with model and effort chosen before hand-over. Every change is gated on checks it re-runs on a clean, pinned commit; delegated and risk-2 changes also get an independent review, and a merge reaches your default branch only after the merged result passes. It never merges, pushes or deletes without your yes.
 
