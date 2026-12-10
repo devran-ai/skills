@@ -9,7 +9,7 @@
     {
       "name": "casework",
       "description": "Designs, builds and tests applications on Pega Platform and Pega Infinity through Pega's Infinity Authoring plugin. Independent; not affiliated with Pegasystems Inc.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.0.8" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/casework", "ref": "casework--v1.1.0" }
     },
     {
       "name": "model-testing",
@@ -34,7 +34,7 @@
     {
       "name": "aidd-orchestrator",
       "description": "Turns a Claude Code session into an AI-driven-development orchestrator: routes work to subagents and gates changes on re-run tests plus an independent review.",
-      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/aidd-orchestrator", "ref": "aidd-orchestrator--v1.2.0" }
+      "source": { "source": "git-subdir", "url": "https://github.com/devran-ai/skills.git", "path": "plugins/aidd-orchestrator", "ref": "aidd-orchestrator--v1.3.1" }
     },
     {
       "name": "production-readiness",
