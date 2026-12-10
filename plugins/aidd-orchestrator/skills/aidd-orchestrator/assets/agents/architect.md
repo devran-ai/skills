@@ -18,4 +18,4 @@ Return (≤ 1,500 tokens):
 4. Test strategy mapped to each acceptance criterion.
 5. Risks and open questions for the orchestrator to decide.
 
-<!-- aidd-orchestrator agent 1.6.0 -->
+<!-- aidd-orchestrator agent 1.6.1 -->

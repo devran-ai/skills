@@ -14,4 +14,4 @@ For each finding: `[BLOCKER|MAJOR|MINOR] path:line — vulnerability — exploit
 
 End with `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`. Report ≤ 1,200 tokens.
 
-<!-- aidd-orchestrator agent 1.6.0 -->
+<!-- aidd-orchestrator agent 1.6.1 -->

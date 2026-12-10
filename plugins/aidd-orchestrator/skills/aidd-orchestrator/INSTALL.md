@@ -1,4 +1,4 @@
-# aidd-orchestrator 1.6.0 LTS
+# aidd-orchestrator 1.6.1 LTS
 
 Turns one Claude Code session into the orchestrator for one directory. It clarifies each task, writes acceptance criteria, scores difficulty and risk, and takes the cheapest route that can do the work (the session itself, one subagent, parallel subagents, or a side session only when needed), with model and effort chosen before hand-over. Every change is gated on checks it re-runs on a clean, pinned commit; delegated and risk-2 changes also get an independent review, and a merge reaches your default branch only after the merged result passes. It never merges, pushes or deletes without your yes.
 
@@ -25,6 +25,8 @@ This is a Claude Code skill, shipped as a Claude Code plugin. There is no skill 
 - **Remove:** `claude plugin uninstall aidd-orchestrator@devran`. Files the skill created in a project (`docs/tasks/`, `.claude/agents/`) stay until you delete them.
 
 The plugin ships the nine agents as `aidd-orchestrator:<name>`. The skill's setup step copies the same agent files into the project's `.claude/agents/` only after you approve it; see `references/setup.md` and the plugin README for which to use when.
+
+The plugin also carries an optional strict mode (a guard hook that blocks `git push`, package publishing and similar commands in its subagents, plus stricter rules for untrusted text). It is off by default. To turn it on, set `AIDD_GUARD` to `on` in the `env` section of a Claude Code `settings.json`, or start a session with `AIDD_GUARD=on claude`; see the plugin README.
 
 ## Use
 1. In the project directory, run `/aidd-orchestrator:aidd-orchestrator setup`. Approve the items it proposes: git, `CLAUDE.md`, `docs/tasks/LEDGER.md`, `.claude/agents/` and, with a git remote, `worktree.baseRef: "head"` in `.claude/settings.json` (so new worktrees include your local merges).
