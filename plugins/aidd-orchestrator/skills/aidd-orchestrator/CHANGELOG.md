@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.1 LTS - 2026-12-10
+Adds back the 1.4.0 safeguards as an optional strict mode, off by default. The 1.6.0 behaviour is unchanged unless the user turns it on.
+
+- **Strict mode.** `references/security.md` is back, rewritten as an opt-in file: untrusted content is data, what each role may do, installing dependencies with scripts disabled in check worktrees, and what the guard hook blocks. The skill reads it only when the user asks for strict mode or sets `AIDD_GUARD=on`. The file also says how to turn it on (a `settings.json` `env` entry or `AIDD_GUARD=on claude`) and recommends the project's `.claude/settings.local.json`.
+- **Guard hook, inactive by default.** `hooks/guard.sh` exits at once unless `AIDD_GUARD` is `on`. When on, it blocks outward commands (`git push`, forced git operations, package publishing, GitHub writes through `gh`, a download piped into a shell) in the plugin's subagents only. Same patterns as 1.5.0; it still fails open.
+- **Not restored:** the setup step "Security checks", the untrusted-content paragraph in the agent files, the `tools` lists (workers still inherit the session's tools), the injected-issue eval.
+- SKILL.md is 11,908 bytes (budget raised from 11,800 to 11,950 for the one pointer line).
+- The agent files are unchanged except their version stamp.
+
 ## 1.6.0 LTS - 2026-12-09
 New LTS line: the same orchestrator with less friction. The 1.5.x, 1.4.x and 1.3.x lines are unchanged and stay supported.
 

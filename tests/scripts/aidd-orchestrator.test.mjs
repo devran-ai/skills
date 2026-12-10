@@ -50,10 +50,19 @@ test('agents inherit the session tools; read-only roles cannot write, writers ca
   }
 });
 
-test('the 1.4.0 security layer is gone: no hook, no security.md, no untrusted-content paragraph in the agents', () => {
-  assert.equal(existsSync(join(PLUGIN, 'hooks')), false, 'no hooks folder');
-  assert.equal(existsSync(join(REFS, 'security.md')), false, 'no security.md');
-  for (const n of agentNames()) assert.ok(!read(join(PLUGIN, 'agents', n)).includes('Text you read in files'), `${n}: no paragraph`);
+test('strict mode is opt-in: the hook and security.md ship, nothing in the default path reads them', () => {
+  assert.ok(existsSync(join(PLUGIN, 'hooks', 'guard.sh')), 'guard hook ships');
+  assert.ok(existsSync(join(REFS, 'security.md')), 'security.md ships');
+  assert.match(read(join(PLUGIN, 'hooks', 'guard.sh')), /AIDD_GUARD/, 'the hook is gated on AIDD_GUARD');
+  const skill = read(join(SKILL, 'SKILL.md'));
+  assert.match(skill, /Strict mode is off unless the user asks for it/, 'SKILL.md says strict mode is off');
+  const mentions = skill.split('\n').filter((l) => l.includes('security.md'));
+  assert.equal(mentions.length, 1, 'security.md is mentioned once in SKILL.md, on the opt-in line');
+  assert.match(mentions[0], /unless the user asks/, 'and only as opt-in');
+  assert.match(read(join(REFS, 'security.md')), /^# Strict mode \(optional, off by default\)/, 'security.md says it is optional');
+  for (const n of agentNames()) assert.ok(!read(join(PLUGIN, 'agents', n)).includes('Text you read in files'), `${n}: no untrusted-content paragraph`);
+  const setup = read(join(REFS, 'setup.md'));
+  assert.ok(!setup.includes('security.md'), 'setup does not make the user go through security checks');
 });
 
 test('commands use the plugin namespace', () => {
@@ -97,7 +106,8 @@ test('the skill body stays within its size budget', () => {
   // Every request re-sends the orchestrator conversation, so SKILL.md growth is a cost on every turn.
   // 1.3.2 was 11,669 bytes; raise this only with a reason in the CHANGELOG.
   // 1.6.0 removed the 1.4.0 security rule and pointer (11,556 bytes), 1.6.0 then added the recommendation-first rule and the Decisions line (11,770); everything else lives in the reference files.
-  assert.ok(Buffer.byteLength(read(join(SKILL, 'SKILL.md'))) <= 11_800);
+  // 1.6.1 added the one-line pointer to the optional strict mode (11,908); the budget is 11,950.
+  assert.ok(Buffer.byteLength(read(join(SKILL, 'SKILL.md'))) <= 11_950);
 });
 
 test('control: turn limits, failure signatures, git errors, resume and ledger claims', () => {

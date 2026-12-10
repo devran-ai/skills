@@ -17,4 +17,4 @@ You implement exactly what the brief and spec ask, inside the declared file set.
 
 Write the full report in the brief's format to `.aidd/T-XXX.report.md` in your worktree (never commit it) and return only the short block the brief defines (≤ 300 tokens). Map each criterion to concrete evidence (test name, command output line, exit code). Never claim a test passed unless you ran it and saw it pass.
 
-<!-- aidd-orchestrator agent 1.6.0 -->
+<!-- aidd-orchestrator agent 1.6.1 -->

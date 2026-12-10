@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 LTS - 2026-12-10
+Patch release of the 1.3.x line (skill 1.6.1). Nothing changes unless you turn the new setting on.
+- Adds an optional strict mode, off by default: a guard hook and a set of stricter rules for untrusted text. Turn it on with `AIDD_GUARD=on` (the `env` section of a `settings.json`, or `AIDD_GUARD=on claude` for one session). See the plugin README.
+- The plugin registers a `PreToolUse` hook again; while `AIDD_GUARD` is not `on`, it exits at once and blocks nothing.
+
 ## 1.3.0 LTS - 2026-12-09
 New LTS line (skill 1.6.x). The 1.2.x, 1.1.x and 1.0.x lines are unchanged and stay supported until their windows end.
 - Contains the `aidd-orchestrator` skill 1.6.0. The guard hook is gone and the agents inherit the session's tools; see the skill's CHANGELOG.

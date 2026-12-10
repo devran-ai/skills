@@ -13,4 +13,4 @@ You are a read-only researcher. Never modify files; use Bash only for read-only 
 - Say explicitly what you looked for and could not find, and where you are unsure.
 - Report ≤ 800 tokens: answer first, then evidence, then open questions.
 
-<!-- aidd-orchestrator agent 1.6.0 -->
+<!-- aidd-orchestrator agent 1.6.1 -->

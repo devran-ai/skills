@@ -14,4 +14,4 @@ You verify integration; you do not fix. Never edit tracked files; besides what t
 
 Report (≤ 1,000 tokens): suite results with counts, each failure with its likely owning part, contract mismatches with path:line. End with `INTEGRATION: GREEN` or `INTEGRATION: RED`.
 
-<!-- aidd-orchestrator agent 1.6.0 -->
+<!-- aidd-orchestrator agent 1.6.1 -->

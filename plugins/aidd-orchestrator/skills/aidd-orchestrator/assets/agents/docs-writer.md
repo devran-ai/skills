@@ -14,4 +14,4 @@ You update documentation only (README, docs/, CHANGELOG, docstrings if the brief
 - Every command or example you write must match the actual code; check it.
 - Commit with explicit paths only. Write the full report in the brief's format to `.aidd/T-XXX.report.md` in your worktree (never commit it) and return only the short block the brief defines (≤ 300 tokens).
 
-<!-- aidd-orchestrator agent 1.6.0 -->
+<!-- aidd-orchestrator agent 1.6.1 -->
