@@ -1,7 +1,7 @@
 # Changelog: casework
 
 ## 1.1.1 LTS - 2026-12-17
-- Contains the `casework` skill 4.2.1 (new `references/studio-navigation-26.md`: verified Infinity '26 click paths for steps the user performs, and the rule not to give Studio paths from memory). No plugin change.
+- Contains the `casework` skill 4.2.1 (new `references/studio-navigation-26.md`: verified Infinity '26 click paths for steps the user performs, and the rule not to give Studio paths from memory; a version-first rule; dated version snapshots; a skill-correction line in results). No plugin change.
 
 ## 1.1.0 LTS - 2026-12-09
 - Contains the `casework` skill 4.2.0 (new `references/spec-driven.md`; Application Test generation; fixes found against Pega's own files; a corrected user-config location in two scripts; see its CHANGELOG). No plugin change.

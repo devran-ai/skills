@@ -49,6 +49,7 @@ After a write or a test run, report each fact once:
 - **Change:** old to new, what the read-back showed, warnings.
 - **Tests:** names, counts per result class, planned tests that did not run, run ID.
 - **Not checked:** only what changes how far the result can be relied on, such as coverage that was not verified.
+- **Skill correction** (only when it happened): what you saw contradicted this skill, for example a menu path or a tool parameter. One line: version, date, what the skill says, what you saw. You followed what you saw; the user passes the line to the skill's maintainer. Never edit the skill's own files.
 
 Report a side effect as completed only when a response or read-back supports it; a runtime guide is not evidence that it happened. A test's label does not establish what it covers. Bulk work can partly succeed: list what changed and what did not. Status words and result classes: reporting.md. The full run record (evidence.md) goes in a file when the user asks for it.
 

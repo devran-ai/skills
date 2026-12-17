@@ -7,6 +7,9 @@ Fixes a gap found in live use: the skill had no Studio navigation for Infinity '
 - SKILL.md step 3 and the routing table point to it. The browser line in `connection-methods.md` no longer implies App Studio or Dev Studio paths for '26.
 - A verified path is given whole in one message. The skill goes screen by screen only when the path is unverified or the user reports a different screen, so owner-performed steps do not turn into a quiz.
 - Re-checked the claim that '26 discontinues Dev Studio (`references/sources.md`): official Pega sources (Academy, a Pega forum post of 2026-10-08) say Infinity Studio replaces App Studio and Dev Studio, and a '26.1.2 lab shows only Infinity Studio and Prediction Studio in its switcher. Two later Pega pages still name Dev Studio, so the skill says "replaces" and no longer implies that Dev Studio is gone from the product. The Academy source has a mismatched URL and title, and no docs.pega.com page was found.
+- New Keep rule "Version first": guidance that depends on the release follows the Pega and plugin versions read in the session, not memory or the skill's writing date; "latest" needs a lookup in the same session.
+- `versions.md`: a snapshot older than 3 months is never given as the latest. The Pega row named 26.1.1 as the newest '26 patch; it now names 26.1.2 (2026-12-04) with its source and read date, and says the 25.1 and 24.2 dates were not re-checked. A plugin newer than the snapshot is reported, and its own guides decide rule structure.
+- The result can carry a "Skill correction" line when what the agent saw contradicts the skill (version, date, what the skill says, what was seen), for the user to pass to the maintainer. The skill never edits its own files.
 - Open: paths for 25.1 and 24.2 are not covered; the file says so instead of guessing.
 
 ## 4.2.0 LTS - 2026-12-09

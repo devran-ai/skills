@@ -117,3 +117,12 @@ test('Studio click paths are never given from memory: the rule, the pointer and 
   assert.match(ref, /observed on '26\.1\.2, 2026-12-17/, 'paths are labelled observed with version and date');
   assert.match(ref, /one message, not a quiz/i, 'a verified path is not a screen-by-screen quiz');
 });
+
+test('version-bound guidance follows the versions read in the session, and corrections reach the maintainer', () => {
+  assert.match(read('SKILL.md'), /\*\*Version first\.\*\*[^\n]*never your memory or this skill's writing date\. "Latest" needs a lookup in the same session\./);
+  const v = read('references', 'versions.md');
+  assert.match(v, /A snapshot older than 3 months is never given as the latest/);
+  assert.match(v, /26\.1\.2, available 2026-12-04/);
+  assert.doesNotMatch(v, /snapshot 2026-11-17\)/, 'no stale header date');
+  assert.match(read('references', 'work-and-results.md'), /\*\*Skill correction\*\*[^\n]*Never edit the skill's own files\./);
+});
