@@ -24,7 +24,7 @@ Live flows run on the target the light check found (target-check.md) and follow 
 
 ## Q3b Generate Application Tests (Constellation, `25-1` and `26-1`)
 Plugin guides for this exist on those two folders only (versions.md). Follow `methodology-application-tests` (vendor, read 2026-12-09) and load the guides it names with `get-skill`:
-1. **Prerequisites first.** `run-data-page` on `D_pzAutoTestCriterias` (`dataPageType` `list`): an item with `pySelected: false` is a hard stop until the user completes it on the test landing page in Infinity Studio / App Studio. A `403` skips this check.
+1. **Prerequisites first.** `run-data-page` on `D_pzAutoTestCriterias` (`dataPageType` `list`): an item with `pySelected: false` is a hard stop until the user completes it on the test landing page in Infinity Studio ('26 and later) or App Studio (earlier). A `403` skips this check.
 2. **Scope, then what exists** (Q1, Q2): `get-application`, then `list-rules` for `Rule-Test-Application-Case` and `Rule-Test-Application-BusinessAction` per case type.
 3. **Extract the whole lifecycle** of each case type and its child cases from the rules, as the guide lists: stages, flows with their Decision shapes, ScreenFlow assignments, flow actions with their validation, view names, case-wide actions. Decision paths come from the Decision shapes, never from guesses.
 4. **Write the Gherkin scenarios** (application level first, then case type; every Given/When/Then step) and list them in the result. The request to generate the tests is the go-ahead; ask only about a scenario that rests on a business rule you cannot read.

@@ -6,7 +6,11 @@ For technical facts use the official source for the target version and state any
 - Pega MCP overview, Build MCP and Run MCP (official): https://www.pega.com/mcp
 - Pega Infinity Authoring plugins (official): https://github.com/pegasystems/infinity-ai-plugins
 - Plugin releases (official): https://github.com/pegasystems/infinity-ai-plugins/releases
-- Pega Platform '26 discontinues Dev Studio; Pega Infinity Studio replaces App Studio and Dev Studio (official, Pega Academy release-notes topic; its URL says 241 while its text describes Pega Platform '26; no release-notes page on docs.pega.com was found for this on 2026-11-17): https://academy.pega.com/topic/platform-241-release-notes/v1
+- Studio in '26, read 2026-12-17. Evidence level per claim:
+  - **Infinity Studio replaces App Studio and Dev Studio as the development environment (official, two Pega sources).** Pega Academy release-notes topic (no date shown, mentions patch 26.1.2 of 2026-12-04; its URL says 241 and its title "Platform '24.1 release notes" while the text describes '26): says this release "discontinues Dev Studio, and App Studio is no longer recommended". https://academy.pega.com/topic/platform-241-release-notes/v1. Pega Forums post by Pega staff, 2026-10-08: "Pega Infinity Studio replaces App Studio and Dev Studio." https://forums.pega.com/t/pega-infinity-studio-and-pega-ai-assistant/13711
+  - **Observed, not documented:** the Studio header of a '26.1.2 lab (2026-12-17) shows "Infinity '26" and a studio switcher that lists only Infinity Studio and Prediction Studio.
+  - **Dev Studio is gone from the whole product (not established, sources differ).** Pega Cloud roadmap blog, 2026-10-27, still lists Dev Studio and App Studio next to Infinity Studio for IP restriction: https://community.pega.com/blog/pega-service-q3-2026-release-and-roadmap-highlights. The 26.1 resolved-issues page (2026-07-13) has two fixes that name Dev Studio (read through a summary, not verbatim): https://support.pega.com/support-doc/pega-platform-261-resolved-issues. These may be older text or backported fixes. No docs.pega.com release-notes page for this was found. The Pega Cloud page on docs.pega.com returned only navigation text, so it is not cited.
+  - So: say "Infinity Studio replaces App Studio and Dev Studio in '26", and do not say "Dev Studio no longer exists". Before '26 the user is in App Studio or Dev Studio.
 - Infinity Studio announcement, 2026-06-08 (official): https://www.pega.com/about/news/press-releases/pega-harnesses-best-practices-and-ai-coding-agents-build-apps-mission
 - AI Assistant (official, Academy): https://academy.pega.com/topic/ai-assistant/v1
 - A2A and MCP in Pega (official, Academy): https://academy.pega.com/topic/a2a-and-mcp-pega-agentic-ai/v1
@@ -42,4 +46,4 @@ For technical facts use the official source for the target version and state any
 - Claude Desktop, including computer use (official): https://code.claude.com/docs/en/desktop
 - Claude Code permissions (official): https://code.claude.com/docs/en/permissions
 
-Read 2026-11-05; PegaUnit REST, `pega-assistant` and the Claude pages read 2026-11-09; plugin releases and the Dev Studio note checked 2026-11-17.
+Read 2026-11-05; PegaUnit REST, `pega-assistant` and the Claude pages read 2026-11-09; plugin releases checked 2026-11-17; the Studio claim re-checked 2026-12-17.
