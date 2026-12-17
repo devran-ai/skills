@@ -197,3 +197,15 @@ For a draft built while the repository was private (its notes start with "Not at
 
 Cost: each rebuild is one more `build` and `publish` run (two Ubuntu jobs, [ci.md](ci.md#release-workflow)).
 
+
+## 8. Freshness check before a skill release
+
+Skills that name versions, paths or "latest" values go stale with the vendor's releases. Before tagging such a skill, run:
+
+```bash
+node scripts/check-skill-freshness.mjs --dir plugins/<plugin>/skills/<skill> --max-age-days 90 --links
+```
+
+It lists every fact whose verification date (a date after "read", "checked", "observed", "verified" or "snapshot") is older than the limit, and every link that fails. Links into this repository fail while it is private; ignore those. For each stale fact, check it against the source the line names and update the date, or mark it `not re-checked`. Re-check, never just bump the date.
+
+**casework, a new Pega release line.** When the plugin's guides gain a folder (for example `27-1`) or a user reports a new Infinity version: add its row to `references/versions.md` with the source and the date read, add its observed Studio paths to a `references/studio-navigation-<line>.md` (copy the structure of `studio-navigation-26.md`), and point SKILL.md's routing row at it. Paths go in only after they were seen on screen on that version. A "Skill correction" line from a user's result is the usual trigger.
