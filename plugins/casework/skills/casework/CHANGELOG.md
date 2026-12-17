@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.1 LTS - 2026-12-17
+Fixes a gap found in live use: the skill had no Studio navigation for Infinity '26, so an agent told the owner to create an operator through the old App Studio route (the people icon, then Users). In '26 that icon opens the Personas panel.
+
+- New `references/studio-navigation-26.md`: the rule (no Studio click path from memory; check the version first; use the live screen, then the table, then say it is unverified), and the paths observed on '26.1.2 on 2026-12-17 (create an operator, personas, Org & Security, case-wide actions, field visibility). They are labelled `observed`, not documented.
+- SKILL.md step 3 and the routing table point to it. The browser line in `connection-methods.md` no longer implies App Studio or Dev Studio paths for '26.
+- A verified path is given whole in one message. The skill goes screen by screen only when the path is unverified or the user reports a different screen, so owner-performed steps do not turn into a quiz.
+- Open: paths for 25.1 and 24.2 are not covered; the file says so instead of guessing.
+
 ## 4.2.0 LTS - 2026-12-09
 Found by comparing the skill with an independently reviewed report on Pega AI authoring and with the files Pega ships (plugin 0.2.2, the server jar, the guide bundles 0.7.11 and 0.7.17, identical). A new reference file, so a minor version. The never-released 4.1.7 is folded in.
 

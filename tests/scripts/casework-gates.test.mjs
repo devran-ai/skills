@@ -105,3 +105,15 @@ test('when input is needed the skill asks with a recommendation, and the result 
   assert.ok(w.includes('Recommended option first, one line of reason'), 'Go-ahead: how to ask');
   assert.ok(w.includes('- **Decisions:**'), 'Change or test result lists decisions');
 });
+
+test('Studio click paths are never given from memory: the rule, the pointer and the observed \'26 paths ship', () => {
+  const skill = read('SKILL.md');
+  assert.match(skill, /never from memory/, 'SKILL.md step 3 forbids paths from memory');
+  assert.ok(skill.includes('references/studio-navigation-26.md'), 'SKILL.md points to the file');
+  const ref = read('references', 'studio-navigation-26.md');
+  assert.match(ref, /Never give a Studio path from memory/);
+  assert.match(ref, /Configure > Org & Security > Organization > Operators > New/, 'operator path');
+  assert.match(ref, /opens the Personas panel|Personas panel/, 'the people icon opens Personas');
+  assert.match(ref, /observed on '26\.1\.2, 2026-12-17/, 'paths are labelled observed with version and date');
+  assert.match(ref, /one message, not a quiz/i, 'a verified path is not a screen-by-screen quiz');
+});

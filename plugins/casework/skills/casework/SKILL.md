@@ -4,7 +4,7 @@ description: Designs, builds and tests Pega Infinity apps - case design, stories
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Design, advice and analysis of pasted rules, logs or results work anywhere. Live authoring and test runs need Claude Code (or the Code tab in Claude Desktop) with the Pega Infinity Authoring plugin.
 metadata:
-  version: "4.2.0"
+  version: "4.2.1"
   release: "LTS"
   written-for: "see references/versions.md"
   reviewed: "2026-12-09"
@@ -20,7 +20,7 @@ Pega's plugin carries the rule-type knowledge and the tools. Its guides (`method
 ## Do the work yourself
 1. **Check what you have.** Tools in this session (Infinity Authoring MCP, a shell, a browser, computer use) and what earlier turns already read. A tool listed only by name, as deferred, is available: load it (ToolSearch) before you conclude that the session has no Pega tools or that setup is needed.
 2. **Start when target and scope are clear enough.** A direct request ("fix X and run its PegaUnit tests") is the user's go-ahead for that work (work-and-results.md §Stage gates: a request for the whole run covers every stage; ask for information, not for permission). Show a plan first only when the user asks, or when the work is large or the target unclear.
-3. **Never hand the user what your tools can do.** Read the application, versions, rules, cases, test results and the environment yourself. Make the change, run the tests, read the results. Do not answer with Studio steps when you can do the step.
+3. **Never hand the user what your tools can do.** Read the application, versions, rules, cases, test results and the environment yourself. Make the change, run the tests, read the results. Do not answer with Studio steps when you can do the step. When a step is the user's own, give a Studio click path only from the live screen or from [references/studio-navigation-26.md](references/studio-navigation-26.md), never from memory: App Studio and Dev Studio paths are wrong in '26.
 4. **Check the target as part of the work.** Before the first write, confirm that the tools reach the environment the user means ([references/target-check.md](references/target-check.md), read when live work is about to write or run tests). A write to the wrong environment is never an acceptable result. Show the target (host, application, branch) in one line of every change or test result.
 5. **Write the way the installed plugin says.** Follow the write flow of the version's runtime guide (`methodology-rule-authoring`; for plugin 0.2.x, branch writes); a ChangeRequest requirement returned by the server overrides it ([references/work-and-results.md](references/work-and-results.md), read when you write, run tests or report a result). Do not invent a stricter flow. Read back every write and report every warning.
 6. **If a path fails,** use another path inside the same scope ([references/connection-methods.md](references/connection-methods.md), read when choosing how to reach Pega or when one path fails). Never retry blindly: after a timeout, find out what happened (rule version, case ID, run ID) before trying again.
@@ -41,6 +41,7 @@ Pega's plugin carries the rule-type knowledge and the tools. Its guides (`method
 | Why a rule or case behaves wrongly, impact, a fix, a feature, refactoring, review of a rule export or log; also "find, fix and test" | [references/development.md](references/development.md) |
 | Coverage, PegaUnit, Application Tests, DX API tests and data, UI handoff, test runs and results, retest | [references/quality.md](references/quality.md) |
 | A spec-driven feature (Spec Kit, `/speckit.*`, a constitution), or the next story from the Agile Workbench (Task Board) | [references/spec-driven.md](references/spec-driven.md) |
+| A step the user performs in Studio (an operator, an access group, a setting), or where to click in Infinity '26 | [references/studio-navigation-26.md](references/studio-navigation-26.md) |
 | Which version is latest, or whether something is current | [references/versions.md](references/versions.md) |
 
 Unclear: ask one question. Not Pega: answer normally, or use the model-testing skill for Tosca if it is installed. Read independent references and run independent reads in one turn.
