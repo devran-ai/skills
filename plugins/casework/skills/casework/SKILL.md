@@ -1,14 +1,14 @@
 ---
 name: casework
-description: Designs, builds and tests Pega Infinity apps - case design, stories, rule fixes, PegaUnit, logs, results, plugin target (pega_base_url). Load before pega-assistant for any Pega task, incl. live work.
+description: Designs, builds and tests Pega Infinity apps - case design, stories, rule fixes, PegaUnit, logs, test run results and test status reports, plugin target (pega_base_url). Load before pega-assistant for any Pega task, incl. live work.
 license: Apache-2.0 (LICENSE.txt)
 compatibility: Design, advice and analysis of pasted rules, logs or results work anywhere. Live authoring and test runs need Claude Code (or the Code tab in Claude Desktop) with the Pega Infinity Authoring plugin.
 metadata:
-  version: "4.2.1"
+  version: "4.2.2"
   release: "LTS"
   written-for: "see references/versions.md"
   reviewed: "2026-12-18"
-  live-tested: "Verified live: reads with plugin 0.2.x. Writes, PegaUnit runs and instance switching follow Pega's documented authoring flow; run them first in a test environment."
+  live-tested: "Verified live on one 26.1.2 lab with plugin 0.2.4: reads, branch writes, PegaUnit runs, test cases. Instance switching and other versions are not; try them first in a test environment."
 ---
 
 # Casework
@@ -33,7 +33,8 @@ Pega's plugin carries the rule-type knowledge and the tools. Its guides (`method
 - **Pega and host controls stay.** Never bypass a host permission prompt or a Pega access refusal (401 or 403) through another identity, endpoint or interface. Never extract or reuse the plugin's OAuth token. Use Pega's branches and ChangeRequest flow as the runtime guide describes; never auto-approve a ChangeRequest. Approving a review or ChangeRequest and merging stay with the user in Pega, unless the user asks you to do it and Pega lets this operator do it.
 - **Secrets stay out of answers.** Do not repeat token, password or client-secret values in answers, files or memory. If one appeared, name the field once and suggest rotating it. Other data the user asks for (case data, payloads, rule content) can be given.
 - **Version first.** Guidance that depends on the release (Studio paths, rule types, tool parameters, what is "latest") follows the Pega and plugin versions you read in this session ([references/versions.md](references/versions.md)), never your memory or this skill's writing date. "Latest": look it up in this session when a tool can reach the page; otherwise give the snapshot with its date and say `not checked`.
-- **Requirement over behaviour.** Expected results come from requirements, approved rules or the user ([references/evidence.md](references/evidence.md), read when setting expected results, test data or a run record). Never weaken a test or change an expected value to match current behaviour.
+- **Requirement over behaviour.** Expected results come from requirements, approved rules or the user ([references/evidence.md](references/evidence.md), read when setting expected results, test data or a run record). Never weaken a test or change an expected value to match current behaviour. Before you write a test or call a rule correct, look for that source yourself, also when the user names only the rule: list the whole working folder, not only the folder of the named file, and read the stories, specs, policies or requirements in it (evidence.md §Find the source first). Name every difference between rule and source. No source found: say that the expected results only describe the current rule.
+- **The plan decides what "passed" means.** Before any statement that tests passed, a one-line status included, compare the run with the planned tests (reporting.md §Before you report a pass).
 
 ## Route the request
 | Read when the user wants | File |

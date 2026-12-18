@@ -44,7 +44,7 @@ Placeholders in angle brackets. Copy the shape, never the content.
 > Tested: fix applied, 4 of 4 tests passed.
 > Target: <host> / <App 01.01> / branch <QA_ELIG>
 > Change: row 1 `Age >= 17` to `Age >= 18`, per <RQ-1>; read back, no warnings; branch note added as the authoring guide asks.
-> Tests: 4 passed, 0 failed, all planned tests in the result (run <ID>). Not checked: coverage of <RQ-1>'s other paths.
+> Tests: 4 passed, 0 failed, all planned tests in the result (run of <time>). Not checked: coverage of <RQ-1>'s other paths.
 
 ## 6. Real blocker
 **Request:** "Run the regression tests on <host>."

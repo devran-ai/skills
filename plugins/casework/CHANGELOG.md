@@ -1,5 +1,8 @@
 # Changelog: casework
 
+## 1.1.2 LTS - 2026-12-18
+- Contains the `casework` skill 4.2.2 (bug fix: the skill looks for the requirement before it writes expected results, and compares a run with the planned tests before it reports a pass; a client data note; corrected status texts; see its CHANGELOG). The plugin README has a client data note and a corrected install text.
+
 ## 1.1.1 LTS - 2026-12-18
 - Contains the `casework` skill 4.2.1 (new `references/studio-navigation-26.md`: Infinity '26 click paths observed in a lab, for steps the user performs, and the rule not to give '26 Studio paths from memory; what the plugin 0.2.4 guides changed, such as case type authoring on '26; a version-first rule; a symlink fix in `set_base_url.mjs`; dated version snapshots; a skill-correction line in results). No plugin change.
 

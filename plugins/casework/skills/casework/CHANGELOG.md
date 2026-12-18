@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.2.2 LTS - 2026-12-18
+Fixes a gap found by a measured comparison with Pega's plugin alone: the skill said that expected results come from the requirement, but not where to look for it. In 10 of 10 test-design runs (Sonnet, small offline examples) the agent read only the rule the user named and took a wrong rule as correct, with the requirement in the same folder. In 5 of 5 runs a status line reported a pass although a planned test had not run.
+
+- `evidence.md`, new "Find the source first": where to look for the requirement before writing a test or calling a rule correct, how to compare, and what to say when they agree, when they differ, when a passing suite was asked for, and when no source exists.
+- `reporting.md`, new "Before you report a pass": every statement about a run, a one-line status included, is compared with the planned tests first; a complete run is reported without extra warnings.
+- SKILL.md carries both rules in short form; its description names test run results and status reports, because the skill did not load for such a request.
+- A one-line status stays one line. When the requirement may be out of date (a draft, an older version, a later decision noted on the rule), the skill asks which value holds, marks the scenarios in between `to confirm` and proposes no change to the rule.
+- When rule and requirement differ, the expected result follows the requirement and the answer says that the test fails until the rule is fixed. Before, the skill told the agent to ask.
+- Client data: one line in `reporting.md`, INSTALL.md and the plugin README that the content the skill reads goes to the AI service, and that a client environment needs the client's agreement.
+- `work-and-results.md`: a user or project that wants Pega's stage stops keeps all of them. The default is unchanged.
+- Corrected status texts: the README said that nothing is released; the live-tested line and `versions.md` now name the branch writes and PegaUnit runs done on one 26.1.2 lab. `run-pegaunits` returns no assertion details and no run ID (observed).
+- Open: the guides of plugin 0.2.5 were not read; the '26 Studio paths still come from one lab.
+
 ## 4.2.1 LTS - 2026-12-18
 Fixes a gap found in live use: the skill had no Studio navigation for Infinity '26, so an agent told the owner to create an operator through the old App Studio route (the people icon, then Users). In '26 that icon opens the Personas panel.
 
