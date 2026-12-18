@@ -56,7 +56,7 @@ const urls = new Map();
 for (const f of files(opts.dir)) {
   if (/CHANGELOG\.md$/.test(f)) continue; // history, not a claim about today
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-    const where = `${relative(opts.dir, f)}:${i + 1}`;
+    const where = `${relative(opts.dir, f).replaceAll('\\', '/')}:${i + 1}`;
     for (const date of new Set([...line.matchAll(DATED)].map((m) => m[1]))) {
       if (!isDate(date)) { stale.push({ where, date, age: null }); continue; }
       const age = Math.floor((today - Date.parse(`${date}T00:00:00Z`)) / DAY);
