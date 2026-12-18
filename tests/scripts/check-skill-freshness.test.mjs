@@ -54,10 +54,12 @@ test('a fresh date does not hide an old one, cells are separate, and unreal date
     '| seen on the stack (observed) | 1.2, released 2020-01-01 |',
     'This folder is read-only; released 2020-01-01.',
     'Checked 2026-13-45.',
+    'Checked 2062-12-01.',
   ].join('\n'));
   const r = run('--dir', dir, '--today', '2026-12-18');
   assert.match(r.stdout, /a\.md:1 {2}dated 2026-05-01/);
   assert.match(r.stdout, /a\.md:4 {2}dated 2026-13-45 \(not a real date\)/);
   assert.doesNotMatch(r.stdout, /a\.md:2|a\.md:3/);
-  assert.match(r.stdout, /^2 stale/m);
+  assert.match(r.stdout, /a\.md:5 {2}dated 2062-12-01 \(in the future\)/);
+  assert.match(r.stdout, /^3 stale/m);
 });

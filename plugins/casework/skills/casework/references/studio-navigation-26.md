@@ -10,7 +10,8 @@ Read this before you tell the user where to click in Pega. Most work needs no cl
 3. **Pick the source, in this order:**
    - The live screen, when the session has a browser or computer tool: look at the current screen and give the path from what is there. Looking needs no permission.
    - The table below, for '26.1.x: give the whole path in one message and label it `observed on '26.1.2, 2026-12-17`.
-   - Neither, on '26: say the path is not verified, name the goal ("create an operator"), and ask the user what the menu shows. Do not fill the gap with a guess.
+   - Pega's documentation for the installed version, when a tool can reach it: give the path with the page link.
+   - None of these, on '26: say the path is not verified, name the goal ("create an operator"), and ask the user what the menu shows. Do not fill the gap with a guess.
 4. **One message, not a quiz.** A verified path goes out whole. Go screen by screen (one step, then wait for the user to say what they see) only when the path is unverified, or when the user reports that the screen differs from what you described.
 5. **Do the step yourself when you can.** If a tool or a signed-in browser can do it, do it and report it. Hand over only what is the user's: operators, access groups and access records are asked about first, as in `work-and-results.md`.
 

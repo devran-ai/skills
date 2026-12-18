@@ -18,6 +18,7 @@ A value not read in this session is `not checked`. Plugin older than the latest 
 ## What plugin 0.2.4 changed in the guides (pack 0.1.19 against 0.1.14, files read 2026-12-18)
 - **Case types on '26:** the `26-1` supported list now has `Rule-Obj-CaseType` and the three RuleSet types, so a case type can be created and changed there. All folders gain `Rule-Message` and `Rule-UI-Paragraph`.
 - **Deterministic workflows (`26-1`):** before any rule write, check for a matching workflow (`methodology-deterministic-authoring`); the write tools are the fallback. A toggle is changed only through a workflow.
+- **Agile Workbench (all folders):** a story can be moved between stages with `D_pxChangeStageV1` (spec-driven.md).
 - **Authoring layers (all folders):** before a create, read `HasPegaDevelopmentAccess` from a fresh `get-application`. Absent or `false`: continue without asking. `true`: the guide asks whether the rule goes in the Platform or the Application layer.
 
 ## Differences between guide folders (guide pack 0.1.14, observed in the files)

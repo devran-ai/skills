@@ -14,7 +14,8 @@ Fixes a gap found in live use: the skill had no Studio navigation for Infinity '
 - Fixed: the skill was written against the guides of plugin 0.2.2 and said case types can be authored on `24-2` only. The guides of plugin 0.2.4 support them on `26-1` too, add a check for deterministic workflows before a write, and add an Authoring Layers step before a create. `versions.md` lists the differences; `work-and-results.md` follows them. The installed guides decide.
 - New in `tool-effects.md`: how a field's visibility by a When rule is written (three parts of the view in one call, from Pega's view guide). SKILL.md routes "can the plugin change this rule type" to `versions.md`.
 - The plugin snapshot names 0.2.5 (16 Dec), which GitHub does not label Latest yet (0.2.4 is). The 0.2.5 guides were not read.
-- Fixed: `set_base_url.mjs` replaced a symlinked config file with a regular file and left the link's target on the old host. It now writes to the target.
+- Fixed: `spec-driven.md` called Agile Workbench items read-only. From plugin 0.2.4 the guide moves a story to Doing and Review.
+- Fixed: `set_base_url.mjs` replaced a symlinked config file with a regular file and left the link's target on the old host. It now writes to the target, and refuses a link to a missing file.
 - Fixed: INSTALL.md named the 4.2.0 ZIP in the PowerShell line and the 4.1.x support line.
 - The version stays a patch although a reference file is new: the file corrects wrong navigation and adds no new kind of task.
 - Open: the '26 paths were seen by one lab session and are not in Pega's documentation; no test of this skill writes to a live Pega system.

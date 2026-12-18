@@ -145,4 +145,8 @@ test('set_base_url writes through a symlink instead of replacing it', { skip: pr
   assert.equal(r.status, 0, r.stderr);
   assert.ok(lstatSync(link).isSymbolicLink(), 'the link is still a link');
   assert.deepEqual(JSON.parse(readFileSync(target, 'utf8')), { pega_base_url: 'https://new.example.com', keep: 1 });
+  const dangling = join(dir, 'dangling.json');
+  symlinkSync(join(dir, 'missing.json'), dangling);
+  assert.equal(spawnSync(process.execPath, [join(SKILL, 'scripts', 'set_base_url.mjs'), '--file', dangling, '--url', 'https://new.example.com']).status, 1);
+  assert.ok(lstatSync(dangling).isSymbolicLink());
 });

@@ -60,7 +60,7 @@ for (const f of files(opts.dir)) {
     for (const date of new Set([...line.matchAll(DATED)].map((m) => m[1]))) {
       if (!isDate(date)) { stale.push({ where, date, age: null }); continue; }
       const age = Math.floor((today - Date.parse(`${date}T00:00:00Z`)) / DAY);
-      if (age > opts.maxAge) stale.push({ where, date, age });
+      if (age > opts.maxAge || age < 0) stale.push({ where, date, age });
     }
     for (const m of line.matchAll(URL_RE)) {
       const u = m[0].replace(/[.,;:]+$/, '');
@@ -69,7 +69,7 @@ for (const f of files(opts.dir)) {
   });
 }
 
-for (const s of stale) console.log(`stale  ${s.where}  dated ${s.date} (${s.age === null ? 'not a real date' : `${s.age} days`})`);
+for (const s of stale) console.log(`stale  ${s.where}  dated ${s.date} (${s.age === null ? 'not a real date' : s.age < 0 ? 'in the future' : `${s.age} days`})`);
 
 let dead = 0;
 if (opts.links) {
