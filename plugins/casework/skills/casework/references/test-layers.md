@@ -5,7 +5,7 @@ Pick the layer by what is being verified, not by the tool name. Pega separates u
 ## Choosing a layer
 | Verify | Layer | Typical tool |
 |---|---|---|
-| Rule logic: decision tables, when rules, data transforms, activities and other supported rule types | PegaUnit | Pega authoring plugin (`run-pegaunits`), Dev Studio (Pega Infinity Studio on '26 and later), Deployment Manager |
+| Rule logic: decision tables, when rules, data transforms, activities and other supported rule types | PegaUnit | Pega authoring plugin (`run-pegaunits`), Infinity Studio on '26 and later, Dev Studio before (see `sources.md`), Deployment Manager |
 | Case lifecycle on Constellation: stages, assignments, API and UI behaviour | Application Tests | Pega (AI authoring; Playwright/TypeScript packages) |
 | Case behaviour through the API, independent of the UI | DX API tests | Pega plugin case tools, Playwright `APIRequestContext`, any HTTP client |
 | Real screens, cross-application journeys, browsers | External UI tests | Playwright, Tosca, Selenium |

@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.2.1 LTS - 2026-12-18
+Fixes a gap found in live use: the skill had no Studio navigation for Infinity '26, so an agent told the owner to create an operator through the old App Studio route (the people icon, then Users). In '26 that icon opens the Personas panel.
+
+- New `references/studio-navigation-26.md`: the rule (no Studio click path from memory on '26; check the version first; use the live screen, then the table, then say it is unverified), and the paths observed on '26.1.2 on 2026-12-17 (create an operator, personas, Org & Security, case-wide actions, field visibility). They are labelled `observed`, not documented.
+- SKILL.md step 3 and the routing table point to it. The browser line in `connection-methods.md` no longer implies App Studio or Dev Studio paths for '26.
+- A verified path is given whole in one message. The skill goes screen by screen only when the path is unverified or the user reports a different screen, so owner-performed steps do not turn into a quiz.
+- Re-checked the claim that '26 discontinues Dev Studio (`references/sources.md`): official Pega sources (Academy, a Pega forum post of 2026-10-08) say Infinity Studio replaces App Studio and Dev Studio, and a '26.1.2 lab shows only Infinity Studio and Prediction Studio in its switcher. Two later Pega pages still name Dev Studio, so the skill says "replaces" and no longer implies that Dev Studio is gone from the product. The forum post counts as `vendor`. The Academy source has a mismatched URL and title, and no docs.pega.com page was found.
+- New Keep rule "Version first": guidance that depends on the release follows the Pega and plugin versions read in the session, not memory or the skill's writing date; "latest" is looked up in the session when a tool can reach the page, otherwise given as a dated snapshot marked `not checked`.
+- `versions.md`: a snapshot older than 3 months is never given as the latest. The Pega row named 26.1.1 as the newest '26 patch; it now names 26.1.2 with the dates of both sources (patch calendar 2026-12-08, Academy 2026-12-04), and the 25.1 and 24.2 dates were re-checked on the calendar.
+- The result can carry a "Skill correction" line when what the agent saw contradicts the skill (version, date, what the skill says, what was seen), for the user to pass to the maintainer. The skill never edits its own files.
+- On 25.1 and 24.2 the skill gives the App Studio or Dev Studio path it knows, labelled `from memory, not checked on your system`. A first draft of this version refused to give any path there.
+- Fixed: the skill was written against the guides of plugin 0.2.2 and said case types can be authored on `24-2` only. The guides of plugin 0.2.4 support them on `26-1` too, add a check for deterministic workflows before a write, and add an Authoring Layers step before a create. `versions.md` lists the differences; `work-and-results.md` follows them. The installed guides decide.
+- New in `tool-effects.md`: how a field's visibility by a When rule is written (three parts of the view in one call, from Pega's view guide). SKILL.md routes "can the plugin change this rule type" to `versions.md`.
+- The plugin snapshot names 0.2.5 (16 Dec), which GitHub does not label Latest yet (0.2.4 is). The 0.2.5 guides were not read.
+- Fixed: `spec-driven.md` called Agile Workbench items read-only. From plugin 0.2.4 the guide moves a story to Doing and Review.
+- Fixed: `set_base_url.mjs` replaced a symlinked config file with a regular file and left the link's target on the old host. It now writes to the target, and refuses a link to a missing file.
+- Fixed: INSTALL.md named the 4.2.0 ZIP in the PowerShell line and the 4.1.x support line.
+- The version stays a patch although a reference file is new: the file corrects wrong navigation and adds no new kind of task.
+- Open: the '26 paths were seen by one lab session and are not in Pega's documentation; no test of this skill writes to a live Pega system.
+
 ## 4.2.0 LTS - 2026-12-09
 Found by comparing the skill with an independently reviewed report on Pega AI authoring and with the files Pega ships (plugin 0.2.2, the server jar, the guide bundles 0.7.11 and 0.7.17, identical). A new reference file, so a minor version. The never-released 4.1.7 is folded in.
 

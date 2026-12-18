@@ -7,7 +7,7 @@
 // For a file that is neither the user file nor the one INFINITY_RULES_MCP_CONFIG_FILE names (a project file), it
 // also prints the settings.local.json env entry that makes the server read it. It never edits Claude settings.
 // Usage: node set_base_url.mjs --file <path/to/.infinity-rules-mcp/config.json> --url <root URL> [--version 24-2|25-1|26-1]
-import { chmodSync, realpathSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, realpathSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -19,8 +19,12 @@ const arg = (n) => {
   if (v === undefined || v.startsWith("--")) fail(`${n} needs a value`);
   return v;
 };
-const file = arg("--file"), url = arg("--url"), version = arg("--version");
+let file = arg("--file");
+const url = arg("--url"), version = arg("--version");
 if (!file || !url) fail("needs --file and --url");
+// Write through a symlink: the rename below would otherwise replace the link and leave its target on the old host.
+if (existsSync(file)) file = realpathSync(file);
+else if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) fail("--file is a link to a missing file; not changed");
 let u;
 try { u = new URL(url); } catch { fail("--url is not a URL"); }
 if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.search || u.hash) fail("--url must be a plain http(s) root URL");

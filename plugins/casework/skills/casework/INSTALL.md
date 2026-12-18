@@ -1,4 +1,4 @@
-# casework 4.2.0 LTS
+# casework 4.2.1 LTS
 
 One skill for Pega Infinity design, development and quality: case design and user stories, rule defects and fixes, PegaUnit, Application Tests, DX API tests and result analysis.
 
@@ -21,10 +21,10 @@ Use one route only. Two routes load the skill twice, and the copies drift apart.
   1. Turn on code execution: Settings > Capabilities, "Code execution and file creation" (called "Create and edit files" in the updated Settings layout).
   2. Open Plugins, then Your plugins.
   3. Select Add, then Upload plugin.
-  4. Upload `casework-v4.2.0-lts.zip` and select Upload. The page confirms "casework is added and ready to use". If the account already has a skill with this name, it asks "Replace existing plugin?": replace only an older version of the same skill.
+  4. Upload `casework-v4.2.1-lts.zip` and select Upload. The page confirms "casework is added and ready to use". If the account already has a skill with this name, it asks "Replace existing plugin?": replace only an older version of the same skill.
   Each person uploads it to their own account. To update, upload the new ZIP (or use Upload new version in the skill's menu) and check that only one skill with this name is listed.
 - **Team or Enterprise:** an owner enables code execution and skills in Organization settings > Plugins & skills (Policy tab). If skill sharing is on, the maintainer can share the skill instead.
-- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip casework-v4.2.0-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive casework-v4.2.0-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `casework/` folder; then start a new session.
+- **Claude Code, local copy of the skill ZIP:** macOS or Linux: `unzip casework-v4.2.1-lts.zip -d ~/.claude/skills/` (all projects) or `-d .claude/skills/` (one project). Windows PowerShell: `Expand-Archive casework-v4.2.1-lts.zip -DestinationPath "$env:USERPROFILE\.claude\skills"`. Each creates the `casework/` folder; then start a new session.
 - The Claude API has its own mechanism for skills. It is not covered here and not yet verified for this skill.
 
 ## Use
@@ -34,7 +34,7 @@ Start a request with `/casework:casework` (plugin) or `/casework` (skill copy), 
 Design, advice and analysis of pasted rules, logs or results work anywhere. Live authoring and test runs need Claude Code (or the Code tab in Claude Desktop) with Pega's Infinity Authoring plugin (plugin 0.2.x) and a Pega environment you have access to; `setup` does the setup steps it can and tells you the rest (sign-in). Start live work with `/casework:casework` (or `/casework`), so this skill loads next to the plugin's own `pega-assistant`. A direct request is the go-ahead for that work; Pega's access controls, its authoring flow and Claude Code's permission prompts still apply. Optional allow rules that reduce prompts for read tools: `references/claude-code-permissions.md`.
 
 ## Support and status
-- LTS line 4.1.x, supported for 12 months from 2026-11-17. Patch releases carry security and correctness fixes only, each with a CHANGELOG entry; a published version is never rebuilt.
+- LTS line 4.2.x, supported for 12 months from 2026-12-09. Patch releases carry security and correctness fixes only, each with a CHANGELOG entry; a published version is never rebuilt.
 - Verified live: reads with plugin 0.2.x. Writes, PegaUnit runs and instance switching follow Pega's documented authoring flow; run them first in a test environment.
 - Before the first write the skill checks which environment the tools reach (`check_effective_config.mjs` and `get-application`); this is evidence, not proof, because the server log is shared between sessions. Every change or test result shows the target in one line.
 - This skill holds instructions and three small helper scripts; the host's permissions, Pega's access controls and the user's own access apply. Changes per version: `CHANGELOG.md`. Not affiliated with or endorsed by Pegasystems Inc.
