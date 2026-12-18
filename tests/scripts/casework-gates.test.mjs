@@ -2,7 +2,9 @@
 // permission to do what the request names. They pin both so a later edit cannot bring the friction back. No model calls.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { lstatSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,7 +53,7 @@ test('verified with tests the agent wrote says so, and asks nobody', () => {
 
 test('the version snapshot names the plugin releases it read, and says what it did not read', () => {
   const v = read('references', 'versions.md');
-  for (const f of ['0.2.4 (7 Dec) is marked Latest', '0.7.17 with plugin 0.2.2', 'not read here']) assert.ok(v.includes(f), `versions.md: ${f}`);
+  for (const f of ['0.2.5 (16 Dec) is the newest release', 'Latest label is still on 0.2.4 (7 Dec)', '0.7.17 with plugin 0.2.2', 'the 0.2.5 guides were not read']) assert.ok(v.includes(f), `versions.md: ${f}`);
 });
 
 test('no extra confirmation steps: matrix, scenarios, review fixes, shared rules', () => {
@@ -106,23 +108,41 @@ test('when input is needed the skill asks with a recommendation, and the result 
   assert.ok(w.includes('- **Decisions:**'), 'Change or test result lists decisions');
 });
 
-test('Studio click paths are never given from memory: the rule, the pointer and the observed \'26 paths ship', () => {
+test('\'26 Studio click paths are never given from memory, 25.1 and 24.2 ones are labelled: the rule, the pointer and the observed \'26 paths ship', () => {
   const skill = read('SKILL.md');
-  assert.match(skill, /never from memory/, 'SKILL.md step 3 forbids paths from memory');
+  assert.match(skill, /On '26 never from memory/, 'SKILL.md step 3 forbids \'26 paths from memory');
+  assert.match(skill, /On 25\.1 and 24\.2 you may give[^\n]*from memory, not checked on your system/);
   assert.ok(skill.includes('references/studio-navigation-26.md'), 'SKILL.md points to the file');
   const ref = read('references', 'studio-navigation-26.md');
-  assert.match(ref, /Never give a Studio path from memory/);
+  assert.match(ref, /On '26, never give a Studio path from memory/);
   assert.match(ref, /Configure > Org & Security > Organization > Operators > New/, 'operator path');
   assert.match(ref, /opens the Personas panel|Personas panel/, 'the people icon opens Personas');
   assert.match(ref, /observed on '26\.1\.2, 2026-12-17/, 'paths are labelled observed with version and date');
   assert.match(ref, /one message, not a quiz/i, 'a verified path is not a screen-by-screen quiz');
+  assert.match(ref, /On 25\.1 and 24\.2[^\n]*Do not refuse/);
+  assert.ok(read('references', 'tool-effects.md').includes('When Visibility Pattern'), 'field visibility points to the Pega guide');
+  assert.match(skill, /whether the plugin can create or change a rule type/, 'rule type support is routed to versions.md');
+  assert.doesNotMatch(ref, /`@W <When>`/, 'no visibility recipe that contradicts the Pega guide');
 });
 
 test('version-bound guidance follows the versions read in the session, and corrections reach the maintainer', () => {
-  assert.match(read('SKILL.md'), /\*\*Version first\.\*\*[^\n]*never your memory or this skill's writing date\. "Latest" needs a lookup in the same session\./);
+  assert.match(read('SKILL.md'), /\*\*Version first\.\*\*[^\n]*never your memory or this skill's writing date\. "Latest": look it up in this session when a tool can reach the page;/);
   const v = read('references', 'versions.md');
   assert.match(v, /A snapshot older than 3 months is never given as the latest/);
-  assert.match(v, /26\.1\.2, available 2026-12-04/);
+  assert.match(v, /26\.1\.2 \(2026-12-08 on the patch calendar/);
+  assert.match(v, /`26-1` supported list now has `Rule-Obj-CaseType`/);
   assert.doesNotMatch(v, /snapshot 2026-11-17\)/, 'no stale header date');
   assert.match(read('references', 'work-and-results.md'), /\*\*Skill correction\*\*[^\n]*Never edit the skill's own files\./);
+});
+
+test('set_base_url writes through a symlink instead of replacing it', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'base-url-'));
+  const target = join(dir, 'real.json');
+  const link = join(dir, 'config.json');
+  writeFileSync(target, '{"pega_base_url":"https://old.example.com","keep":1}');
+  symlinkSync(target, link);
+  const r = spawnSync(process.execPath, [join(SKILL, 'scripts', 'set_base_url.mjs'), '--file', link, '--url', 'https://new.example.com'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(lstatSync(link).isSymbolicLink(), 'the link is still a link');
+  assert.deepEqual(JSON.parse(readFileSync(target, 'utf8')), { pega_base_url: 'https://new.example.com', keep: 1 });
 });

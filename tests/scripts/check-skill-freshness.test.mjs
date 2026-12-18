@@ -29,7 +29,7 @@ function skill() {
 test('reports only keyword lines older than the limit, and exits 1', () => {
   const r = run('--dir', skill(), '--today', '2026-12-17', '--max-age-days', '90');
   assert.equal(r.status, 1, r.stderr);
-  assert.match(r.stdout, /stale {2}references\/a\.md:3 {2}last dated 2026-05-01/);
+  assert.match(r.stdout, /stale {2}references\/a\.md:3 {2}dated 2026-05-01/);
   assert.doesNotMatch(r.stdout, /a\.md:1|a\.md:2|a\.md:4|a\.md:5|CHANGELOG/);
   assert.match(r.stdout, /1 stale fact\(s\) older than 90 days as of 2026-12-17/);
 });
@@ -43,4 +43,21 @@ test('usage errors exit 2', () => {
   assert.equal(run().status, 2);
   assert.equal(run('--dir', 'x', '--today', '17-12-2026').status, 2);
   assert.equal(run('--dir', 'x', '--max-age-days', '0').status, 2);
+  assert.equal(run('--dir', skill(), '--today', '2026-99-99').status, 2);
+  assert.match(run('--dir', join(tmpdir(), 'no-such-skill')).stderr, /--dir is not a folder/);
+});
+
+test('a fresh date does not hide an old one, cells are separate, and unreal dates are reported', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'freshness-'));
+  writeFileSync(join(dir, 'a.md'), [
+    'Pages read 2026-05-01; the claim re-checked 2026-12-17.',
+    '| seen on the stack (observed) | 1.2, released 2020-01-01 |',
+    'This folder is read-only; released 2020-01-01.',
+    'Checked 2026-13-45.',
+  ].join('\n'));
+  const r = run('--dir', dir, '--today', '2026-12-18');
+  assert.match(r.stdout, /a\.md:1 {2}dated 2026-05-01/);
+  assert.match(r.stdout, /a\.md:4 {2}dated 2026-13-45 \(not a real date\)/);
+  assert.doesNotMatch(r.stdout, /a\.md:2|a\.md:3/);
+  assert.match(r.stdout, /^2 stale/m);
 });

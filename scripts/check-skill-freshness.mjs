@@ -2,17 +2,23 @@
 // Lists version facts in a skill that are older than a set age, and optionally links that no longer answer.
 // Run it before a skill release (docs/maintenance.md, "Freshness check"). It reads files only; --links makes HEAD requests.
 // Usage: node scripts/check-skill-freshness.mjs --dir <skill dir> [--max-age-days 90] [--today YYYY-MM-DD] [--links]
-// A dated fact is a date (YYYY-MM-DD) that follows, within 40 characters, one of: read, checked, observed, verified,
-// snapshot. Other dates (an announcement, a release) are not verification dates and are ignored.
+// A dated fact is a date (YYYY-MM-DD) that follows, within 40 characters and in the same table cell, one of: read,
+// checked, observed, verified, snapshot, results. Every such date is judged, so a fresh date never hides an old one. Other dates (an announcement, a release) are not verification dates and are ignored.
 // Exit: 0 nothing to report, 1 stale facts or dead links, 2 usage error.
 import './lib/require-node.mjs';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 function usage(msg) {
   console.error(`check-skill-freshness: ${msg}`);
   console.error('usage: node scripts/check-skill-freshness.mjs --dir <skill dir> [--max-age-days 90] [--today YYYY-MM-DD] [--links]');
   process.exit(2);
+}
+
+function isDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
 const args = process.argv.slice(2);
@@ -27,11 +33,12 @@ for (let i = 0; i < args.length; i++) {
 }
 if (!opts.dir) usage('--dir is required');
 if (!Number.isInteger(opts.maxAge) || opts.maxAge < 1) usage('--max-age-days must be a positive whole number');
-if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.today || '')) usage('--today must be YYYY-MM-DD');
+if (!isDate(opts.today)) usage('--today must be a real date, YYYY-MM-DD');
+if (!existsSync(opts.dir) || !statSync(opts.dir).isDirectory()) usage(`--dir is not a folder: ${opts.dir}`);
 
 const DAY = 86_400_000;
 const today = Date.parse(`${opts.today}T00:00:00Z`);
-const DATED = /\b(?:read|checked|observed|verified|snapshot|re-checked)\b[^\n]{0,40}?\b(20\d{2}-\d{2}-\d{2})\b/gi;
+const DATED = /\b(?:read(?!-)|checked|observed|verified|snapshot|results)\b[^\n|]{0,40}?\b(20\d{2}-\d{2}-\d{2})\b/gi;
 const URL_RE = /https?:\/\/[^\s)<>`"']+/g;
 
 function files(dir) {
@@ -50,11 +57,10 @@ for (const f of files(opts.dir)) {
   if (/CHANGELOG\.md$/.test(f)) continue; // history, not a claim about today
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     const where = `${relative(opts.dir, f)}:${i + 1}`;
-    const dates = [...line.matchAll(DATED)].map((m) => m[1]);
-    if (dates.length) {
-      const newest = dates.sort().at(-1);
-      const age = Math.floor((today - Date.parse(`${newest}T00:00:00Z`)) / DAY);
-      if (age > opts.maxAge) stale.push({ where, newest, age });
+    for (const date of new Set([...line.matchAll(DATED)].map((m) => m[1]))) {
+      if (!isDate(date)) { stale.push({ where, date, age: null }); continue; }
+      const age = Math.floor((today - Date.parse(`${date}T00:00:00Z`)) / DAY);
+      if (age > opts.maxAge) stale.push({ where, date, age });
     }
     for (const m of line.matchAll(URL_RE)) {
       const u = m[0].replace(/[.,;:]+$/, '');
@@ -63,7 +69,7 @@ for (const f of files(opts.dir)) {
   });
 }
 
-for (const s of stale) console.log(`stale  ${s.where}  last dated ${s.newest} (${s.age} days)`);
+for (const s of stale) console.log(`stale  ${s.where}  dated ${s.date} (${s.age === null ? 'not a real date' : `${s.age} days`})`);
 
 let dead = 0;
 if (opts.links) {

@@ -19,8 +19,11 @@ const arg = (n) => {
   if (v === undefined || v.startsWith("--")) fail(`${n} needs a value`);
   return v;
 };
-const file = arg("--file"), url = arg("--url"), version = arg("--version");
+let file = arg("--file");
+const url = arg("--url"), version = arg("--version");
 if (!file || !url) fail("needs --file and --url");
+// Write through a symlink: the rename below would otherwise replace the link and leave its target on the old host.
+if (existsSync(file)) file = realpathSync(file);
 let u;
 try { u = new URL(url); } catch { fail("--url is not a URL"); }
 if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.search || u.hash) fail("--url must be a plain http(s) root URL");
