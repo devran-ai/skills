@@ -154,6 +154,7 @@ test('set_base_url writes through a symlink instead of replacing it', { skip: pr
 test('the requirement is looked up before an expected result, and the plan before a reported pass', () => {
   const skill = read('SKILL.md');
   assert.match(skill, /look for that source yourself, also when the user names only the rule: list the whole working folder, not only the folder of the named file/);
+  assert.match(skill, /The source may be out of date [^\n]*ask which value holds and do not call the rule the defect\. A rule changed after its source was written is normal and no such sign/, 'in SKILL.md, because some runs never open evidence.md');
   assert.match(skill, /\*\*The plan decides what "passed" means\.\*\*[^\n]*a one-line status included/);
   assert.match(skill, /^description: [^\n]*test run results and test status reports/m, 'the description covers status requests');
   const e = read('references', 'evidence.md');

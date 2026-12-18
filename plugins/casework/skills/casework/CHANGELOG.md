@@ -6,7 +6,7 @@ Fixes a gap found by a measured comparison with Pega's plugin alone: the skill s
 - `evidence.md`, new "Find the source first": where to look for the requirement before writing a test or calling a rule correct, how to compare, and what to say when they agree, when they differ, when a passing suite was asked for, and when no source exists.
 - `reporting.md`, new "Before you report a pass": every statement about a run, a one-line status included, is compared with the planned tests first; a complete run is reported without extra warnings.
 - SKILL.md carries both rules in short form; its description names test run results and status reports, because the skill did not load for such a request.
-- A one-line status stays one line. When the requirement may be out of date (a draft, an older version, a later decision noted on the rule), the skill asks which value holds, marks the scenarios in between `to confirm` and proposes no change to the rule.
+- A request for a one-line status gets a short answer without extra notes. When the requirement may be out of date (a draft, an older version, a later decision noted on the rule), the skill asks which value holds, marks the scenarios in between `to confirm` and proposes no change to the rule.
 - When rule and requirement differ, the expected result follows the requirement and the answer says that the test fails until the rule is fixed. Before, the skill told the agent to ask.
 - Client data: one line in `reporting.md`, INSTALL.md and the plugin README that the content the skill reads goes to the AI service, and that a client environment needs the client's agreement.
 - `work-and-results.md`: a user or project that wants Pega's stage stops keeps all of them. The default is unchanged.
