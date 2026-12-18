@@ -2,7 +2,7 @@
 
 This guide is for people who installed the earlier private packages (plugins and skills distributed through `qa-*` marketplaces and installers, under names that carried third-party product names). The plugins were renamed on 2026-11-20 and are distributed from this repository's `devran` marketplace; version numbers continue. A new name is a different plugin to Claude Code, so installing the new plugin does not replace the old one. Remove the old one first: if both stay, both answer the same requests.
 
-> **Status: in preparation.** The repository is private and nothing is released yet; the new plugins cannot be installed until the first release. Commands come from Claude Code's documentation (https://code.claude.com/docs/en/plugins/install.md and https://code.claude.com/docs/en/plugins/cli-reference.md). This repository has no record of exactly what the earlier installers registered on a machine, so the steps below start by listing what is there instead of assuming names.
+> **Status:** `casework` and `aidd-orchestrator` have published releases; the releases of the other plugins are still drafts (2026-12-18). While the repository is private, installing needs a GitHub account with access to it. Commands come from Claude Code's documentation (https://code.claude.com/docs/en/plugins/install.md and https://code.claude.com/docs/en/plugins/cli-reference.md). This repository has no record of exactly what the earlier installers registered on a machine, so the steps below start by listing what is there instead of assuming names.
 
 ## Old and new names
 

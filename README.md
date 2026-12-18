@@ -27,7 +27,7 @@ Claude Code plugins and agent skills for test engineering, case-based applicatio
 
 | Plugin | Version | What it does | Works with |
 |---|---|---|---|
-| [`casework`](plugins/casework/README.md) | 1.1.1 (skill 4.2.1) | Designs, builds and tests case-based applications: case design, stories, rule fixes, PegaUnit, logs and results. | Pega Platform and Pega Infinity, through Pega's Infinity Authoring plugin |
+| [`casework`](plugins/casework/README.md) | 1.1.2 (skill 4.2.2) | Designs, builds and tests case-based applications: case design, stories, rule fixes, PegaUnit, logs and results. | Pega Platform and Pega Infinity, through Pega's Infinity Authoring plugin |
 | [`model-testing`](plugins/model-testing/README.md) | 1.0.5 (skill 2.1.4) | Explains failed runs, errors and logs; reviews Modules; writes TestCases, TCPs and ExecutionLists. | Tricentis Tosca Commander (MCP server, TCShell or TCAPI) |
 | [`test-port`](plugins/test-port/README.md) | 1.0.4 | Migrates Tosca tests to a layered Playwright Test framework in TypeScript and proves every migrated test. | Tricentis Tosca and Playwright Test; optional Pega layer |
 | [`wiki-pages`](plugins/wiki-pages/README.md) | 1.0.1 (skill 1.2.3) | Writes, updates and reviews wiki pages such as runbooks, how-to guides and knowledge articles, and prepares them for publication. | Confluence and other wikis |

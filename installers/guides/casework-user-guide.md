@@ -175,7 +175,8 @@ Before the first write the skill gathers evidence of which environment the tools
 **Optional (Claude Code):** allow rules that reduce permission prompts for this skill's tools are in `references/claude-code-permissions.md` inside the package.
 
 ## 5. Limits
-- Verified live: reads with plugin 0.2.x. Writes, PegaUnit runs and instance switching follow Pega's documented authoring flow; run them first in a test environment.
+- Verified live on one Pega Infinity 26.1.2 lab with plugin 0.2.4: reads, branch writes, PegaUnit runs and cases. Instance switching, 24.2 and 25.1 are not verified; try them first in a test environment.
+- Client work: what the skill reads (rules, cases, logs) goes to the AI service of your session. Use it on a client environment only when the client agreed to that.
 - The environment check reads the config files the server can read (the user file, and a project file only when `INFINITY_RULES_MCP_CONFIG_FILE` points to it) and the latest server start in a log all sessions share. It is evidence of the target, not proof of which server this session uses; it is strongest right after a reload.
 - Never repeats password, token or client-secret values.
 - Automatic loading without `{{cmd}}` is not guaranteed.

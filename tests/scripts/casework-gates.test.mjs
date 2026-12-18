@@ -150,3 +150,23 @@ test('set_base_url writes through a symlink instead of replacing it', { skip: pr
   assert.equal(spawnSync(process.execPath, [join(SKILL, 'scripts', 'set_base_url.mjs'), '--file', dangling, '--url', 'https://new.example.com']).status, 1);
   assert.ok(lstatSync(dangling).isSymbolicLink());
 });
+
+test('the requirement is looked up before an expected result, and the plan before a reported pass', () => {
+  const skill = read('SKILL.md');
+  assert.match(skill, /look for that source yourself, also when the user names only the rule: list the whole working folder, not only the folder of the named file/);
+  assert.match(skill, /The source may be out of date [^\n]*ask which value holds and do not call the rule the defect\. A rule changed after its source was written is normal and no such sign/, 'in SKILL.md, because some runs never open evidence.md');
+  assert.match(skill, /\*\*The plan decides what "passed" means\.\*\*[^\n]*a one-line status included/);
+  assert.match(skill, /^description: [^\n]*test run results and test status reports/m, 'the description covers status requests');
+  const e = read('references', 'evidence.md');
+  assert.match(e, /### Find the source first/);
+  for (const f of ['not a search for the rule\'s name', 'from its root', 'never more than you listed', '**They agree:**', '**They differ, and nothing suggests the source is old:**', '**No source found:**', 'a pass does not prove the rule is right', '**The source may be out of date**']) assert.ok(e.includes(f), `evidence.md: ${f}`);
+  assert.doesNotMatch(e, /show both and ask; do not weaken/, 'a clear requirement is followed, not asked about');
+  const r = read('references', 'reporting.md');
+  for (const f of ['## Before you report a pass', 'Compare names, not only counts', 'say so plainly, without extra warnings', 'give exactly that, ready to paste']) assert.ok(r.includes(f), `reporting.md: ${f}`);
+});
+
+test('client data is mentioned once and blocks nothing; Pega\'s stops can be kept on request', () => {
+  assert.match(read('references', 'reporting.md'), /say so once, in one line, and go on/);
+  assert.match(read('INSTALL.md'), /only when the client agreed to that/);
+  assert.match(read('references', 'work-and-results.md'), /asks to keep Pega's stops/);
+});

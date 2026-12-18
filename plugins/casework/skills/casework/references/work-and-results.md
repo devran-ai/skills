@@ -22,6 +22,7 @@ Part of the casework skill. How authorised work runs from request to result.
 ## Stage gates
 Some runtime guides stop after each stage and wait for the user (`methodology-speckit`: `/speckit.specify`, `/speckit.clarify`, `/speckit.plan`, `/speckit.tasks`, `/speckit.implement`; rule review; test generation; case-type exploration; vendor, read 2026-12-09). The go-ahead decides:
 - A request that names the whole run ("spec and build X", "write tests for Y", "review and fix Z") covers every stage, the coverage matrix and the fixes. Say in one line what you will do, and do it. The matrix, the scenarios, the findings and the plan go into the result; they are not questions.
+- If the user, or an instruction of their project, asks to keep Pega's stops (a client may require it), keep every one of them.
 - A request that names one stage ("write the spec", "/speckit.plan") covers that stage. Say which command comes next.
 - Questions only the user can answer stay: a business rule, a missing value, an ambiguity the work cannot resolve (the clarify stage is made of these). Ask one at a time, as the guide says.
 - Real blockers stay: an unmet prerequisite the user must complete in Studio (`D_pzAutoTestCriterias` with an unselected item), a locked branch (`pyIsLocked` in `D_pxBranchForAI`), a 401 or 403.
@@ -40,7 +41,7 @@ Show a short plan first only when the user asks for one, when the work is large,
 - Read back every write and report every warning the tool returns. `create-rule`, `update-rule` and `copy-rule` already append their `changeDescription` (200 characters at most) to the branch notes, so a separate `D_pxUpdateBranchContext` call is for milestones only. A `branchID` is 3 to 16 characters (letters, digits, `_`, `-`) and does not start with `px`, `py` or `pz`.
 - Before changing a shared rule, check its consumers, subclasses and whether it is `Final`, and put the wider impact in the result. Keep credentials, tokens and connection strings out of rule payloads: use an authentication profile or an application setting.
 - A server message about ChangeRequests, branches or the authoring flow is a Pega control: report it and follow the flow it names; never try another route.
-- An expected result with no source (requirement, approved rule or user) is a question for the user, never a guess (evidence.md).
+- An expected result with no source (requirement, approved rule or user) is never presented as the requirement: evidence.md §Find the source first says what to write when none is found.
 
 ## Change or test result
 After a write or a test run, report each fact once:
@@ -48,7 +49,7 @@ After a write or a test run, report each fact once:
 - **Decisions:** what you chose where the request left it open (the branch, the test layer, an assumption, a guide's default), one line each with the reason, so the user can overrule it. Leave out what the request dictated.
 - **Target line:** `Target: <host> / <application and version> / branch <id>`, so a wrong target is visible at once. The host comes from the user's words or the config check; otherwise write `host not confirmed`.
 - **Change:** old to new, what the read-back showed, warnings.
-- **Tests:** names, counts per result class, planned tests that did not run, run ID.
+- **Tests:** names, counts per result class, planned tests that did not run, the run ID if the result has one (`run-pegaunits` returns none; give its time instead).
 - **Not checked:** only what changes how far the result can be relied on, such as coverage that was not verified.
 - **Skill correction** (only when it happened): what you saw contradicted this skill, for example a menu path or a tool parameter. One line: version, date, what the skill says, what you saw. You followed what you saw; the user passes the line to the skill's maintainer. Never edit the skill's own files.
 
