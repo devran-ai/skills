@@ -5,7 +5,7 @@
 
 Claude Code plugins and agent skills for test engineering, case-based application work, wiki writing, author-voice drafting, AI-driven-development orchestration and production-readiness assessment. This repository is also a Claude Code plugin marketplace named `devran`.
 
-> **Status: pre-release.** The repository is private. Release drafts are built but not published, and the marketplace catalog names release tags that are not promoted yet. Installing from GitHub worked for the six earlier plugins on 2026-11-21 and for `production-readiness` and `model-testing` on 2026-12-01, with git credentials ([docs/compatibility.md](docs/compatibility.md#install-from-the-github-marketplace)); it is not open to anyone without access to the repository.
+> **Status: pre-release.** `casework` and `aidd-orchestrator` have published releases (2026-12-18); the other plugins have release drafts that are built but not published, and their catalog tags are not promoted yet. The repository is public at the time of writing; it can be switched to private, and then the notes on access below apply. Installing from GitHub worked for the six earlier plugins on 2026-11-21 and for `production-readiness` and `model-testing` on 2026-12-01, with git credentials ([docs/compatibility.md](docs/compatibility.md#install-from-the-github-marketplace)); while the repository is private it is not open to anyone without access to it.
 
 **Independent project.** Not affiliated with, endorsed by or sponsored by Anthropic, PBC; Pegasystems Inc.; Tricentis GmbH; Microsoft Corporation; or Atlassian Pty Ltd, nor, for `author-voice`, by the social platforms its channel guides name. Product names are used only to describe compatibility. See [Trademarks and non-affiliation](#trademarks-and-non-affiliation).
 
@@ -68,7 +68,7 @@ A channel counts as supported for a package only after a real scenario has run o
 
 Use one route per plugin; the same skill installed twice answers twice.
 
-**Marketplace (Claude Code).** The repository is private, so Claude Code needs git credentials for it (`gh auth login` and `gh auth setup-git` provide them). Add the catalog once, then install the plugins you need:
+**Marketplace (Claude Code).** While the repository is private, Claude Code needs git credentials for it (`gh auth login` and `gh auth setup-git` provide them); a public repository needs none. Add the catalog once, then install the plugins you need:
 
 ```text
 /plugin marketplace add devran-ai/skills
